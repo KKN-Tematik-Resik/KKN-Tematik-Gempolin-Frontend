@@ -1,4 +1,5 @@
 import {
+  ArchiveIcon,
   GroupIcon,
   LayoutGridIcon,
   PieChartIcon,
@@ -22,6 +23,11 @@ export const navItems: NavItem[] = [
     icon: <PieChartIcon className="size-6" />,
     key: "demografi",
     path: "/admin/demografi",
+  },
+  {
+    icon: <ArchiveIcon className="size-6" />,
+    key: "bankSampah",
+    path: "/admin/bank-sampah",
   },
   {
     icon: <TimeIcon className="size-6" />,
