@@ -14,6 +14,7 @@ import {
   InfoCircleIcon,
   LayoutGridIcon,
   MapIcon,
+  PageIcon,
   TrashBinIcon,
 } from "@/icons";
 import ThemeToggleButton from "@/layout/header/theme-toggler";
@@ -36,6 +37,13 @@ export default function PublicHeader() {
       isActive:
         pathname === "/peta-partisipasi" ||
         pathname.startsWith("/peta-partisipasi/"),
+    },
+    {
+      href: "/aktivitas",
+      label: "Aktivitas",
+      icon: PageIcon,
+      isActive:
+        pathname === "/aktivitas" || pathname.startsWith("/aktivitas/"),
     },
   ];
 
