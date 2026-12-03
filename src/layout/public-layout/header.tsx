@@ -138,7 +138,7 @@ export default function PublicHeader() {
                   </h4>
                   <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
                     Menyajikan rekapitulasi sampah terolah melalui fasilitas Gempolin
-                    serta sampah anorganik yang disalurkan melalui Bank Sampah.
+                    berdasarkan tanggal diolah (WIB).
                   </p>
                 </div>
               </div>

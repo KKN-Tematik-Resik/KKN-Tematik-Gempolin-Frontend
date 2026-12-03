@@ -1,12 +1,27 @@
-// TypeScript Strict Types untuk P-01: Dashboard Publik
+// TypeScript Strict Types untuk P-01: Dashboard Publik (FS-01 V3)
 // Mematuhi Zero any policy dan aturan privasi warga BR-01
 
+export type PeriodGranularity = "harian" | "mingguan" | "bulanan" | "kustom";
 export type ObjectFilterType = "rumah" | "kk" | "warga";
+export type ActivityFilterType = "memilah" | "mengolah";
 
 export interface PublicFilterState {
-  periode: string; // ISO format "2026-11" atau "all"
+  periodMode: PeriodGranularity;
+  selectedDate: string; // YYYY-MM-DD (WIB) untuk mode harian
+  selectedWeek: string; // YYYY-Www untuk mode mingguan
+  selectedMonth: string; // YYYY-MM untuk mode bulanan
+  startDate: string; // YYYY-MM-DD (WIB) untuk rentang kustom
+  endDate: string; // YYYY-MM-DD (WIB) untuk rentang kustom
   rw: string; // "all" atau "RW 01", dst.
   rt: string; // "all" atau "RT 01", dst.
+  objek: ObjectFilterType;
+  aktivitas: ActivityFilterType;
+}
+
+export interface ProcessingMethodMetric {
+  method: string;
+  weightKg: number;
+  requestCount: number;
 }
 
 export interface PublicRtItem {
@@ -14,8 +29,8 @@ export interface PublicRtItem {
   rw: string;
   rt: string;
   kodeWilayah: string;
-  periode: string;
-  // Demografi & Partisipasi
+  periode: string; // YYYY-MM
+  // Demografi & Partisipasi (Sumber: Demografi / Survei)
   totalRumah: number | null;
   totalKk: number | null;
   totalWarga: number | null;
@@ -25,20 +40,34 @@ export interface PublicRtItem {
   kkMengolah: number | null;
   wargaMemilah: number | null;
   wargaMengolah: number | null;
-  // Operasional Gempolin & Bank Sampah
+  // Operasional Gempolin (Sumber Terpisah)
   gempolinRequests: number | null;
-  gempolinProcessedKg: number | null;
-  bankSampahKg: number | null;
-  sampahOrganikKg?: number | null;
-  sampahAnorganikKg?: number | null;
+  gempolinVerifiedKg: number | null;
+  gempolinProcessedRequests: number | null;
+  sampahOrganikKg: number | null;
+  sampahNonOrganikKg: number | null;
 }
 
-export interface WasteTypeComposition {
-  organikKg: number;
-  anorganikKg: number;
-  totalKg: number;
-  organikPercentage: number | null;
-  anorganikPercentage: number | null;
+export interface PublicDailyOperationalItem {
+  tanggal: string; // YYYY-MM-DD (WIB)
+  weekKey: string; // YYYY-Www
+  monthKey: string; // YYYY-MM
+  rw: string;
+  rt: string;
+  gempolinRequests: number;
+  gempolinVerifiedKg: number;
+  gempolinProcessedRequests: number;
+  sampahOrganikKg: number;
+  sampahNonOrganikKg: number;
+  metodePengolahan: ProcessingMethodMetric[];
+}
+
+export interface MonthlyTrendItem {
+  periodeKey: string;
+  label: string;
+  gempolinVerifiedKg: number;
+  gempolinRequests: number;
+  gempolinProcessedRequests: number;
 }
 
 export interface AggregatedIndicator {
@@ -56,10 +85,59 @@ export interface PublicParticipationIndicators {
   wargaMengolah: AggregatedIndicator;
 }
 
-export interface MonthlyTrendItem {
-  periodeKey: string;
-  label: string; // contoh: "Des 2025", "Jan 2026", dst.
-  gempolinProcessedKg: number;
-  gempolinRequests: number;
-  bankSampahKg?: number;
+export interface GroupFreshnessMeta {
+  periodLabel: string;
+  lastUpdatedWib: string;
+  isStale?: boolean;
+}
+
+export interface RtWasteBreakdownItem {
+  id: string;
+  rw: string;
+  rt: string;
+  verifiedKg: number;
+  requestCount: number;
+}
+
+export interface PublicTrendPoint {
+  key: string;
+  label: string;
+  verifiedKg: number;
+  requestCount: number;
+  processedRequests: number;
+}
+
+export interface PublicDashboardOptions {
+  availableDates: string[];
+  availableWeeks: { key: string; label: string }[];
+  availableMonths: { key: string; label: string }[];
+  availableRws: string[];
+  rtsByRw: Record<string, string[]>;
+}
+
+// Payload agregat aman untuk Dashboard Publik (FR-11: tanpa data pribadi/internal)
+export interface PublicDashboardViewModel {
+  scopeLabel: string;
+  periodLabel: string;
+  hasAnyData: boolean;
+  demografi: {
+    available: boolean;
+    meta: GroupFreshnessMeta;
+    totalRumah: number | null;
+    totalKk: number | null;
+    totalWarga: number | null;
+    indicators: PublicParticipationIndicators;
+  };
+  gempolin: {
+    available: boolean;
+    meta: GroupFreshnessMeta;
+    totalRequests: number | null;
+    verifiedWeightKg: number | null;
+    processedRequests: number | null;
+    organikKg: number | null;
+    nonOrganikKg: number | null;
+    metodeBreakdown: ProcessingMethodMetric[];
+    rtBreakdown: RtWasteBreakdownItem[];
+    trendPoints: PublicTrendPoint[];
+  };
 }
