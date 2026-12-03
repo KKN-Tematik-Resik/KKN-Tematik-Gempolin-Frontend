@@ -1,151 +1,410 @@
 "use client";
 
-import { ChevronDownIcon, RegenerateIcon } from "@/icons";
-import type { PublicFilterState } from "@/types/public-dashboard";
+import { Badge } from "@/components/ui/badge";
+import { AlertIcon, ChevronDownIcon, ClockIcon, RegenerateIcon } from "@/icons";
+import {
+  DEFAULT_PUBLIC_FILTER,
+  validatePublicDateRange,
+} from "@/lib/public-dashboard-service";
+import type {
+  ActivityFilterType,
+  GroupFreshnessMeta,
+  ObjectFilterType,
+  PeriodGranularity,
+  PublicDashboardOptions,
+  PublicFilterState,
+} from "@/types/public-dashboard";
+import { useState } from "react";
 
 interface PublicFilterPanelProps {
   filter: PublicFilterState;
   onChangeFilter: (newFilter: PublicFilterState) => void;
-  availableRws: string[];
-  availableRts: string[];
+  options: PublicDashboardOptions;
+  freshnessMeta: {
+    demografi: GroupFreshnessMeta;
+    gempolin: GroupFreshnessMeta;
+  };
 }
+
+const PERIOD_MODE_LABELS: Record<PeriodGranularity, string> = {
+  bulanan: "Bulanan",
+  mingguan: "Mingguan",
+  harian: "Harian",
+  kustom: "Rentang Tanggal",
+};
 
 export default function PublicFilterPanel({
   filter,
   onChangeFilter,
-  availableRws,
-  availableRts,
+  options,
+  freshnessMeta,
 }: PublicFilterPanelProps) {
-  const handlePeriodeChange = (periode: string) => {
-    onChangeFilter({ ...filter, periode });
+  const [draftStartDate, setDraftStartDate] = useState<string>(filter.startDate);
+  const [draftEndDate, setDraftEndDate] = useState<string>(filter.endDate);
+  const [dateError, setDateError] = useState<string | null>(null);
+
+  const availableRts =
+    filter.rw === "all" ? [] : (options.rtsByRw[filter.rw] ?? []);
+
+  const handlePeriodModeChange = (periodMode: PeriodGranularity) => {
+    setDateError(null);
+    if (periodMode === "kustom") {
+      setDraftStartDate(filter.startDate);
+      setDraftEndDate(filter.endDate);
+    }
+    onChangeFilter({ ...filter, periodMode });
   };
 
-  const handleRwChange = (rw: string) => {
-    onChangeFilter({ ...filter, rw, rt: "all" });
-  };
-
-  const handleRtChange = (rt: string) => {
-    onChangeFilter({ ...filter, rt });
-  };
-
-  const handleReset = () => {
+  const handleCustomDateChange = (nextStart: string, nextEnd: string) => {
+    setDraftStartDate(nextStart);
+    setDraftEndDate(nextEnd);
+    const check = validatePublicDateRange(nextStart, nextEnd);
+    if (!check.valid) {
+      setDateError(check.error);
+      return;
+    }
+    setDateError(null);
     onChangeFilter({
-      periode: "2026-11",
-      rw: "all",
-      rt: "all",
+      ...filter,
+      periodMode: "kustom",
+      startDate: nextStart,
+      endDate: nextEnd,
     });
   };
 
-  const isFiltered =
-    filter.periode !== "2026-11" || filter.rw !== "all" || filter.rt !== "all";
+  const handleReset = () => {
+    setDateError(null);
+    setDraftStartDate(DEFAULT_PUBLIC_FILTER.startDate);
+    setDraftEndDate(DEFAULT_PUBLIC_FILTER.endDate);
+    onChangeFilter(DEFAULT_PUBLIC_FILTER);
+  };
 
-  const scopeLabel =
-    filter.rw === "all"
-      ? "Seluruh Kelurahan Gempolsari (10 RW, 67 RT)"
-      : filter.rt === "all"
-        ? `Wilayah ${filter.rw} (Seluruh RT)`
-        : `Wilayah ${filter.rw} · ${filter.rt}`;
+  const selectClass =
+    "h-10 w-full appearance-none rounded-lg border border-gray-200 bg-white ps-3 pe-8 text-sm font-medium text-gray-900 outline-none transition hover:border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:disabled:bg-gray-850 dark:disabled:text-gray-500";
+
+  const dateInputClass =
+    "h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-900 outline-none transition hover:border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white";
+
+  const freshnessItems = [
+    { key: "Partisipasi", meta: freshnessMeta.demografi },
+    { key: "Gempolin", meta: freshnessMeta.gempolin },
+  ];
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        {/* Indikator Wilayah Terpilih */}
-        <div className="flex items-center gap-2.5">
-          <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-              Cakupan Wilayah
-            </span>
-            <p className="text-sm font-bold text-gray-900 dark:text-white">
-              {scopeLabel}
-            </p>
-          </div>
-        </div>
+    <section
+      aria-label="Header dan Filter Dashboard Publik"
+      className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-gray-900"
+    >
+      {/* Lapis 1: Judul Halaman + Informasi Pembaruan Data Terpusat (FR-10) */}
+      <div className="flex flex-col gap-3 border-b border-gray-100 pb-4 lg:flex-row lg:items-center lg:justify-between dark:border-gray-800">
+        <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+          Dashboard Publik
+        </h1>
 
-        {/* Baris Tombol Filter RT, RW, Periode */}
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-          {/* 1. Filter Periode */}
-          <div className="relative min-w-[130px]">
-            <label htmlFor="filter-periode" className="sr-only">
-              Filter Periode
-            </label>
-            <select
-              id="filter-periode"
-              value={filter.periode}
-              onChange={(e) => handlePeriodeChange(e.target.value)}
-              className="h-9.5 w-full appearance-none rounded-lg border border-gray-300 bg-white ps-3 pe-8 text-xs font-medium text-gray-900 shadow-2xs outline-none transition hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:hover:border-gray-600 dark:focus:border-brand-400 dark:focus:ring-brand-400/20 [&>option]:bg-white [&>option]:text-gray-900 dark:[&>option]:bg-gray-800 dark:[&>option]:text-white"
-            >
-              <option value="2026-11">Nov 2026 (Terkini)</option>
-              <option value="2026-10">Okt 2026</option>
-              <option value="2026-09">Sep 2026</option>
-              <option value="all">Semua Bulan</option>
-            </select>
-            <span className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-gray-400 dark:text-gray-400">
-              <ChevronDownIcon className="size-3.5" />
-            </span>
-          </div>
-
-          {/* 2. Filter RW */}
-          <div className="relative min-w-[120px]">
-            <label htmlFor="filter-rw" className="sr-only">
-              Filter RW
-            </label>
-            <select
-              id="filter-rw"
-              value={filter.rw}
-              onChange={(e) => handleRwChange(e.target.value)}
-              className="h-9.5 w-full appearance-none rounded-lg border border-gray-300 bg-white ps-3 pe-8 text-xs font-medium text-gray-900 shadow-2xs outline-none transition hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:hover:border-gray-600 dark:focus:border-brand-400 dark:focus:ring-brand-400/20 [&>option]:bg-white [&>option]:text-gray-900 dark:[&>option]:bg-gray-800 dark:[&>option]:text-white"
-            >
-              <option value="all">Semua RW</option>
-              {availableRws.map((rw) => (
-                <option key={rw} value={rw}>
-                  {rw}
-                </option>
-              ))}
-            </select>
-            <span className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-gray-400 dark:text-gray-400">
-              <ChevronDownIcon className="size-3.5" />
-            </span>
-          </div>
-
-          {/* 3. Filter RT */}
-          <div className="relative min-w-[120px]">
-            <label htmlFor="filter-rt" className="sr-only">
-              Filter RT
-            </label>
-            <select
-              id="filter-rt"
-              value={filter.rt}
-              onChange={(e) => handleRtChange(e.target.value)}
-              disabled={filter.rw === "all"}
-              className="h-9.5 w-full appearance-none rounded-lg border border-gray-300 bg-white ps-3 pe-8 text-xs font-medium text-gray-900 shadow-2xs outline-none transition hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:hover:border-gray-600 dark:focus:border-brand-400 dark:focus:ring-brand-400/20 dark:disabled:border-gray-800 dark:disabled:bg-gray-850 dark:disabled:text-gray-500 [&>option]:bg-white [&>option]:text-gray-900 dark:[&>option]:bg-gray-800 dark:[&>option]:text-white"
-            >
-              <option value="all">
-                {filter.rw === "all" ? "Semua RT" : "Semua RT"}
-              </option>
-              {availableRts.map((rt) => (
-                <option key={rt} value={rt}>
-                  {rt}
-                </option>
-              ))}
-            </select>
-            <span className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-gray-400 dark:text-gray-400">
-              <ChevronDownIcon className="size-3.5" />
-            </span>
-          </div>
-
-          {/* 4. Tombol Reset Filter */}
-          {isFiltered && (
-            <button
-              type="button"
-              onClick={handleReset}
-              className="flex h-9.5 items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs font-medium text-gray-700 transition hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-            >
-              <RegenerateIcon className="size-3.5 text-gray-500 dark:text-gray-400" />
-              <span>Reset Filter</span>
-            </button>
-          )}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-500 dark:text-gray-400">
+          {freshnessItems.map((item) => (
+            <div key={item.key} className="inline-flex items-center gap-1.5">
+              <ClockIcon className="size-3.5 shrink-0 text-gray-400 dark:text-gray-500" />
+              <span>
+                <strong className="font-semibold text-gray-700 dark:text-gray-300">
+                  {item.key}:
+                </strong>{" "}
+                {item.meta.periodLabel} ({item.meta.lastUpdatedWib})
+              </span>
+              {item.meta.isStale && (
+                <Badge variant="light" color="warning" size="sm">
+                  Perlu diperbarui
+                </Badge>
+              )}
+            </div>
+          ))}
         </div>
       </div>
-    </div>
+
+      {/* Lapis 2: Baris Filter 1 Baris (FR-06, FR-07) */}
+      <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-12 lg:items-end">
+        {/* 1. Periode */}
+        <div className="space-y-1.5 lg:col-span-4">
+          <span className="block text-xs font-medium text-gray-500 dark:text-gray-400">
+            Periode
+          </span>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="relative">
+              <label htmlFor="filter-period-mode" className="sr-only">
+                Jenis Periode
+              </label>
+              <select
+                id="filter-period-mode"
+                value={filter.periodMode}
+                onChange={(e) =>
+                  handlePeriodModeChange(e.target.value as PeriodGranularity)
+                }
+                className={selectClass}
+              >
+                {(["bulanan", "mingguan", "harian", "kustom"] as const).map(
+                  (mode) => (
+                    <option key={mode} value={mode}>
+                      {PERIOD_MODE_LABELS[mode]}
+                    </option>
+                  ),
+                )}
+              </select>
+              <span className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-gray-400">
+                <ChevronDownIcon className="size-4" />
+              </span>
+            </div>
+
+            {filter.periodMode === "bulanan" && (
+              <div className="relative">
+                <label htmlFor="filter-month" className="sr-only">
+                  Pilih Bulan
+                </label>
+                <select
+                  id="filter-month"
+                  value={filter.selectedMonth}
+                  onChange={(e) =>
+                    onChangeFilter({ ...filter, selectedMonth: e.target.value })
+                  }
+                  className={selectClass}
+                >
+                  {options.availableMonths.map((month) => (
+                    <option key={month.key} value={month.key}>
+                      {month.label}
+                    </option>
+                  ))}
+                </select>
+                <span className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-gray-400">
+                  <ChevronDownIcon className="size-4" />
+                </span>
+              </div>
+            )}
+
+            {filter.periodMode === "mingguan" && (
+              <div className="relative">
+                <label htmlFor="filter-week" className="sr-only">
+                  Pilih Minggu
+                </label>
+                <select
+                  id="filter-week"
+                  value={filter.selectedWeek}
+                  onChange={(e) =>
+                    onChangeFilter({ ...filter, selectedWeek: e.target.value })
+                  }
+                  className={selectClass}
+                >
+                  {options.availableWeeks.map((week) => (
+                    <option key={week.key} value={week.key}>
+                      {week.label}
+                    </option>
+                  ))}
+                </select>
+                <span className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-gray-400">
+                  <ChevronDownIcon className="size-4" />
+                </span>
+              </div>
+            )}
+
+            {filter.periodMode === "harian" && (
+              <div>
+                <label htmlFor="filter-date" className="sr-only">
+                  Pilih Tanggal
+                </label>
+                <input
+                  id="filter-date"
+                  type="date"
+                  value={filter.selectedDate}
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      onChangeFilter({
+                        ...filter,
+                        selectedDate: e.target.value,
+                      });
+                    }
+                  }}
+                  className={dateInputClass}
+                />
+              </div>
+            )}
+
+            {filter.periodMode === "kustom" && (
+              <div className="flex items-center px-1 text-xs font-medium text-gray-500 dark:text-gray-400">
+                Pilih tanggal di bawah
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 2. Wilayah (RW & RT) */}
+        <div className="space-y-1.5 lg:col-span-3">
+          <span className="block text-xs font-medium text-gray-500 dark:text-gray-400">
+            Wilayah
+          </span>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="relative">
+              <label htmlFor="filter-rw" className="sr-only">
+                Pilih RW
+              </label>
+              <select
+                id="filter-rw"
+                value={filter.rw}
+                onChange={(e) =>
+                  onChangeFilter({ ...filter, rw: e.target.value, rt: "all" })
+                }
+                className={selectClass}
+              >
+                <option value="all">Semua RW</option>
+                {options.availableRws.map((rw) => (
+                  <option key={rw} value={rw}>
+                    {rw}
+                  </option>
+                ))}
+              </select>
+              <span className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-gray-400">
+                <ChevronDownIcon className="size-4" />
+              </span>
+            </div>
+
+            <div className="relative">
+              <label htmlFor="filter-rt" className="sr-only">
+                Pilih RT
+              </label>
+              <select
+                id="filter-rt"
+                value={filter.rt}
+                disabled={filter.rw === "all"}
+                onChange={(e) =>
+                  onChangeFilter({ ...filter, rt: e.target.value })
+                }
+                className={selectClass}
+              >
+                <option value="all">Semua RT</option>
+                {availableRts.map((rt) => (
+                  <option key={rt} value={rt}>
+                    {rt}
+                  </option>
+                ))}
+              </select>
+              <span className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-gray-400">
+                <ChevronDownIcon className="size-4" />
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* 3. Fokus Partisipasi (Objek & Aktivitas) */}
+        <div className="space-y-1.5 lg:col-span-3">
+          <span className="block text-xs font-medium text-gray-500 dark:text-gray-400">
+            Fokus Partisipasi
+          </span>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="relative">
+              <label htmlFor="filter-objek" className="sr-only">
+                Hitung per Objek
+              </label>
+              <select
+                id="filter-objek"
+                value={filter.objek}
+                onChange={(e) =>
+                  onChangeFilter({
+                    ...filter,
+                    objek: e.target.value as ObjectFilterType,
+                  })
+                }
+                className={selectClass}
+              >
+                <option value="rumah">Rumah</option>
+                <option value="kk">KK</option>
+                <option value="warga">Warga</option>
+              </select>
+              <span className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-gray-400">
+                <ChevronDownIcon className="size-4" />
+              </span>
+            </div>
+
+            <div className="relative">
+              <label htmlFor="filter-aktivitas" className="sr-only">
+                Jenis Kegiatan
+              </label>
+              <select
+                id="filter-aktivitas"
+                value={filter.aktivitas}
+                onChange={(e) =>
+                  onChangeFilter({
+                    ...filter,
+                    aktivitas: e.target.value as ActivityFilterType,
+                  })
+                }
+                className={selectClass}
+              >
+                <option value="memilah">Memilah</option>
+                <option value="mengolah">Mengolah</option>
+              </select>
+              <span className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-gray-400">
+                <ChevronDownIcon className="size-4" />
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Tombol Atur Ulang */}
+        <div className="lg:col-span-2 lg:flex lg:justify-end">
+          <button
+            type="button"
+            onClick={handleReset}
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            <RegenerateIcon className="size-4 text-gray-500 dark:text-gray-400" />
+            <span>Atur Ulang</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Rentang Tanggal Kustom */}
+      {filter.periodMode === "kustom" && (
+        <div className="mt-3.5 flex flex-wrap items-center gap-2.5 border-t border-gray-100 pt-3.5 dark:border-gray-800">
+          <label
+            htmlFor="filter-start-date"
+            className="text-xs font-medium text-gray-600 dark:text-gray-300"
+          >
+            Dari
+          </label>
+          <input
+            id="filter-start-date"
+            type="date"
+            value={draftStartDate}
+            onChange={(e) =>
+              handleCustomDateChange(e.target.value, draftEndDate)
+            }
+            className={`${dateInputClass} w-auto`}
+          />
+          <label
+            htmlFor="filter-end-date"
+            className="text-xs font-medium text-gray-600 dark:text-gray-300"
+          >
+            Sampai
+          </label>
+          <input
+            id="filter-end-date"
+            type="date"
+            value={draftEndDate}
+            onChange={(e) =>
+              handleCustomDateChange(draftStartDate, e.target.value)
+            }
+            className={`${dateInputClass} w-auto`}
+          />
+        </div>
+      )}
+
+      {/* Pesan Kesalahan Rentang Tanggal (FR-08) */}
+      {dateError && (
+        <div
+          role="alert"
+          className="mt-3.5 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400"
+        >
+          <AlertIcon className="size-4 shrink-0" />
+          <span>{dateError}</span>
+        </div>
+      )}
+    </section>
   );
 }
