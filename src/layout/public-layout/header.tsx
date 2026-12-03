@@ -39,11 +39,11 @@ export default function PublicHeader() {
         pathname.startsWith("/peta-partisipasi/"),
     },
     {
-      href: "/artikel",
-      label: "Artikel",
+      href: "/aktivitas",
+      label: "Aktivitas",
       icon: PageIcon,
       isActive:
-        pathname === "/artikel" || pathname.startsWith("/artikel/"),
+        pathname === "/aktivitas" || pathname.startsWith("/aktivitas/"),
     },
   ];
 

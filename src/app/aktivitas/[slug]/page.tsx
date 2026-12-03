@@ -17,9 +17,9 @@ export async function generateMetadata({
 
   if (!article) {
     return {
-      title: "Artikel Tidak Ditemukan | Gempolin Kelurahan Gempolsari",
+      title: "Aktivitas Tidak Ditemukan | Gempolin Kelurahan Gempolsari",
       description:
-        "Artikel yang Anda cari tidak tersedia atau telah dihapus.",
+        "Aktivitas yang Anda cari tidak tersedia atau telah dihapus.",
     };
   }
 
@@ -61,17 +61,17 @@ export default async function ArticleDetailPage({
             <PageIcon className="size-6" />
           </div>
           <h1 className="mt-4 text-xl font-bold text-gray-900 dark:text-white">
-            Artikel tidak ditemukan
+            Aktivitas tidak ditemukan
           </h1>
           <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-            Artikel yang Anda buka mungkin telah dihapus atau tautan tidak valid.
+            Aktivitas yang Anda buka mungkin telah dihapus atau tautan tidak valid.
           </p>
           <Link
-            href="/artikel"
+            href="/aktivitas"
             className="mt-6 inline-flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white transition hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-600"
           >
             <ArrowLeftIcon className="size-4" />
-            <span>Kembali ke Daftar Artikel</span>
+            <span>Kembali ke Daftar Aktivitas</span>
           </Link>
         </div>
       ) : (

@@ -49,7 +49,7 @@ export default function ArticleDetailClient({
     if (typeof window !== "undefined") {
       return window.location.href;
     }
-    return `/artikel/${article.slug}`;
+    return `/aktivitas/${article.slug}`;
   };
 
   // UC-28: Tombol Bagikan dengan dukungan menu berbagi perangkat & fallback Salin Tautan
@@ -107,11 +107,11 @@ export default function ArticleDetailClient({
       {/* Baris Navigasi Kembali & Tombol Bagikan */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          href="/artikel"
+          href="/aktivitas"
           className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 transition hover:text-brand-600 dark:text-gray-400 dark:hover:text-brand-400"
         >
           <ArrowLeftIcon className="size-4" />
-          <span>Kembali ke Daftar Artikel</span>
+          <span>Kembali ke Daftar Aktivitas</span>
         </Link>
 
         <button
@@ -129,7 +129,7 @@ export default function ArticleDetailClient({
         <div className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-gray-800 dark:bg-gray-900">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-              Tautan artikel
+              Tautan aktivitas
             </p>
             <p className="mt-0.5 truncate text-xs font-medium text-gray-800 dark:text-gray-200">
               {getShareUrl()}
@@ -198,7 +198,7 @@ export default function ArticleDetailClient({
         {/* Strip Thumbnail Horizontal */}
         {hasMultipleImages && (
           <div
-            aria-label="Daftar gambar artikel"
+            aria-label="Daftar gambar aktivitas"
             className="flex gap-2.5 overflow-x-auto border-b border-gray-100 bg-gray-50/70 px-5 py-3 sm:px-8 dark:border-gray-800 dark:bg-gray-800/40"
           >
             {images.map((imgSrc, idx) => {

@@ -48,7 +48,7 @@ export default function ArticleListClient({
         <div className="flex flex-col gap-4 border-b border-gray-100 pb-4 lg:flex-row lg:items-center lg:justify-between dark:border-gray-800">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-              Artikel Publik
+              Aktivitas Publik
             </h1>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
               Informasi kegiatan, edukasi pemilahan sampah, dan pengumuman Kelurahan Gempolsari.
@@ -65,7 +65,7 @@ export default function ArticleListClient({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari judul atau lokasi..."
-                aria-label="Cari artikel"
+                aria-label="Cari aktivitas"
                 className="h-10 w-full rounded-lg border border-gray-200 bg-white ps-9 pe-3 text-sm text-gray-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
               />
             </div>
@@ -113,13 +113,13 @@ export default function ArticleListClient({
         </div>
       </section>
 
-      {/* Daftar Artikel */}
+      {/* Daftar Aktivitas */}
       {filteredArticles.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center dark:border-gray-700 dark:bg-gray-900">
           <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
             {articles.length === 0
-              ? "Belum ada artikel yang dipublikasikan."
-              : "Tidak ada artikel yang sesuai dengan pencarian."}
+              ? "Belum ada aktivitas yang dipublikasikan."
+              : "Tidak ada aktivitas yang sesuai dengan pencarian."}
           </p>
           {isFiltered && (
             <button
@@ -127,7 +127,7 @@ export default function ArticleListClient({
               onClick={handleReset}
               className="mt-3 text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400"
             >
-              Tampilkan semua artikel
+              Tampilkan semua aktivitas
             </button>
           )}
         </div>
@@ -136,7 +136,7 @@ export default function ArticleListClient({
           {filteredArticles.map((article) => (
             <Link
               key={article.id}
-              href={`/artikel/${article.slug}`}
+              href={`/aktivitas/${article.slug}`}
               className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-theme-md dark:border-gray-800 dark:bg-gray-900 dark:hover:border-brand-700"
             >
               <div className="relative aspect-video w-full overflow-hidden bg-gray-100 dark:bg-gray-800">

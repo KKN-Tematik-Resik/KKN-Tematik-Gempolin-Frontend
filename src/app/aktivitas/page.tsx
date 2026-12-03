@@ -7,9 +7,9 @@ import type { Metadata } from "next";
 import ArticleListClient from "./components/article-list-client";
 
 export const metadata: Metadata = {
-  title: "Artikel Publik | Gempolin Kelurahan Gempolsari",
+  title: "Aktivitas Publik | Gempolin Kelurahan Gempolsari",
   description:
-    "Daftar artikel informasi, edukasi pemilahan sampah, dan berita pengelolaan lingkungan Kelurahan Gempolsari.",
+    "Daftar aktivitas, edukasi pemilahan sampah, dan informasi kegiatan pengelolaan lingkungan Kelurahan Gempolsari.",
 };
 
 // Server Component (Pre-Task Checklist #1)
