@@ -5,6 +5,7 @@ export const mockArticlesData: ArticleRecord[] = [
     id: "art-001",
     slug: "panduan-pilah-sampah-organik-dan-non-organik-dari-rumah",
     title: "Panduan Praktis Pilah Sampah Organik dan Non-organik dari Rumah",
+    subtitle: "Kebiasaan kecil dari dapur untuk lingkungan Gempolsari yang lebih bersih",
     excerpt:
       "Langkah sederhana memisahkan sisa makanan, daun kering, plastik, dan kertas sebelum jadwal pengangkutan Gempolin.",
     content: [
@@ -29,6 +30,7 @@ export const mockArticlesData: ArticleRecord[] = [
     id: "art-002",
     slug: "gerakan-kompos-serentak-warga-rw-02",
     title: "Gerakan Pengomposan Serentak Warga RW 02 Kurangi Limbah Dapur",
+    subtitle: "Kolaborasi 7 RT mengolah sampah basah menjadi pupuk komunal",
     excerpt:
       "Warga RW 02 memanfaatkan komposter komunal dan biopori untuk mengolah sampah organik harian secara mandiri.",
     content: [
@@ -51,6 +53,7 @@ export const mockArticlesData: ArticleRecord[] = [
     id: "art-003",
     slug: "jadwal-pengangkutan-gempolin-november-2026",
     title: "Penyesuaian Jadwal Layanan Pengangkutan Gempolin Bulan November",
+    subtitle: "Pembagian rute penjemputan RW 01–RW 10 berdasarkan zona waktu WIB",
     excerpt:
       "Informasi waktu pengumpulan sampah terpilah per zona RW agar warga dapat menyiapkan wadah sebelum petugas tiba.",
     content: [
@@ -69,6 +72,7 @@ export const mockArticlesData: ArticleRecord[] = [
     id: "art-004",
     slug: "budidaya-maggot-bsf-ksm-gempolsari",
     title: "Mengenal Budidaya Maggot BSF sebagai Pengurai Sampah Organik Cepat",
+    subtitle: "Solusi biokonversi ramah lingkungan di unit pengolahan KSM",
     excerpt:
       "Unit pengolahan KSM mengonversi sisa organik menjadi kompos kasgot dan pakan ternak bernilai ekonomi lingkungan.",
     content: [
@@ -87,6 +91,7 @@ export const mockArticlesData: ArticleRecord[] = [
     id: "art-005",
     slug: "arsip-pengumuman-kerja-bakti-oktober",
     title: "Pengumuman Kerja Bakti Bulan Oktober (Sudah Dihapus)",
+    subtitle: "Arsip pengumuman kegiatan bulanan",
     excerpt: "Artikel yang telah dihapus oleh admin dan tidak boleh tampil di publik.",
     content: ["Konten arsip yang telah dihapus."],
     coverImage: "/images/cards/card-01.png",

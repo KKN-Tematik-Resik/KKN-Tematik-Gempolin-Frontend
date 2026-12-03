@@ -18,9 +18,13 @@ registerHooks({
 
 const { mockArticlesData } = await import("../data/mock/articles-data.ts");
 const {
+  createAdminArticle,
+  deleteAdminArticle,
+  getAdminArticles,
   getPublishedPublicArticleBySlug,
   getPublishedPublicArticles,
   recordAnonymousArticleClick,
+  updateAdminArticle,
 } = await import("./article-service.ts");
 
 test("getPublishedPublicArticles returns only published articles without clickCount (FS-10)", () => {
@@ -82,4 +86,48 @@ test("recordAnonymousArticleClick increments only published articles without vis
   );
   assert.equal(deletedResult.recorded, false);
   assert.equal(deletedRecord.clickCount, deletedBefore);
+});
+
+test("admin CRUD creates, updates, and deletes articles across admin and public views (UC-24..UC-26)", () => {
+  const initialAdminCount = getAdminArticles().length;
+
+  const created = createAdminArticle({
+    title: "Sosialisasi Bank Kompos RW 07",
+    subtitle: "Edukasi pemilahan sampah rumah tangga bersama warga RW 07",
+    category: "Kegiatan Warga",
+    location: "RW 07 · Kelurahan Gempolsari",
+    excerpt: "Sosialisasi pengolahan sampah organik rumah tangga.",
+    content: ["Paragraf pertama sosialisasi.", "Paragraf kedua pelaksanaan."],
+    coverImage: "/images/cards/card-01.png",
+    galleryImages: ["/images/grid-image/image-02.png"],
+  });
+
+  assert.equal(created.clickCount, 0);
+  assert.equal(created.slug, "sosialisasi-bank-kompos-rw-07");
+  assert.equal(
+    created.subtitle,
+    "Edukasi pemilahan sampah rumah tangga bersama warga RW 07",
+  );
+  assert.equal(getAdminArticles().length, initialAdminCount + 1);
+  assert.ok(getPublishedPublicArticleBySlug(created.slug) !== null);
+
+  const updated = updateAdminArticle(created.id, {
+    title: "Sosialisasi Bank Kompos RW 07 (Revisi)",
+    subtitle: "Sub judul diperbarui",
+    category: "Edukasi",
+    location: "RW 07 · Gempolsari",
+    excerpt: "Ringkasan diperbarui.",
+    content: ["Paragraf baru."],
+    coverImage: "/images/cards/card-02.png",
+    galleryImages: [],
+  });
+  assert.ok(updated !== null);
+  assert.equal(updated.title, "Sosialisasi Bank Kompos RW 07 (Revisi)");
+  assert.equal(updated.subtitle, "Sub judul diperbarui");
+  assert.equal(updated.category, "Edukasi");
+
+  const deleted = deleteAdminArticle(created.id);
+  assert.equal(deleted, true);
+  assert.equal(getAdminArticles().length, initialAdminCount);
+  assert.equal(getPublishedPublicArticleBySlug(created.slug), null);
 });
