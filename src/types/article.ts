@@ -1,4 +1,4 @@
-// TypeScript Strict Types untuk FS-10: Artikel Publik
+// TypeScript Strict Types untuk FS-10: Manajemen Aktivitas / Artikel
 // Mematuhi Zero any policy, BR-01 (privasi), dan BR-14 (klik anonim)
 
 export type ArticleCategory =
@@ -13,6 +13,7 @@ export interface ArticleRecord {
   id: string;
   slug: string;
   title: string;
+  subtitle: string;
   excerpt: string;
   content: string[];
   coverImage: string;
@@ -25,13 +26,23 @@ export interface ArticleRecord {
   clickCount: number;
 }
 
+export interface ArticleFormValues {
+  title: string;
+  subtitle: string;
+  category: ArticleCategory;
+  location: string;
+  excerpt: string;
+  content: string[];
+  coverImage: string;
+  galleryImages: string[];
+}
+
 export interface PublicArticleSummary {
   id: string;
   slug: string;
   title: string;
   excerpt: string;
   coverImage: string;
-  galleryImages?: string[];
   category: ArticleCategory;
   location: string;
   publishedAtWib: string;

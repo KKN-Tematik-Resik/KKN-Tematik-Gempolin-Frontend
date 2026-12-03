@@ -1,6 +1,7 @@
 import { mockArticlesData } from "@/data/mock/articles-data";
 import type {
   ArticleCategory,
+  ArticleFormValues,
   ArticleRecord,
   PublicArticleDetail,
   PublicArticleSummary,
@@ -27,14 +28,54 @@ function toPublicDetail(article: ArticleRecord): PublicArticleDetail {
   };
 }
 
-// Daftar artikel publik (FS-10: hanya artikel terbit & tanpa clickCount)
+function slugifyTitle(title: string): string {
+  const base = title
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+  return base || "aktivitas";
+}
+
+function buildUniqueSlug(title: string): string {
+  const base = slugifyTitle(title);
+  const existing = new Set(mockArticlesData.map((item) => item.slug));
+  if (!existing.has(base)) return base;
+
+  let suffix = 2;
+  while (existing.has(`${base}-${suffix}`)) {
+    suffix += 1;
+  }
+  return `${base}-${suffix}`;
+}
+
+function formatCurrentWibLabel(): string {
+  const now = new Date();
+  const datePart = new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(now);
+  const timePart = new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  }).format(now);
+  return `${datePart}, ${timePart} WIB`;
+}
+
+// Daftar aktivitas publik (FS-10: hanya status terbit & tanpa clickCount)
 export function getPublishedPublicArticles(): PublicArticleSummary[] {
   return mockArticlesData
     .filter((item) => item.status === "published")
     .map(toPublicSummary);
 }
 
-// Detail artikel publik (UC-27 Alternatif: mengembalikan null jika dihapus/tidak ditemukan)
+// Detail aktivitas publik (UC-27 Alternatif: null jika dihapus/tidak ditemukan)
 export function getPublishedPublicArticleBySlug(
   slug: string,
 ): PublicArticleDetail | null {
@@ -54,7 +95,7 @@ export function getPublicArticleCategories(): ArticleCategory[] {
   return Array.from(categories);
 }
 
-// Hitung klik tanpa mengidentifikasi pengunjung (BR-14) dan hanya untuk artikel aktif (UC-27)
+// Hitung klik tanpa mengidentifikasi pengunjung (BR-14) dan hanya untuk konten aktif (UC-27)
 export function recordAnonymousArticleClick(slug: string): {
   recorded: boolean;
 } {
@@ -66,4 +107,72 @@ export function recordAnonymousArticleClick(slug: string): {
   }
   target.clickCount += 1;
   return { recorded: true };
+}
+
+// --- Layanan Internal Admin Kelurahan (FS-10: UC-23 s.d. UC-26) ---
+
+export function getAdminArticles(): ArticleRecord[] {
+  return mockArticlesData
+    .filter((item) => item.status === "published")
+    .map((item) => ({
+      ...item,
+      content: [...item.content],
+      galleryImages: [...(item.galleryImages ?? [])],
+    }));
+}
+
+export function createAdminArticle(values: ArticleFormValues): ArticleRecord {
+  const created: ArticleRecord = {
+    id: `art-${Date.now().toString(36)}`,
+    slug: buildUniqueSlug(values.title),
+    title: values.title.trim(),
+    subtitle: values.subtitle.trim(),
+    excerpt: values.excerpt.trim(),
+    content: values.content.filter((p) => p.trim().length > 0),
+    coverImage: values.coverImage.trim(),
+    galleryImages: values.galleryImages.filter((img) => img.trim().length > 0),
+    category: values.category,
+    location: values.location.trim(),
+    publishedAtWib: formatCurrentWibLabel(),
+    status: "published",
+    clickCount: 0,
+  };
+  mockArticlesData.unshift(created);
+  return created;
+}
+
+export function updateAdminArticle(
+  id: string,
+  values: ArticleFormValues,
+): ArticleRecord | null {
+  const target = mockArticlesData.find(
+    (item) => item.id === id && item.status === "published",
+  );
+  if (!target) return null;
+
+  target.title = values.title.trim();
+  target.subtitle = values.subtitle.trim();
+  target.excerpt = values.excerpt.trim();
+  target.content = values.content.filter((p) => p.trim().length > 0);
+  target.coverImage = values.coverImage.trim();
+  target.galleryImages = values.galleryImages.filter(
+    (img) => img.trim().length > 0,
+  );
+  target.category = values.category;
+  target.location = values.location.trim();
+
+  return {
+    ...target,
+    content: [...target.content],
+    galleryImages: [...(target.galleryImages ?? [])],
+  };
+}
+
+export function deleteAdminArticle(id: string): boolean {
+  const target = mockArticlesData.find(
+    (item) => item.id === id && item.status === "published",
+  );
+  if (!target) return false;
+  target.status = "deleted";
+  return true;
 }
