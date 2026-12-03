@@ -11,6 +11,9 @@ import MetricCard from "@/components/shared/metric-card";
 import { getSpatialParticipationList } from "@/data/mock/spatial-participation";
 import { useDashboardFilters } from "@/hooks/use-dashboard-filters";
 import { BoxIcon, UserCircleIcon, UsersIcon } from "@/icons";
+import ImportActionBar from "@/components/sinkronisasi/import-action-bar";
+import type { ImportPreviewData } from "@/components/sinkronisasi/import-dialog";
+import type { SourceStatusItem } from "@/types/sinkronisasi";
 import type {
   AktivitasType,
   DemografiDataset,
@@ -28,6 +31,18 @@ const OBJEK_DISPLAY_NAMES: Record<ObjekType, string> = {
   rumah: "Rumah",
   kk: "Kepala Keluarga (KK)",
   warga: "Warga (Jiwa)",
+};
+
+const DEMOGRAFI_SOURCE: SourceStatusItem = {
+  id: "demografi",
+  namaSumber: "Data Demografi & 6 Indikator Partisipasi",
+  kategori: "Sensus Warga Kelurahan",
+  frekuensi: "Bulanan",
+  periodeLaporan: "November 2026",
+  waktuSumber: "-",
+  waktuImpor: "-",
+  status: "perlu_pembaruan",
+  keterangan: "",
 };
 
 export default function DemografiClient({ initialData }: DemografiClientProps) {
@@ -48,9 +63,36 @@ export default function DemografiClient({ initialData }: DemografiClientProps) {
   const activeAktivitas: AktivitasType =
     rawAktivitas === "mengolah" ? "mengolah" : "memilah";
 
-  // State lokal untuk interaksi peta spasial (FR-40 & FS-05)
+  // State lokal untuk interaksi peta spasial
   const [activeClasses, setActiveClasses] = useState<number[]>([1, 2, 3, 4, 5]);
   const [selectedRt, setSelectedRt] = useState<SelectedRtInfo | null>(null);
+
+  // Pratinjau tabel impor (agregat RT/RW tanpa data pribadi warga)
+  const demografiPreview = useMemo<ImportPreviewData>(() => {
+    const allRows = initialData.daftarRw.flatMap((rw) =>
+      rw.daftarRt.map((rt) => ({
+        id: rt.id,
+        wilayah: `${rt.kodeRw} / ${rt.kodeRt}`,
+        rumahTerdata: rt.rumah.terdata,
+        rumahMemilah: rt.rumah.memilah,
+        rumahMengolah: rt.rumah.mengolah,
+        kkTerdata: rt.kk.terdata,
+        wargaTerdata: rt.warga.terdata,
+      })),
+    );
+    return {
+      columns: [
+        { key: "wilayah", label: "Wilayah (RW/RT)", align: "start" },
+        { key: "rumahTerdata", label: "Rumah Terdata", align: "end" },
+        { key: "rumahMemilah", label: "Memilah", align: "end" },
+        { key: "rumahMengolah", label: "Mengolah", align: "end" },
+        { key: "kkTerdata", label: "KK Terdata", align: "end" },
+        { key: "wargaTerdata", label: "Warga (Jiwa)", align: "end" },
+      ],
+      rows: allRows.slice(0, 6),
+      totalRows: allRows.length,
+    };
+  }, [initialData.daftarRw]);
 
   // Opsi dropdown RW
   const rwOptions = useMemo(() => {
@@ -72,7 +114,7 @@ export default function DemografiClient({ initialData }: DemografiClientProps) {
     );
   }, [initialData.daftarRw, selectedRw]);
 
-  // Agregasi capaian indikator aktif (BR-06)
+  // Agregasi capaian indikator aktif
   const activeMetrics = useMemo(() => {
     const list = filteredRwList.map((rw) => rw[activeObjek]);
     const summary = aggregateDemografiMetrics(list);
@@ -156,6 +198,16 @@ export default function DemografiClient({ initialData }: DemografiClientProps) {
 
   return (
     <div className="space-y-6">
+      <ImportActionBar
+        title="Pembaruan Data Demografi"
+        defaultSubtitle={`Periode aktif: ${initialData.label} · Siklus Pembaruan: Bulanan (WIB)`}
+        buttonLabel="Impor Data Demografi"
+        successEntityLabel="Data demografi"
+        rowUnit="RT"
+        source={DEMOGRAFI_SOURCE}
+        preview={demografiPreview}
+      />
+
       {/* 3 Kartu Ringkasan Demografi Tingkat Kelurahan */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
         <MetricCard
@@ -181,7 +233,7 @@ export default function DemografiClient({ initialData }: DemografiClientProps) {
         />
       </div>
 
-      {/* Bar Filter: Toggle Objek + Dropdown RW + Toggle View Mode (FR-40) */}
+      {/* Bar Filter: Toggle Objek + Dropdown RW + Toggle View Mode */}
       <DemografiFilterBar
         activeObjek={activeObjek}
         selectedRw={selectedRw}
@@ -227,7 +279,7 @@ export default function DemografiClient({ initialData }: DemografiClientProps) {
         </div>
       </div>
 
-      {/* Konten Dinamis: Peta Interaktif (FR-40 / FS-05) ATAU Tabel Data Hierarkis */}
+      {/* Konten Dinamis: Peta Interaktif ATAU Tabel Data Hierarkis */}
       {activeView === "map" ? (
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
           {/* Header Card Peta */}
@@ -295,17 +347,14 @@ export default function DemografiClient({ initialData }: DemografiClientProps) {
             </div>
           </div>
 
-          {/* Footer Card */}
+          Footer Card
           <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800 dark:text-gray-400">
             <span className="tabular-nums">
               Menampilkan {filteredSpatialItems.length} poligon RT ({wilayahLabel})
             </span>
-            <span className="text-[11px] text-gray-400 dark:text-gray-500">
-              * Privasi terjamin (UU PDP): Peta menampilkan visualisasi agregat tingkat RT/RW tanpa nama warga (BR-01).
-            </span>
           </div>
 
-          {/* Drawer Detail RT Terpilih (Kepatuhan Privasi Warga BR-01) */}
+          {/* Drawer Detail RT Terpilih */}
           <SpatialDrawer
             rt={selectedRt?.rt ?? null}
             rw={selectedRt?.rw ?? null}

@@ -1,12 +1,9 @@
 import {
-  BoxIcon,
   GroupIcon,
   LayoutGridIcon,
   PieChartIcon,
   TimeIcon,
   TrashBinIcon,
-  UploadIcon,
-  UserCircleIcon,
 } from "@/icons";
 import type { NavItem } from "./types";
 
@@ -27,24 +24,9 @@ export const navItems: NavItem[] = [
     path: "/admin/demografi",
   },
   {
-    icon: <BoxIcon className="size-6" />,
-    key: "bankSampah",
-    path: "/admin/bank-sampah",
-  },
-  {
-    icon: <UploadIcon className="size-6" />,
-    key: "pembaruanData",
-    path: "/admin/pembaruan-data",
-  },
-  {
     icon: <TimeIcon className="size-6" />,
     key: "sinkronisasi",
     path: "/admin/sinkronisasi",
-  },
-  {
-    icon: <UserCircleIcon className="size-6" />,
-    key: "profilAdmin",
-    path: "/admin/profil",
   },
 ];
 
