@@ -1,11 +1,33 @@
-import type { MonthlyTrendItem, PublicRtItem } from "@/types/public-dashboard";
+import type {
+  GroupFreshnessMeta,
+  MonthlyTrendItem,
+  PublicDailyOperationalItem,
+  PublicRtItem,
+} from "@/types/public-dashboard";
 
 export const publicDashboardMeta = {
   lastUpdatedWib: "10 Nov 2026, 08:15 WIB",
   activePeriodLabel: "November 2026",
   kelurahanName: "Gempolsari",
-  kecamatanName: "Kulon Progo",
+  kecamatanName: "Bandung Kulon",
   kotaName: "Kota Bandung",
+};
+
+// Metadata periode & pembaruan terakhir per kelompok informasi (FR-10 & FS-08)
+export const publicGroupMeta: {
+  demografi: GroupFreshnessMeta;
+  gempolin: GroupFreshnessMeta;
+} = {
+  demografi: {
+    periodLabel: "November 2026",
+    lastUpdatedWib: "08 Nov 2026, 16:40 WIB",
+    isStale: false,
+  },
+  gempolin: {
+    periodLabel: "01–10 Nov 2026 (WIB)",
+    lastUpdatedWib: "10 Nov 2026, 08:15 WIB",
+    isStale: false,
+  },
 };
 
 // Tren Deret Waktu Operasional Layanan Gempolin (12 Bulan Terakhir)
@@ -13,79 +35,111 @@ export const mockMonthlyTrends: MonthlyTrendItem[] = [
   {
     periodeKey: "2025-12",
     label: "Des 2025",
-    gempolinProcessedKg: 8750,
+    gempolinVerifiedKg: 8750,
     gempolinRequests: 890,
+    gempolinProcessedRequests: 835,
   },
   {
     periodeKey: "2026-01",
     label: "Jan 2026",
-    gempolinProcessedKg: 9120,
+    gempolinVerifiedKg: 9120,
     gempolinRequests: 935,
+    gempolinProcessedRequests: 882,
   },
   {
     periodeKey: "2026-02",
     label: "Feb 2026",
-    gempolinProcessedKg: 9480,
+    gempolinVerifiedKg: 9480,
     gempolinRequests: 970,
+    gempolinProcessedRequests: 918,
   },
   {
     periodeKey: "2026-03",
     label: "Mar 2026",
-    gempolinProcessedKg: 9950,
+    gempolinVerifiedKg: 9950,
     gempolinRequests: 1015,
+    gempolinProcessedRequests: 960,
   },
   {
     periodeKey: "2026-04",
     label: "Apr 2026",
-    gempolinProcessedKg: 10400,
+    gempolinVerifiedKg: 10400,
     gempolinRequests: 1060,
+    gempolinProcessedRequests: 1005,
   },
   {
     periodeKey: "2026-05",
     label: "Mei 2026",
-    gempolinProcessedKg: 10850,
+    gempolinVerifiedKg: 10850,
     gempolinRequests: 1095,
+    gempolinProcessedRequests: 1042,
   },
   {
     periodeKey: "2026-06",
     label: "Jun 2026",
-    gempolinProcessedKg: 11200,
+    gempolinVerifiedKg: 11200,
     gempolinRequests: 1120,
+    gempolinProcessedRequests: 1070,
   },
   {
     periodeKey: "2026-07",
     label: "Jul 2026",
-    gempolinProcessedKg: 12450,
+    gempolinVerifiedKg: 12450,
     gempolinRequests: 1210,
+    gempolinProcessedRequests: 1158,
   },
   {
     periodeKey: "2026-08",
     label: "Agt 2026",
-    gempolinProcessedKg: 13100,
+    gempolinVerifiedKg: 13100,
     gempolinRequests: 1290,
+    gempolinProcessedRequests: 1236,
   },
   {
     periodeKey: "2026-09",
     label: "Sep 2026",
-    gempolinProcessedKg: 14200,
+    gempolinVerifiedKg: 14200,
     gempolinRequests: 1380,
+    gempolinProcessedRequests: 1322,
   },
   {
     periodeKey: "2026-10",
     label: "Okt 2026",
-    gempolinProcessedKg: 14850,
+    gempolinVerifiedKg: 14850,
     gempolinRequests: 1425,
+    gempolinProcessedRequests: 1368,
   },
   {
     periodeKey: "2026-11",
     label: "Nov 2026",
-    gempolinProcessedKg: 15340,
+    gempolinVerifiedKg: 15340,
     gempolinRequests: 1482,
+    gempolinProcessedRequests: 1419,
   },
 ];
 
-// Data 67 RT se-Kelurahan Gempolsari (10 RW)
-export const mockPublicRtData: PublicRtItem[] = [
+interface RawBaseRtRow {
+  id: string;
+  rw: string;
+  rt: string;
+  kodeWilayah: string;
+  periode: string;
+  totalRumah: number | null;
+  totalKk: number | null;
+  totalWarga: number | null;
+  rumahMemilah: number | null;
+  rumahMengolah: number | null;
+  kkMemilah: number | null;
+  kkMengolah: number | null;
+  wargaMemilah: number | null;
+  wargaMengolah: number | null;
+  gempolinRequests: number | null;
+  gempolinProcessedKg: number | null;
+  bankSampahKg: number | null;
+}
+
+// Data dasar 66 RT se-Kelurahan Gempolsari (10 RW)
+const rawBaseNovRtData: RawBaseRtRow[] = [
   // RW 01 (8 RT)
   {
     id: "rw01-rt01",
@@ -1362,3 +1416,122 @@ export const mockPublicRtData: PublicRtItem[] = [
     bankSampahKg: 40,
   },
 ];
+
+const scaleNullable = (val: number | null, factor: number): number | null =>
+  val === null ? null : Math.round(val * factor);
+
+function buildRtPeriodRow(row: RawBaseRtRow, periode: string, factor: number): PublicRtItem {
+  const verifiedKg = row.gempolinProcessedKg === null ? null : Math.round(row.gempolinProcessedKg * factor);
+  const requests = row.gempolinRequests === null ? null : Math.round(row.gempolinRequests * factor);
+  const processedRequests =
+    requests === null ? null : Math.max(0, Math.round(requests * 0.92));
+  const organikKg = verifiedKg === null ? null : Math.round(verifiedKg * 0.64);
+  const nonOrganikKg =
+    verifiedKg === null || organikKg === null ? null : Math.max(0, verifiedKg - organikKg);
+
+  return {
+    id: `${periode}-${row.id}`,
+    rw: row.rw,
+    rt: row.rt,
+    kodeWilayah: row.kodeWilayah,
+    periode,
+    totalRumah: row.totalRumah,
+    totalKk: row.totalKk,
+    totalWarga: row.totalWarga,
+    rumahMemilah: scaleNullable(row.rumahMemilah, factor),
+    rumahMengolah: scaleNullable(row.rumahMengolah, factor),
+    kkMemilah: scaleNullable(row.kkMemilah, factor),
+    kkMengolah: scaleNullable(row.kkMengolah, factor),
+    wargaMemilah: scaleNullable(row.wargaMemilah, factor),
+    wargaMengolah: scaleNullable(row.wargaMengolah, factor),
+    gempolinRequests: requests,
+    gempolinVerifiedKg: verifiedKg,
+    gempolinProcessedRequests: processedRequests,
+    sampahOrganikKg: organikKg,
+    sampahNonOrganikKg: nonOrganikKg,
+  };
+}
+
+export const mockPublicRtData: PublicRtItem[] = [
+  ...rawBaseNovRtData.map((row) => buildRtPeriodRow(row, "2026-11", 1)),
+  ...rawBaseNovRtData.map((row) => buildRtPeriodRow(row, "2026-10", 0.94)),
+  ...rawBaseNovRtData.map((row) => buildRtPeriodRow(row, "2026-09", 0.88)),
+];
+
+const NOVEMBER_ACTIVE_DATES: { tanggal: string; weekKey: string }[] = [
+  { tanggal: "2026-11-01", weekKey: "2026-W44" },
+  { tanggal: "2026-11-02", weekKey: "2026-W45" },
+  { tanggal: "2026-11-03", weekKey: "2026-W45" },
+  { tanggal: "2026-11-04", weekKey: "2026-W45" },
+  { tanggal: "2026-11-05", weekKey: "2026-W45" },
+  { tanggal: "2026-11-06", weekKey: "2026-W45" },
+  { tanggal: "2026-11-07", weekKey: "2026-W45" },
+  { tanggal: "2026-11-08", weekKey: "2026-W45" },
+  { tanggal: "2026-11-09", weekKey: "2026-W46" },
+  { tanggal: "2026-11-10", weekKey: "2026-W46" },
+];
+
+// Operasional harian WIB (10 hari pertama Nov 2026) untuk mendukung filter harian, mingguan, dan rentang tanggal
+export const mockDailyOperationalData: PublicDailyOperationalItem[] =
+  NOVEMBER_ACTIVE_DATES.flatMap((day, dayIndex) =>
+    rawBaseNovRtData.map((row, rtIndex) => {
+      const baseVerified = row.gempolinProcessedKg ?? 0;
+      const baseReq = row.gempolinRequests ?? 0;
+      // Variasi ringan deterministik per hari & RT agar grafik tren & per metode realistis
+      const weightJitter = 0.85 + ((dayIndex + rtIndex) % 4) * 0.1;
+      const verifiedKg =
+        baseVerified === 0 ? 0 : Math.max(1, Math.round((baseVerified / 10) * weightJitter));
+      const reqCount =
+        baseReq === 0 ? 0 : Math.max(1, Math.round((baseReq / 10) * weightJitter));
+      const processedReq = reqCount === 0 ? 0 : Math.max(1, Math.round(reqCount * 0.92));
+      const organikKg = Math.round(verifiedKg * 0.64);
+      const nonOrganikKg = Math.max(0, verifiedKg - organikKg);
+
+      const komposKg = Math.round(organikKg * 0.65);
+      const maggotKg = Math.max(0, organikKg - komposKg);
+      const daurUlangKg = Math.round(nonOrganikKg * 0.72);
+      const pemilahanLanjutKg = Math.max(0, nonOrganikKg - daurUlangKg);
+
+      return {
+        tanggal: day.tanggal,
+        weekKey: day.weekKey,
+        monthKey: "2026-11",
+        rw: row.rw,
+        rt: row.rt,
+        gempolinRequests: reqCount,
+        gempolinVerifiedKg: verifiedKg,
+        gempolinProcessedRequests: processedReq,
+        sampahOrganikKg: organikKg,
+        sampahNonOrganikKg: nonOrganikKg,
+        metodePengolahan: [
+          {
+            method: "Pengomposan",
+            weightKg: komposKg,
+            requestCount: Math.round(processedReq * 0.42),
+          },
+          {
+            method: "Budidaya Maggot (BSF)",
+            weightKg: maggotKg,
+            requestCount: Math.round(processedReq * 0.24),
+          },
+          {
+            method: "Daur Ulang Terpilah",
+            weightKg: daurUlangKg,
+            requestCount: Math.round(processedReq * 0.22),
+          },
+          {
+            method: "Pencacahan / Olah Lanjut",
+            weightKg: pemilahanLanjutKg,
+            requestCount: Math.max(
+              0,
+              processedReq -
+                Math.round(processedReq * 0.42) -
+                Math.round(processedReq * 0.24) -
+                Math.round(processedReq * 0.22),
+            ),
+          },
+        ],
+      };
+    }),
+  );
+
