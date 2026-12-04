@@ -34,3 +34,9 @@ export interface SyncSummaryStats {
   sumberPerluPembaruan: number;
   totalImporBulanIni: number;
 }
+
+export interface SinkronisasiDataset {
+  stats: SyncSummaryStats;
+  sources: SourceStatusItem[];
+  logs: SyncAuditLogItem[];
+}
