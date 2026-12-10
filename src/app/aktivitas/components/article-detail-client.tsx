@@ -12,7 +12,10 @@ import {
   MapIcon,
   ShareIcon,
 } from "@/icons";
-import { recordAnonymousArticleClick } from "@/lib/article-service";
+import {
+  recordAnonymousArticleClick,
+  recordAnonymousArticleShare,
+} from "@/lib/article-service";
 import type { PublicArticleDetail } from "@/types/article";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -63,6 +66,7 @@ export default function ArticleDetailClient({
           text: article.excerpt,
           url,
         });
+        recordAnonymousArticleShare(article.slug);
         return;
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") {
@@ -89,6 +93,7 @@ export default function ArticleDetailClient({
         document.body.removeChild(tempInput);
       }
       setCopied(true);
+      recordAnonymousArticleShare(article.slug);
     } catch {
       setCopied(false);
     }

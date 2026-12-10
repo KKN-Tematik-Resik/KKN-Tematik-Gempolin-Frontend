@@ -24,6 +24,7 @@ export interface ArticleRecord {
   status: ArticleStatus;
   // Khusus internal admin (FS-10: tidak boleh terekspos ke publik)
   clickCount: number;
+  shareCount: number;
 }
 
 export interface ArticleFormValues {

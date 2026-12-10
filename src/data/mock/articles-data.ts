@@ -25,6 +25,7 @@ export const mockArticlesData: ArticleRecord[] = [
     publishedAtWib: "09 Nov 2026, 09:00 WIB",
     status: "published",
     clickCount: 142,
+    shareCount: 28,
   },
   {
     id: "art-002",
@@ -48,6 +49,7 @@ export const mockArticlesData: ArticleRecord[] = [
     publishedAtWib: "07 Nov 2026, 14:30 WIB",
     status: "published",
     clickCount: 98,
+    shareCount: 16,
   },
   {
     id: "art-003",
@@ -67,6 +69,7 @@ export const mockArticlesData: ArticleRecord[] = [
     publishedAtWib: "04 Nov 2026, 08:00 WIB",
     status: "published",
     clickCount: 215,
+    shareCount: 47,
   },
   {
     id: "art-004",
@@ -86,6 +89,7 @@ export const mockArticlesData: ArticleRecord[] = [
     publishedAtWib: "01 Nov 2026, 10:15 WIB",
     status: "published",
     clickCount: 76,
+    shareCount: 11,
   },
   {
     id: "art-005",
@@ -100,5 +104,6 @@ export const mockArticlesData: ArticleRecord[] = [
     publishedAtWib: "18 Okt 2026, 08:00 WIB",
     status: "deleted",
     clickCount: 19,
+    shareCount: 3,
   },
 ];

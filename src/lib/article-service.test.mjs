@@ -24,6 +24,7 @@ const {
   getPublishedPublicArticleBySlug,
   getPublishedPublicArticles,
   recordAnonymousArticleClick,
+  recordAnonymousArticleShare,
   updateAdminArticle,
 } = await import("./article-service.ts");
 
@@ -33,6 +34,7 @@ test("getPublishedPublicArticles returns only published articles without clickCo
 
   for (const item of articles) {
     assert.equal("clickCount" in item, false);
+    assert.equal("shareCount" in item, false);
     assert.equal("status" in item, false);
     assert.ok(item.coverImage.length > 0);
     assert.ok(item.title.length > 0);
@@ -55,6 +57,7 @@ test("getPublishedPublicArticleBySlug returns null for deleted or missing articl
   );
   assert.ok(active !== null);
   assert.equal("clickCount" in active, false);
+  assert.equal("shareCount" in active, false);
   assert.ok(active.content.length > 0);
   assert.equal(active.galleryImages.length, 3);
 
@@ -88,6 +91,22 @@ test("recordAnonymousArticleClick increments only published articles without vis
   assert.equal(deletedRecord.clickCount, deletedBefore);
 });
 
+test("recordAnonymousArticleShare increments only published articles without visitor identity (UC-28)", () => {
+  const slug = "panduan-pilah-sampah-organik-dan-non-organik-dari-rumah";
+  const record = mockArticlesData.find((a) => a.slug === slug);
+  assert.ok(record);
+  const before = record.shareCount;
+
+  const okResult = recordAnonymousArticleShare(slug);
+  assert.equal(okResult.recorded, true);
+  assert.equal(record.shareCount, before + 1);
+
+  const deletedResult = recordAnonymousArticleShare(
+    "arsip-pengumuman-kerja-bakti-oktober",
+  );
+  assert.equal(deletedResult.recorded, false);
+});
+
 test("admin CRUD creates, updates, and deletes articles across admin and public views (UC-24..UC-26)", () => {
   const initialAdminCount = getAdminArticles().length;
 
@@ -103,6 +122,7 @@ test("admin CRUD creates, updates, and deletes articles across admin and public 
   });
 
   assert.equal(created.clickCount, 0);
+  assert.equal(created.shareCount, 0);
   assert.equal(created.slug, "sosialisasi-bank-kompos-rw-07");
   assert.equal(
     created.subtitle,

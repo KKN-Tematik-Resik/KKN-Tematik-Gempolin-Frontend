@@ -1,7 +1,7 @@
 "use client";
 
 import MetricCard from "@/components/shared/metric-card";
-import { CheckCircleIcon, EyeIcon, PageIcon } from "@/icons";
+import { CheckCircleIcon, EyeIcon, PageIcon, ShareIcon } from "@/icons";
 import {
   createAdminArticle,
   deleteAdminArticle,
@@ -33,6 +33,7 @@ export default function AdminArticleShell({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const totalClicks = articles.reduce((sum, item) => sum + item.clickCount, 0);
+  const totalShares = articles.reduce((sum, item) => sum + item.shareCount, 0);
 
   function handleAddNew() {
     setFormMode("create");
@@ -67,8 +68,8 @@ export default function AdminArticleShell({
 
   return (
     <div className="space-y-6">
-      {/* KPI Ringkas Admin (FS-10: jumlah klik hanya terlihat admin) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
+      {/* KPI Ringkas Admin (FS-10: jumlah klik & dibagikan hanya terlihat admin) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6">
         <MetricCard
           title="Aktivitas Dipublikasikan"
           value={articles.length}
@@ -85,6 +86,16 @@ export default function AdminArticleShell({
           unit="klik"
           sublabel="Statistik agregat anonim (khusus Admin Kelurahan)"
           icon={<EyeIcon className="size-5 text-sky-600 dark:text-sky-400" />}
+        />
+
+        <MetricCard
+          title="Total Dibagikan"
+          value={totalShares}
+          unit="kali"
+          sublabel="Dipicu dari aksi Bagikan / Salin Tautan publik"
+          icon={
+            <ShareIcon className="size-5 text-emerald-600 dark:text-emerald-400" />
+          }
         />
       </div>
 
