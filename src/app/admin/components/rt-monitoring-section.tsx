@@ -29,18 +29,37 @@ import {
 } from "@/components/ui/table";
 import {
   AlertIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
   CheckCircleIcon,
+  ChevronUpDownIcon,
   MinusIcon,
   RegenerateIcon,
   SearchIcon,
 } from "@/icons";
 import type { RtMonitoringRow } from "@/types/admin-dashboard";
+import {
+  compareRows,
+  getRowSearchText,
+  type SortKey,
+  type SortState,
+} from "./rt-monitoring-table-utils";
 
 interface RtMonitoringSectionProps {
   initialData: RtMonitoringRow[];
 }
 
-const ITEMS_PER_PAGE = 10;
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
+
+const SORTABLE_COLUMNS: { key: SortKey; label: string; align: "start" | "end" }[] = [
+  { key: "rw", label: "RW", align: "start" },
+  { key: "rt", label: "RT", align: "start" },
+  { key: "totalRumah", label: "Rumah", align: "end" },
+  { key: "totalKk", label: "KK", align: "end" },
+  { key: "partisipasiMemilahPct", label: "Memilah", align: "end" },
+  { key: "partisipasiMengolahPct", label: "Mengolah", align: "end" },
+  { key: "gempolinProcessedKg", label: "Gempolin (Terolah)", align: "end" },
+];
 
 function getPageNumbers(
   current: number,
@@ -69,6 +88,8 @@ export default function RtMonitoringSection({
   const [selectedQuality, setSelectedQuality] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [sort, setSort] = useState<SortState | null>(null);
+  const [pageSize, setPageSize] = useState<number | "all">(10);
   const [activeNote, setActiveNote] = useState<{
     wilayah: string;
     text: string;
@@ -125,12 +146,8 @@ export default function RtMonitoringSection({
         return false;
       }
 
-      if (query !== "") {
-        const wilayah = `${row.rw} ${row.rt}`.toLowerCase();
-        const matchesCatatan = row.catatanAnomali
-          ? row.catatanAnomali.toLowerCase().includes(query)
-          : false;
-        if (!wilayah.includes(query) && !matchesCatatan) return false;
+      if (query !== "" && !getRowSearchText(row).includes(query)) {
+        return false;
       }
 
       return true;
@@ -145,13 +162,30 @@ export default function RtMonitoringSection({
     searchQuery,
   ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredData.length / ITEMS_PER_PAGE));
+  const sortedData = useMemo(
+    () =>
+      sort ? [...filteredData].sort((a, b) => compareRows(a, b, sort)) : filteredData,
+    [filteredData, sort],
+  );
+
+  const itemsPerPage =
+    pageSize === "all" ? Math.max(1, sortedData.length) : pageSize;
+  const totalPages = Math.max(1, Math.ceil(sortedData.length / itemsPerPage));
   const activePage = Math.min(currentPage, totalPages);
 
   const paginatedData = useMemo(() => {
-    const startIndex = (activePage - 1) * ITEMS_PER_PAGE;
-    return filteredData.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-  }, [filteredData, activePage]);
+    const startIndex = (activePage - 1) * itemsPerPage;
+    return sortedData.slice(startIndex, startIndex + itemsPerPage);
+  }, [sortedData, activePage, itemsPerPage]);
+
+  const handleSort = (key: SortKey) => {
+    setSort((prev) =>
+      prev?.key === key && prev.dir === "asc"
+        ? { key, dir: "desc" }
+        : { key, dir: "asc" },
+    );
+    setCurrentPage(1);
+  };
 
   const hasActiveFilters =
     selectedPeriode !== "all" ||
@@ -198,8 +232,8 @@ export default function RtMonitoringSection({
   };
 
   const startItem =
-    filteredData.length > 0 ? (activePage - 1) * ITEMS_PER_PAGE + 1 : 0;
-  const endItem = Math.min(activePage * ITEMS_PER_PAGE, filteredData.length);
+    sortedData.length > 0 ? (activePage - 1) * itemsPerPage + 1 : 0;
+  const endItem = Math.min(activePage * itemsPerPage, sortedData.length);
   const pageNumbers = getPageNumbers(activePage, totalPages);
 
   return (
@@ -226,7 +260,7 @@ export default function RtMonitoringSection({
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Cari wilayah RW/RT atau keterangan catatan..."
+              placeholder="Cari semua data tabel..."
               className="w-full rounded-lg border border-gray-300 bg-white py-2 ps-8 pe-3 text-xs text-gray-800 placeholder-gray-400 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             />
             <SearchIcon className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
@@ -370,27 +404,40 @@ export default function RtMonitoringSection({
               <TableCell isHeader className="w-12 py-3 ps-4 pe-2 text-center">
                 No
               </TableCell>
-              <TableCell isHeader className="px-3 py-3 text-start">
-                RW
-              </TableCell>
-              <TableCell isHeader className="px-3 py-3 text-start">
-                RT
-              </TableCell>
-              <TableCell isHeader className="px-3 py-3 text-end">
-                Rumah
-              </TableCell>
-              <TableCell isHeader className="px-3 py-3 text-end">
-                KK
-              </TableCell>
-              <TableCell isHeader className="px-3 py-3 text-end">
-                Memilah
-              </TableCell>
-              <TableCell isHeader className="px-3 py-3 text-end">
-                Mengolah
-              </TableCell>
-              <TableCell isHeader className="px-3 py-3 text-end">
-                Gempolin (Terolah)
-              </TableCell>
+              {SORTABLE_COLUMNS.map((col) => {
+                const dir = sort?.key === col.key ? sort.dir : null;
+                const SortIcon =
+                  dir === "asc"
+                    ? ArrowUpIcon
+                    : dir === "desc"
+                      ? ArrowDownIcon
+                      : ChevronUpDownIcon;
+                return (
+                  <TableCell
+                    key={col.key}
+                    isHeader
+                    aria-sort={
+                      dir === "asc"
+                        ? "ascending"
+                        : dir === "desc"
+                          ? "descending"
+                          : "none"
+                    }
+                    className={`px-3 py-3 ${col.align === "end" ? "text-end" : "text-start"}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSort(col.key)}
+                      className={`inline-flex items-center gap-1 whitespace-nowrap transition hover:text-gray-900 dark:hover:text-white ${col.align === "end" ? "flex-row-reverse" : ""}`}
+                    >
+                      <span>{col.label}</span>
+                      <SortIcon
+                        className={`size-3.5 shrink-0 ${dir ? "text-brand-600 dark:text-brand-400" : "text-gray-400 dark:text-gray-500"}`}
+                      />
+                    </button>
+                  </TableCell>
+                );
+              })}
               <TableCell isHeader className="px-3 py-3 text-center">
                 Status
               </TableCell>
@@ -402,7 +449,7 @@ export default function RtMonitoringSection({
           <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
             {paginatedData.length > 0 ? (
               paginatedData.map((row, index) => {
-                const rowNumber = (activePage - 1) * ITEMS_PER_PAGE + index + 1;
+                const rowNumber = (activePage - 1) * itemsPerPage + index + 1;
 
                 return (
                   <TableRow
@@ -529,17 +576,41 @@ export default function RtMonitoringSection({
 
       {/* Footer Paginasi Terpadu Dual-Mode */}
       <div className="flex flex-col items-center justify-between gap-3 pt-1 sm:flex-row">
-        <p className="text-xs text-gray-500 tabular-nums dark:text-gray-400">
-          Menampilkan{" "}
-          <span className="font-semibold text-gray-800 dark:text-gray-200">
-            {startItem}–{endItem}
-          </span>{" "}
-          dari{" "}
-          <span className="font-semibold text-gray-800 dark:text-gray-200">
-            {filteredData.length}
-          </span>{" "}
-          data RT
-        </p>
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-start">
+          <p className="text-xs text-gray-500 tabular-nums dark:text-gray-400">
+            Menampilkan{" "}
+            <span className="font-semibold text-gray-800 dark:text-gray-200">
+              {startItem}–{endItem}
+            </span>{" "}
+            dari{" "}
+            <span className="font-semibold text-gray-800 dark:text-gray-200">
+              {sortedData.length}
+            </span>{" "}
+            data RT
+          </p>
+
+          <label className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+            Tampilkan
+            <select
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(
+                  e.target.value === "all" ? "all" : Number(e.target.value),
+                );
+                setCurrentPage(1);
+              }}
+              className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs text-gray-800 tabular-nums transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            >
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+              <option value="all">Semua</option>
+            </select>
+            per halaman
+          </label>
+        </div>
 
         {totalPages > 1 ? (
           <>
