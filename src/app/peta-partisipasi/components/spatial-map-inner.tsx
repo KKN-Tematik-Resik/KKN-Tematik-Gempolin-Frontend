@@ -124,6 +124,10 @@ function buildFillColorExpression(
   items: SpatialSummaryItem[],
   isDark: boolean,
 ): unknown[] {
+  const fallback = isDark ? "#4B5563" : "#D1D5DB";
+  // "case" tanpa kondisi ditolak MapLibre dan setStyle membuang seluruh basemap (peta putih)
+  if (items.length === 0) return ["to-color", fallback];
+
   const expr: unknown[] = ["case"];
 
   for (const item of items) {
@@ -139,7 +143,7 @@ function buildFillColorExpression(
   }
 
   // Default: abu-abu jika tidak ada data yang cocok
-  expr.push(isDark ? "#4B5563" : "#D1D5DB");
+  expr.push(fallback);
   return expr;
 }
 
