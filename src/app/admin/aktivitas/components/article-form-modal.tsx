@@ -5,7 +5,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -462,15 +461,15 @@ export default function ArticleFormModal({
           </div>
         </div>
 
-        {/* Footer Modal Tetap (Tidak Ikut Scrolling, reset -mx-6 -mb-6 bawaan DialogFooter) */}
-        <DialogFooter className="mx-0 mb-0 shrink-0 border-t border-gray-100 bg-gray-50/70 px-6 py-4 dark:border-gray-800 dark:bg-gray-900/60">
+        {/* Footer Modal Tetap (Tidak Ikut Scrolling, bebas negative margin bawaan DialogFooter) */}
+        <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-gray-100 bg-gray-50/70 px-6 py-4 sm:flex-row sm:justify-end dark:border-gray-800 dark:bg-gray-900/60">
           <Button type="button" variant="outline" onClick={onClose}>
             Batal
           </Button>
           <Button type="button" onClick={handleSubmit}>
             {isEdit ? "Simpan Perubahan" : "Simpan & Publikasikan"}
           </Button>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

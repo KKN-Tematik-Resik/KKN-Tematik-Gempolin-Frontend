@@ -109,6 +109,20 @@ export function recordAnonymousArticleClick(slug: string): {
   return { recorded: true };
 }
 
+// Hitung jumlah dibagikan tanpa mengidentifikasi pengunjung (BR-14) saat aksi bagikan di publik (UC-28)
+export function recordAnonymousArticleShare(slug: string): {
+  recorded: boolean;
+} {
+  const target = mockArticlesData.find(
+    (item) => item.slug === slug && item.status === "published",
+  );
+  if (!target) {
+    return { recorded: false };
+  }
+  target.shareCount += 1;
+  return { recorded: true };
+}
+
 // --- Layanan Internal Admin Kelurahan (FS-10: UC-23 s.d. UC-26) ---
 
 export function getAdminArticles(): ArticleRecord[] {
@@ -136,6 +150,7 @@ export function createAdminArticle(values: ArticleFormValues): ArticleRecord {
     publishedAtWib: formatCurrentWibLabel(),
     status: "published",
     clickCount: 0,
+    shareCount: 0,
   };
   mockArticlesData.unshift(created);
   return created;
