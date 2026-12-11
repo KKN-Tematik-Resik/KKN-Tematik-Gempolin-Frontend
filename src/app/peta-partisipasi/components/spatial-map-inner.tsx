@@ -49,6 +49,15 @@ const LINE_LAYER_ID = "rt-line";
 const HOVER_LAYER_ID = "rt-fill-hover";
 const HOVER_LINE_LAYER_ID = "rt-line-hover";
 
+/** Warna layer RT yang bergantung tema (selain fill-color kelas partisipasi) */
+function getThemeColors(isDark: boolean) {
+  return {
+    line: isDark ? "#0B0F19" : "#FFFFFF",
+    hoverFill: isDark ? "#FFFFFF" : "#000000",
+    hoverLine: isDark ? "#38BDF8" : "#0F172A",
+  };
+}
+
 function getCustomLayers(
   isDark: boolean,
   fillColor: unknown[],
@@ -56,6 +65,7 @@ function getCustomLayers(
   visible: boolean,
 ): LayerSpecification[] {
   const layout = { visibility: visible ? "visible" : "none" } as const;
+  const colors = getThemeColors(isDark);
   return [
     {
       id: FILL_LAYER_ID,
@@ -73,7 +83,7 @@ function getCustomLayers(
       source: SOURCE_ID,
       layout,
       paint: {
-        "line-color": isDark ? "#0B0F19" : "#FFFFFF",
+        "line-color": colors.line,
         "line-width": 1.5,
       },
     },
@@ -83,7 +93,7 @@ function getCustomLayers(
       source: SOURCE_ID,
       layout,
       paint: {
-        "fill-color": isDark ? "#FFFFFF" : "#000000",
+        "fill-color": colors.hoverFill,
         "fill-opacity": [
           "case",
           ["boolean", ["feature-state", "hover"], false],
@@ -98,7 +108,7 @@ function getCustomLayers(
       source: SOURCE_ID,
       layout,
       paint: {
-        "line-color": isDark ? "#38BDF8" : "#0F172A",
+        "line-color": colors.hoverLine,
         "line-width": [
           "case",
           ["boolean", ["feature-state", "hover"], false],
@@ -188,6 +198,8 @@ export default function SpatialMapInner({
   polygonsVisibleRef.current = polygonsVisible;
   // Di ref agar tombol sembunyikan poligon bisa mereset sorotan hover
   const hoveredIdRef = useRef<string | number | null>(null);
+  // Style basemap yang sedang terpasang, untuk melewati reload saat tema berganti tapi basemap sama
+  const appliedStyleRef = useRef<string | StyleSpecification | null>(null);
 
   // Inisialisasi peta saat mount
   useEffect(() => {
@@ -209,9 +221,13 @@ export default function SpatialMapInner({
       }
 
       const initialIsDark = isDarkRef.current;
+      appliedStyleRef.current = resolveBasemapStyle(
+        basemapRef.current,
+        initialIsDark,
+      );
       map = new maplibre.Map({
         container: containerRef.current!,
-        style: resolveBasemapStyle(basemapRef.current, initialIsDark),
+        style: appliedStyleRef.current,
         center: GEMPOLSARI_CENTER,
         zoom: GEMPOLSARI_ZOOM,
         attributionControl: false,
@@ -233,7 +249,6 @@ export default function SpatialMapInner({
         );
 
         // Interaksi hover: ubah kursor dan aktifkan feature-state hover + tooltip kursor
-
         map.on("mousemove", FILL_LAYER_ID, (e: MapLayerMouseEvent) => {
           // Selama style baru (ganti basemap/tema) dimuat, setFeatureState melempar error
           if (!map.getSource(SOURCE_ID)) return;
@@ -382,6 +397,18 @@ export default function SpatialMapInner({
         isDark,
       );
     const fillOpacity = getPolygonFillOpacity(basemap);
+    const targetStyle = resolveBasemapStyle(basemap, isDark);
+
+    // Jalan/Satelit tidak bergantung tema: cukup warnai ulang garis RT agar tile tidak dimuat ulang (kedip).
+    // fill-color kelas partisipasi sudah diperbarui effect warna di atas.
+    if (targetStyle === appliedStyleRef.current && map.getLayer(FILL_LAYER_ID)) {
+      const colors = getThemeColors(isDark);
+      map.setPaintProperty(LINE_LAYER_ID, "line-color", colors.line);
+      map.setPaintProperty(HOVER_LAYER_ID, "fill-color", colors.hoverFill);
+      map.setPaintProperty(HOVER_LINE_LAYER_ID, "line-color", colors.hoverLine);
+      return;
+    }
+    appliedStyleRef.current = targetStyle;
 
     // Re-attach layers setelah style baru dimuat sebagai jaring pengaman fallback
     const onStyleLoad = () => {
@@ -397,7 +424,7 @@ export default function SpatialMapInner({
     map.once("style.load", onStyleLoad);
 
     // Gunakan diff: false agar style swap memicu reload penuh dan transformStyle menginjeksi layer secara atomik
-    map.setStyle(resolveBasemapStyle(basemap, isDark), {
+    map.setStyle(targetStyle, {
       diff: false,
       transformStyle: (_prev: StyleSpecification | undefined, nextStyle: StyleSpecification) => ({
         ...nextStyle,

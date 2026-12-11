@@ -47,16 +47,15 @@ export default function BasemapSwitcher({
           size="icon-xs"
           pressed={polygonsVisible}
           onPressedChange={onTogglePolygons}
-          aria-label={
-            polygonsVisible ? "Sembunyikan poligon RT" : "Tampilkan poligon RT"
-          }
+          // Label tetap; status tampil/sembunyi dibawa aria-pressed agar pembaca layar tidak kontradiktif
+          aria-label="Tampilkan poligon RT"
           className="bg-white/95 shadow-theme-xs dark:bg-gray-900/95"
         >
           {polygonsVisible ? <EyeIcon /> : <EyeCloseIcon />}
         </Toggle>
       </div>
       {active ? (
-        <p className="rounded bg-white/80 px-1.5 text-[10px] text-gray-600 dark:bg-gray-900/80 dark:text-gray-300">
+        <p className="rounded bg-white/80 px-1.5 text-xs text-gray-600 dark:bg-gray-900/80 dark:text-gray-300">
           {active.attribution}
         </p>
       ) : null}
