@@ -3,7 +3,9 @@
 import { Badge } from "@/components/ui/badge";
 import { Link } from "@/i18n/navigation";
 import { MapIcon, RegenerateIcon, SearchIcon } from "@/icons";
+import { useDynamicTranslations } from "@/lib/dynamic-translate";
 import type { ArticleCategory, PublicArticleSummary } from "@/types/article";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 
@@ -16,8 +18,26 @@ export default function ArticleListClient({
   articles,
   categories,
 }: ArticleListClientProps) {
+  const locale = useLocale();
+  const t = useTranslations("public.articles");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
+
+  const dynamicTexts = useMemo(() => {
+    const items: string[] = [];
+    for (const article of articles) {
+      items.push(
+        article.title,
+        article.excerpt,
+        article.location,
+        article.publishedAtWib,
+        article.category,
+      );
+    }
+    return items;
+  }, [articles]);
+
+  const tr = useDynamicTranslations(dynamicTexts, locale);
 
   const filteredArticles = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -28,11 +48,14 @@ export default function ArticleListClient({
       if (!query) return true;
       return (
         item.title.toLowerCase().includes(query) ||
+        tr(item.title).toLowerCase().includes(query) ||
         item.location.toLowerCase().includes(query) ||
-        item.category.toLowerCase().includes(query)
+        tr(item.location).toLowerCase().includes(query) ||
+        item.category.toLowerCase().includes(query) ||
+        tr(item.category).toLowerCase().includes(query)
       );
     });
-  }, [articles, selectedCategory, searchQuery]);
+  }, [articles, selectedCategory, searchQuery, tr]);
 
   const isFiltered = selectedCategory !== "all" || searchQuery.trim() !== "";
 
@@ -42,16 +65,16 @@ export default function ArticleListClient({
   };
 
   return (
-    <div className="space-y-6">
+    <div data-no-translate="true" className="space-y-6">
       {/* Header & Pencarian Ringkas */}
       <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-gray-900">
         <div className="flex flex-col gap-4 border-b border-gray-100 pb-4 lg:flex-row lg:items-center lg:justify-between dark:border-gray-800">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-              Aktivitas Publik
+              {t("title")}
             </h1>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Informasi kegiatan, edukasi pemilahan sampah, dan pengumuman Kelurahan Gempolsari.
+              {t("subtitle")}
             </p>
           </div>
 
@@ -64,8 +87,8 @@ export default function ArticleListClient({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari judul atau lokasi..."
-                aria-label="Cari aktivitas"
+                placeholder={t("searchPlaceholder")}
+                aria-label={t("searchAria")}
                 className="h-10 w-full rounded-lg border border-gray-200 bg-white ps-9 pe-3 text-sm text-gray-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
               />
             </div>
@@ -77,7 +100,7 @@ export default function ArticleListClient({
                 className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm font-medium text-gray-700 transition hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
               >
                 <RegenerateIcon className="size-4 text-gray-500 dark:text-gray-400" />
-                <span>Atur Ulang</span>
+                <span>{t("reset")}</span>
               </button>
             )}
           </div>
@@ -94,7 +117,7 @@ export default function ArticleListClient({
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
             }`}
           >
-            Semua
+            {t("allCategories")}
           </button>
           {categories.map((cat) => (
             <button
@@ -107,7 +130,7 @@ export default function ArticleListClient({
                   : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
               }`}
             >
-              {cat}
+              {tr(cat)}
             </button>
           ))}
         </div>
@@ -117,9 +140,7 @@ export default function ArticleListClient({
       {filteredArticles.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center dark:border-gray-700 dark:bg-gray-900">
           <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            {articles.length === 0
-              ? "Belum ada aktivitas yang dipublikasikan."
-              : "Tidak ada aktivitas yang sesuai dengan pencarian."}
+            {articles.length === 0 ? t("emptyPublished") : t("emptySearch")}
           </p>
           {isFiltered && (
             <button
@@ -127,51 +148,59 @@ export default function ArticleListClient({
               onClick={handleReset}
               className="mt-3 text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400"
             >
-              Tampilkan semua aktivitas
+              {t("showAll")}
             </button>
           )}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredArticles.map((article) => (
-            <Link
-              key={article.id}
-              href={`/aktivitas/${article.slug}`}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-theme-md dark:border-gray-800 dark:bg-gray-900 dark:hover:border-brand-700"
-            >
-              <div className="relative aspect-video w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
-                <Image
-                  src={article.coverImage}
-                  alt={article.title}
-                  fill
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  className="object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-              </div>
+          {filteredArticles.map((article) => {
+            const titleText = tr(article.title);
+            const excerptText = tr(article.excerpt);
+            const locationText = tr(article.location);
+            const dateText = tr(article.publishedAtWib);
+            const categoryText = tr(article.category);
 
-              <div className="flex flex-1 flex-col justify-between p-5">
-                <div>
-                  <Badge variant="light" color="primary" size="sm">
-                    {article.category}
-                  </Badge>
-                  <h2 className="mt-2.5 line-clamp-2 text-base font-bold leading-snug text-gray-900 transition-colors group-hover:text-brand-600 dark:text-white dark:group-hover:text-brand-400">
-                    {article.title}
-                  </h2>
-                  <p className="mt-2 line-clamp-2 text-sm text-gray-600 dark:text-gray-400">
-                    {article.excerpt}
-                  </p>
+            return (
+              <Link
+                key={article.id}
+                href={`/aktivitas/${article.slug}`}
+                className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-theme-md dark:border-gray-800 dark:bg-gray-900 dark:hover:border-brand-700"
+              >
+                <div className="relative aspect-video w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
+                  <Image
+                    src={article.coverImage}
+                    alt={titleText}
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-gray-700 dark:text-gray-300">
-                    <MapIcon className="size-3.5 shrink-0 text-brand-600 dark:text-brand-400" />
-                    <span>{article.location}</span>
-                  </span>
-                  <span>{article.publishedAtWib}</span>
+                <div className="flex flex-1 flex-col justify-between p-5">
+                  <div>
+                    <Badge variant="light" color="primary" size="sm">
+                      {categoryText}
+                    </Badge>
+                    <h2 className="mt-2.5 line-clamp-2 text-base font-bold leading-snug text-gray-900 transition-colors group-hover:text-brand-600 dark:text-white dark:group-hover:text-brand-400">
+                      {titleText}
+                    </h2>
+                    <p className="mt-2 line-clamp-2 text-sm text-gray-600 dark:text-gray-400">
+                      {excerptText}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-gray-700 dark:text-gray-300">
+                      <MapIcon className="size-3.5 shrink-0 text-brand-600 dark:text-brand-400" />
+                      <span>{locationText}</span>
+                    </span>
+                    <span>{dateText}</span>
+                  </div>
                 </div>
-              </div>
-            </Link>
-          ))}
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>

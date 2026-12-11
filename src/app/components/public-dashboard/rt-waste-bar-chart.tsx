@@ -215,7 +215,7 @@ export default function RtWasteBarChart({
               aria-label="Filter RW pada grafik per RT"
               value={activeRwFilter}
               onChange={(e) => setSelectedRwFilter(e.target.value)}
-              className="h-8.5 rounded-lg border border-gray-300 bg-white ps-2.5 pe-8 text-xs font-medium text-gray-700 focus:border-brand-500 focus:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
+              className="h-8.5 rounded-lg border border-gray-300 bg-white ps-3 pe-9 text-xs font-medium text-gray-700 focus:border-brand-500 focus:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
             >
               <option value="all">Semua RW</option>
               {uniqueRws.map((rw) => (
@@ -230,7 +230,7 @@ export default function RtWasteBarChart({
             aria-label="Urutkan grafik per RT"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="h-8.5 rounded-lg border border-gray-300 bg-white ps-2.5 pe-8 text-xs font-medium text-gray-700 focus:border-brand-500 focus:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
+            className="h-8.5 rounded-lg border border-gray-300 bg-white ps-3 pe-9 text-xs font-medium text-gray-700 focus:border-brand-500 focus:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
           >
             <option value="highest">Tertinggi</option>
             <option value="lowest">Terendah</option>

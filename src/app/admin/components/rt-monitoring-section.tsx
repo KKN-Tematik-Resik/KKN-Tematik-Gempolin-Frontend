@@ -294,7 +294,7 @@ export default function RtMonitoringSection({
                 setSelectedPeriode(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              className="w-full rounded-lg border border-gray-300 bg-white py-2 ps-3 pe-9 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             >
               <option value="all">Semua Periode</option>
               <option value="2026-11">November 2026</option>
@@ -313,7 +313,7 @@ export default function RtMonitoringSection({
               id="filter-rw"
               value={selectedRw}
               onChange={(e) => handleRwChange(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              className="w-full rounded-lg border border-gray-300 bg-white py-2 ps-3 pe-9 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             >
               <option value="all">Semua RW</option>
               {rwOptions.map((rw) => (
@@ -338,7 +338,7 @@ export default function RtMonitoringSection({
                 setSelectedRt(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              className="w-full rounded-lg border border-gray-300 bg-white py-2 ps-3 pe-9 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             >
               <option value="all">Semua RT</option>
               {rtOptions.map((rt) => (
@@ -363,7 +363,7 @@ export default function RtMonitoringSection({
                 setSelectedSource(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              className="w-full rounded-lg border border-gray-300 bg-white py-2 ps-3 pe-9 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             >
               <option value="all">Semua Sumber Data</option>
               <option value="demografi">Demografi & Partisipasi</option>
@@ -385,7 +385,7 @@ export default function RtMonitoringSection({
                 setSelectedQuality(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              className="w-full rounded-lg border border-gray-300 bg-white py-2 ps-3 pe-9 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             >
               <option value="all">Semua Status</option>
               <option value="lengkap">Lengkap (Valid)</option>
@@ -599,7 +599,7 @@ export default function RtMonitoringSection({
                 );
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs text-gray-800 tabular-nums transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              className="rounded-lg border border-gray-300 bg-white py-1 ps-2.5 pe-8 text-xs text-gray-800 tabular-nums transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             >
               {PAGE_SIZE_OPTIONS.map((size) => (
                 <option key={size} value={size}>

@@ -878,5 +878,47 @@
         "inProgress": "Sedang Berjalan"
       }
     }
+  },
+  "public": {
+    "brandSubtitle": "Kelurahan Gempolsari",
+    "nav": {
+      "dashboard": "Dashboard",
+      "participationMap": "Peta Partisipasi",
+      "activities": "Aktivitas"
+    },
+    "help": {
+      "button": "Bantuan & Rumus",
+      "title": "Panduan Istilah & Perhitungan",
+      "description": "Penjelasan istilah dan cara penghitungan data pengelolaan sampah di Kelurahan Gempolsari.",
+      "items": {
+        "participationTitle": "Tingkat Partisipasi Warga",
+        "participationDesc": "Persentase dihitung dari jumlah warga, kepala keluarga (KK), atau rumah yang aktif memilah dan mengolah sampah dibagi dengan total yang terdata di wilayah terkait dikalikan 100%.",
+        "aggregationTitle": "Penghitungan Wilayah (RW & Kelurahan)",
+        "aggregationDesc": "Angka capaian pada tingkat RW dan Kelurahan dihitung langsung dari total kumulatif seluruh RT, bukan dari rata-rata persentase antar-RT.",
+        "unavailableTitle": "Status Data Tidak Tersedia",
+        "unavailableDesc": "Jika suatu wilayah belum memiliki data terdata, sistem akan menampilkan keterangan \"Data tidak tersedia\". Angka 0 kg sampah terolah tetap ditampilkan sebagai 0 kg.",
+        "gempolinTitle": "Data Pengolahan Sampah",
+        "gempolinDesc": "Menyajikan rekapitulasi sampah terolah melalui fasilitas Gempolin berdasarkan tanggal diolah (WIB)."
+      }
+    },
+    "footer": "© {year} Kelurahan Gempolsari. Gempolin — Sistem Informasi Pengelolaan Sampah.",
+    "articles": {
+      "title": "Aktivitas Publik",
+      "subtitle": "Informasi kegiatan, edukasi pemilahan sampah, dan pengumuman Kelurahan Gempolsari.",
+      "searchPlaceholder": "Cari judul atau lokasi...",
+      "searchAria": "Cari aktivitas",
+      "reset": "Atur Ulang",
+      "allCategories": "Semua",
+      "emptyPublished": "Belum ada aktivitas yang dipublikasikan.",
+      "emptySearch": "Tidak ada aktivitas yang sesuai dengan pencarian.",
+      "showAll": "Tampilkan semua aktivitas",
+      "backToList": "Kembali ke Daftar Aktivitas",
+      "share": "Bagikan",
+      "linkLabel": "Tautan aktivitas",
+      "copyLink": "Salin Tautan",
+      "linkCopied": "Tautan disalin",
+      "notFoundTitle": "Aktivitas tidak ditemukan",
+      "notFoundDesc": "Aktivitas yang Anda buka mungkin telah dihapus atau tautan tidak valid."
+    }
   }
 }

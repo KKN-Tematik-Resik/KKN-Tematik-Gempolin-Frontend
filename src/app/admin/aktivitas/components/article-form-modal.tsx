@@ -231,7 +231,7 @@ export default function ArticleFormModal({
                 id="aktivitas-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ArticleCategory)}
-                className="h-10.5 w-full rounded-[10px] border border-gray-300 bg-white px-3 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                className="h-10.5 w-full rounded-[10px] border border-gray-300 bg-white ps-3 pe-9 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>

@@ -3,6 +3,7 @@ import { ArrowLeftIcon, PageIcon } from "@/icons";
 import PublicLayout from "@/layout/public-layout";
 import { getPublishedPublicArticleBySlug } from "@/lib/article-service";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import ArticleDetailClient from "../components/article-detail-client";
 
 interface ArticleDetailPageProps {
@@ -52,6 +53,7 @@ export default async function ArticleDetailPage({
 }: ArticleDetailPageProps) {
   const { slug } = await params;
   const article = getPublishedPublicArticleBySlug(slug);
+  const t = await getTranslations("public.articles");
 
   return (
     <PublicLayout>
@@ -61,17 +63,17 @@ export default async function ArticleDetailPage({
             <PageIcon className="size-6" />
           </div>
           <h1 className="mt-4 text-xl font-bold text-gray-900 dark:text-white">
-            Aktivitas tidak ditemukan
+            {t("notFoundTitle")}
           </h1>
           <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-            Aktivitas yang Anda buka mungkin telah dihapus atau tautan tidak valid.
+            {t("notFoundDesc")}
           </p>
           <Link
             href="/aktivitas"
             className="mt-6 inline-flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white transition hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-600"
           >
             <ArrowLeftIcon className="size-4" />
-            <span>Kembali ke Daftar Aktivitas</span>
+            <span>{t("backToList")}</span>
           </Link>
         </div>
       ) : (

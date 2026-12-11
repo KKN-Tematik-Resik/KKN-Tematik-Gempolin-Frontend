@@ -124,7 +124,7 @@ export default function GempolinDailyTable({ data }: GempolinDailyTableProps) {
                 setSelectedRt("all");
                 setCurrentPage(1);
               }}
-              className="h-10 w-full appearance-none rounded-lg border border-gray-300 bg-white ps-9 pe-8 text-sm text-gray-900 focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              className="h-10 w-full appearance-none rounded-lg border border-gray-300 bg-white ps-9 pe-9 text-sm text-gray-900 focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             >
               <option value="all">Semua RW</option>
               {rwOptions.map((rw) => (
@@ -147,7 +147,7 @@ export default function GempolinDailyTable({ data }: GempolinDailyTableProps) {
                 setSelectedRt(e.target.value);
                 setCurrentPage(1);
               }}
-              className="h-10 w-full appearance-none rounded-lg border border-gray-300 bg-white ps-9 pe-8 text-sm text-gray-900 focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              className="h-10 w-full appearance-none rounded-lg border border-gray-300 bg-white ps-9 pe-9 text-sm text-gray-900 focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             >
               <option value="all">Semua RT</option>
               {rtOptions.map((rt) => (
