@@ -399,7 +399,7 @@ export default function SpatialMapInner({
     const fillOpacity = getPolygonFillOpacity(basemap);
     const targetStyle = resolveBasemapStyle(basemap, isDark);
 
-    // Jalan/Satelit tidak bergantung tema: cukup warnai ulang garis RT agar tile tidak dimuat ulang (kedip).
+    // Jalan tidak bergantung tema: cukup warnai ulang garis RT agar tile tidak dimuat ulang (kedip).
     // fill-color kelas partisipasi sudah diperbarui effect warna di atas.
     if (targetStyle === appliedStyleRef.current && map.getLayer(FILL_LAYER_ID)) {
       const colors = getThemeColors(isDark);

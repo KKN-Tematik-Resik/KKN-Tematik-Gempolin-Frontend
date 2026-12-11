@@ -25,7 +25,7 @@ const CARTO_DARK_MATTER =
 const CARTO_VOYAGER =
   "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
 
-const ESRI_SATELLITE_STYLE: StyleSpecification = {
+const esriSatelliteStyle = (brightnessMax: number): StyleSpecification => ({
   version: 8,
   sources: {
     "esri-imagery": {
@@ -38,8 +38,19 @@ const ESRI_SATELLITE_STYLE: StyleSpecification = {
       attribution: ESRI_ATTRIBUTION,
     },
   },
-  layers: [{ id: "esri-imagery", type: "raster", source: "esri-imagery" }],
-};
+  layers: [
+    {
+      id: "esri-imagery",
+      type: "raster",
+      source: "esri-imagery",
+      paint: { "raster-brightness-max": brightnessMax },
+    },
+  ],
+});
+
+const ESRI_SATELLITE_LIGHT = esriSatelliteStyle(1);
+// Citra diredupkan di mode gelap agar menyatu dengan UI gelap; poligon RT di layer sendiri sehingga warnanya tidak ikut redup
+const ESRI_SATELLITE_DARK = esriSatelliteStyle(0.7);
 
 /** Style MapLibre untuk basemap terpilih; "standar" mengikuti tema website */
 export function resolveBasemapStyle(
@@ -47,7 +58,7 @@ export function resolveBasemapStyle(
   isDark: boolean,
 ): string | StyleSpecification {
   if (id === "jalan") return CARTO_VOYAGER;
-  if (id === "satelit") return ESRI_SATELLITE_STYLE;
+  if (id === "satelit") return isDark ? ESRI_SATELLITE_DARK : ESRI_SATELLITE_LIGHT;
   return isDark ? CARTO_DARK_MATTER : CARTO_POSITRON;
 }
 
