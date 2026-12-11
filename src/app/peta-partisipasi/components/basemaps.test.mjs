@@ -27,15 +27,21 @@ test("jalan selalu voyager", () => {
   }
 });
 
-test("satelit adalah style raster esri, tidak bergantung tema", () => {
-  const style = resolveBasemapStyle("satelit", false);
-  assert.equal(style.version, 8);
-  const [source] = Object.values(style.sources);
-  assert.equal(source.type, "raster");
-  assert.equal(source.tiles[0], ESRI_URL);
-  assert.equal(style.layers.length, 1);
-  assert.equal(style.layers[0].type, "raster");
-  assert.deepEqual(resolveBasemapStyle("satelit", true), style);
+test("satelit adalah style raster esri, diredupkan di mode gelap", () => {
+  const light = resolveBasemapStyle("satelit", false);
+  const dark = resolveBasemapStyle("satelit", true);
+  for (const style of [light, dark]) {
+    assert.equal(style.version, 8);
+    const [source] = Object.values(style.sources);
+    assert.equal(source.type, "raster");
+    assert.equal(source.tiles[0], ESRI_URL);
+    assert.equal(style.layers.length, 1);
+    assert.equal(style.layers[0].type, "raster");
+  }
+  assert.equal(light.layers[0].paint["raster-brightness-max"], 1);
+  assert.ok(dark.layers[0].paint["raster-brightness-max"] < 1);
+  // Objek konstan: effect peta membandingkan style dengan ===
+  assert.equal(resolveBasemapStyle("satelit", true), dark);
 });
 
 test("opacity poligon per basemap", () => {
