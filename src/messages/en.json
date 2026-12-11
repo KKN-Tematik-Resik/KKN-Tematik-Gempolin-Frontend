@@ -877,5 +877,47 @@
         "inProgress": "In Progress"
       }
     }
+  },
+  "public": {
+    "brandSubtitle": "Gempolsari Sub-district",
+    "nav": {
+      "dashboard": "Dashboard",
+      "participationMap": "Participation Map",
+      "activities": "Activities"
+    },
+    "help": {
+      "button": "Help & Formulas",
+      "title": "Terms & Calculation Guide",
+      "description": "Explanation of waste management terms and calculations in Gempolsari Sub-district.",
+      "items": {
+        "participationTitle": "Resident Participation Rate",
+        "participationDesc": "Percentage is calculated by dividing active sorting/processing residents, households (KK), or houses by the total registered in the area, multiplied by 100%.",
+        "aggregationTitle": "Area Aggregation (RW & Sub-district)",
+        "aggregationDesc": "RW and sub-district achievements are calculated from the cumulative sum across all RTs, not the average of RT percentages.",
+        "unavailableTitle": "Data Unavailable Status",
+        "unavailableDesc": "When an area has no registered data yet, the system shows \"Data unavailable\". Real 0 kg processed waste is still shown as 0 kg.",
+        "gempolinTitle": "Waste Processing Data",
+        "gempolinDesc": "Presents waste processing recaps via Gempolin facilities based on processing date (WIB)."
+      }
+    },
+    "footer": "© {year} Gempolsari Sub-district. Gempolin — Waste Management Information System.",
+    "articles": {
+      "title": "Public Activities",
+      "subtitle": "Activity updates, waste sorting education, and announcements for Gempolsari Sub-district.",
+      "searchPlaceholder": "Search title or location...",
+      "searchAria": "Search activities",
+      "reset": "Reset",
+      "allCategories": "All",
+      "emptyPublished": "No activities have been published yet.",
+      "emptySearch": "No activities match your search.",
+      "showAll": "Show all activities",
+      "backToList": "Back to Activity List",
+      "share": "Share",
+      "linkLabel": "Activity link",
+      "copyLink": "Copy Link",
+      "linkCopied": "Link copied",
+      "notFoundTitle": "Activity not found",
+      "notFoundDesc": "The activity you opened may have been deleted or the link is invalid."
+    }
   }
 }

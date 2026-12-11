@@ -167,7 +167,7 @@ export default function ArticleTable({
               setSelectedCategory(e.target.value);
               setCurrentPage(1);
             }}
-            className="h-9 w-full rounded-lg border border-gray-300 bg-white px-2.5 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            className="h-9 w-full rounded-lg border border-gray-300 bg-white ps-3 pe-9 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
           >
             <option value="all">Semua Kategori</option>
             {CATEGORY_OPTIONS.map((cat) => (
@@ -228,6 +228,12 @@ export default function ArticleTable({
               </TableCell>
               <TableCell
                 isHeader
+                className="px-3 py-3.5 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
+              >
+                Dibagikan
+              </TableCell>
+              <TableCell
+                isHeader
                 className="py-3.5 ps-3 pe-4 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
               >
                 Aksi
@@ -239,7 +245,7 @@ export default function ArticleTable({
             {paginatedArticles.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   className="py-12 text-center text-sm text-gray-500 dark:text-gray-400"
                 >
                   <div className="flex flex-col items-center justify-center gap-2">
@@ -312,6 +318,13 @@ export default function ArticleTable({
                       {article.clickCount.toLocaleString("id-ID")}
                     </span>{" "}
                     <span className="text-xs text-gray-400">klik</span>
+                  </TableCell>
+
+                  <TableCell className="px-3 py-3.5 text-end">
+                    <span className="text-sm font-semibold text-gray-900 tabular-nums dark:text-white">
+                      {article.shareCount.toLocaleString("id-ID")}
+                    </span>{" "}
+                    <span className="text-xs text-gray-400">kali</span>
                   </TableCell>
 
                   <TableCell className="py-3.5 ps-3 pe-4 text-end">

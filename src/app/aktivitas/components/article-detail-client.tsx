@@ -12,8 +12,13 @@ import {
   MapIcon,
   ShareIcon,
 } from "@/icons";
-import { recordAnonymousArticleClick } from "@/lib/article-service";
+import {
+  recordAnonymousArticleClick,
+  recordAnonymousArticleShare,
+} from "@/lib/article-service";
+import { useDynamicTranslations } from "@/lib/dynamic-translate";
 import type { PublicArticleDetail } from "@/types/article";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -24,10 +29,31 @@ interface ArticleDetailClientProps {
 export default function ArticleDetailClient({
   article,
 }: ArticleDetailClientProps) {
+  const locale = useLocale();
+  const t = useTranslations("public.articles");
   const hasRecordedRef = useRef<string | null>(null);
   const [showCopyFallback, setShowCopyFallback] = useState(false);
   const [copied, setCopied] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const dynamicTexts = useMemo(
+    () => [
+      article.title,
+      article.location,
+      article.publishedAtWib,
+      article.category,
+      ...article.content,
+    ],
+    [
+      article.title,
+      article.location,
+      article.publishedAtWib,
+      article.category,
+      article.content,
+    ],
+  );
+  const tr = useDynamicTranslations(dynamicTexts, locale);
+  const translatedTitle = tr(article.title);
 
   const images = useMemo(() => {
     const merged = [article.coverImage, ...article.galleryImages];
@@ -63,6 +89,7 @@ export default function ArticleDetailClient({
           text: article.excerpt,
           url,
         });
+        recordAnonymousArticleShare(article.slug);
         return;
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") {
@@ -89,6 +116,7 @@ export default function ArticleDetailClient({
         document.body.removeChild(tempInput);
       }
       setCopied(true);
+      recordAnonymousArticleShare(article.slug);
     } catch {
       setCopied(false);
     }
@@ -103,7 +131,7 @@ export default function ArticleDetailClient({
   };
 
   return (
-    <article className="mx-auto max-w-3xl space-y-6">
+    <article data-no-translate="true" className="mx-auto max-w-3xl space-y-6">
       {/* Baris Navigasi Kembali & Tombol Bagikan */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
@@ -111,7 +139,7 @@ export default function ArticleDetailClient({
           className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 transition hover:text-brand-600 dark:text-gray-400 dark:hover:text-brand-400"
         >
           <ArrowLeftIcon className="size-4" />
-          <span>Kembali ke Daftar Aktivitas</span>
+          <span>{t("backToList")}</span>
         </Link>
 
         <button
@@ -120,7 +148,7 @@ export default function ArticleDetailClient({
           className="inline-flex h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-800 shadow-2xs transition hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:hover:border-brand-700 dark:hover:bg-gray-700"
         >
           <ShareIcon className="size-4 text-brand-600 dark:text-brand-400" />
-          <span>Bagikan</span>
+          <span>{t("share")}</span>
         </button>
       </div>
 
@@ -129,7 +157,7 @@ export default function ArticleDetailClient({
         <div className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-gray-800 dark:bg-gray-900">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-              Tautan aktivitas
+              {t("linkLabel")}
             </p>
             <p className="mt-0.5 truncate text-xs font-medium text-gray-800 dark:text-gray-200">
               {getShareUrl()}
@@ -144,12 +172,12 @@ export default function ArticleDetailClient({
               {copied ? (
                 <>
                   <CheckIcon className="size-3.5" />
-                  <span>Tautan disalin</span>
+                  <span>{t("linkCopied")}</span>
                 </>
               ) : (
                 <>
                   <CopyIcon className="size-3.5" />
-                  <span>Salin Tautan</span>
+                  <span>{t("copyLink")}</span>
                 </>
               )}
             </button>
@@ -163,7 +191,7 @@ export default function ArticleDetailClient({
         <div className="relative aspect-video w-full bg-gray-100 dark:bg-gray-800">
           <Image
             src={activeImage}
-            alt={`${article.title} (${safeIndex + 1} dari ${images.length})`}
+            alt={`${translatedTitle} (${safeIndex + 1} / ${images.length})`}
             fill
             priority
             sizes="(max-width: 768px) 100vw, 768px"
@@ -218,7 +246,7 @@ export default function ArticleDetailClient({
                 >
                   <Image
                     src={imgSrc}
-                    alt={`${article.title} - Thumbnail ${idx + 1}`}
+                    alt={`${translatedTitle} - Thumbnail ${idx + 1}`}
                     fill
                     sizes="96px"
                     className="object-cover"
@@ -232,28 +260,28 @@ export default function ArticleDetailClient({
         <div className="space-y-5 p-5 sm:p-8">
           <div className="space-y-3 border-b border-gray-100 pb-5 dark:border-gray-800">
             <Badge variant="light" color="primary" size="sm">
-              {article.category}
+              {tr(article.category)}
             </Badge>
 
             <h1 className="text-2xl font-bold leading-snug tracking-tight text-gray-900 sm:text-3xl dark:text-white">
-              {article.title}
+              {translatedTitle}
             </h1>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-500 sm:text-sm dark:text-gray-400">
               <span className="inline-flex items-center gap-1.5 font-medium text-gray-700 dark:text-gray-300">
                 <MapIcon className="size-4 text-brand-600 dark:text-brand-400" />
-                <span>{article.location}</span>
+                <span>{tr(article.location)}</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <ClockIcon className="size-4 text-gray-400" />
-                <span>{article.publishedAtWib}</span>
+                <span>{tr(article.publishedAtWib)}</span>
               </span>
             </div>
           </div>
 
           <div className="space-y-4 text-base leading-relaxed text-gray-700 dark:text-gray-300">
             {article.content.map((paragraph, idx) => (
-              <p key={`${article.id}-p-${idx}`}>{paragraph}</p>
+              <p key={`${article.id}-p-${idx}`}>{tr(paragraph)}</p>
             ))}
           </div>
         </div>

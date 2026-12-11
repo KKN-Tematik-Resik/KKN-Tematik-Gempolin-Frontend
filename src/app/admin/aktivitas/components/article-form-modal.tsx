@@ -5,7 +5,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -232,7 +231,7 @@ export default function ArticleFormModal({
                 id="aktivitas-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ArticleCategory)}
-                className="h-10.5 w-full rounded-[10px] border border-gray-300 bg-white px-3 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                className="h-10.5 w-full rounded-[10px] border border-gray-300 bg-white ps-3 pe-9 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -462,15 +461,15 @@ export default function ArticleFormModal({
           </div>
         </div>
 
-        {/* Footer Modal Tetap (Tidak Ikut Scrolling, reset -mx-6 -mb-6 bawaan DialogFooter) */}
-        <DialogFooter className="mx-0 mb-0 shrink-0 border-t border-gray-100 bg-gray-50/70 px-6 py-4 dark:border-gray-800 dark:bg-gray-900/60">
+        {/* Footer Modal Tetap (Tidak Ikut Scrolling, bebas negative margin bawaan DialogFooter) */}
+        <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-gray-100 bg-gray-50/70 px-6 py-4 sm:flex-row sm:justify-end dark:border-gray-800 dark:bg-gray-900/60">
           <Button type="button" variant="outline" onClick={onClose}>
             Batal
           </Button>
           <Button type="button" onClick={handleSubmit}>
             {isEdit ? "Simpan Perubahan" : "Simpan & Publikasikan"}
           </Button>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

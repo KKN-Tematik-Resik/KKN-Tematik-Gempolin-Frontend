@@ -27,7 +27,7 @@ export default async function RootLayout({
       <body
         className={cn("relative isolate dark:bg-gray-900", outfit.className)}
       >
-        <NextIntlClientProvider messages={messages}>
+        <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider>
             <DirectionProvider direction={rtl ? "rtl" : "ltr"}>
               <TooltipProvider>{children}</TooltipProvider>

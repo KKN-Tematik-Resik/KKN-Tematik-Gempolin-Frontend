@@ -112,7 +112,7 @@ export default function DemografiFilterBar({
             value={selectedRw}
             onChange={(e) => onRwChange(e.target.value)}
             disabled={isPending}
-            className="h-9 rounded-lg border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 transition-colors focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+            className="h-9 rounded-lg border border-gray-200 bg-white ps-3 pe-9 text-xs font-medium text-gray-800 transition-colors focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
           >
             <option value="all">Semua RW (Kelurahan)</option>
             {rwOptions.map((opt) => (

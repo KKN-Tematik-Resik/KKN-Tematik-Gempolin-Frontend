@@ -162,6 +162,8 @@ export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
       legend: {
         show: false,
       },
+      // Layar < sm: 30 label harian tidak muat, tampilkan ±6 label saja
+      responsive: [{ breakpoint: 640, options: { xaxis: { tickAmount: 6 } } }],
     }),
     [categories, averageVal],
   );
