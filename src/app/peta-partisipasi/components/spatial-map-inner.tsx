@@ -53,12 +53,15 @@ function getCustomLayers(
   isDark: boolean,
   fillColor: unknown[],
   fillOpacity: number,
+  visible: boolean,
 ): LayerSpecification[] {
+  const layout = { visibility: visible ? "visible" : "none" } as const;
   return [
     {
       id: FILL_LAYER_ID,
       type: "fill",
       source: SOURCE_ID,
+      layout,
       paint: {
         "fill-color": fillColor as never,
         "fill-opacity": fillOpacity,
@@ -68,6 +71,7 @@ function getCustomLayers(
       id: LINE_LAYER_ID,
       type: "line",
       source: SOURCE_ID,
+      layout,
       paint: {
         "line-color": isDark ? "#0B0F19" : "#FFFFFF",
         "line-width": 1.5,
@@ -77,6 +81,7 @@ function getCustomLayers(
       id: HOVER_LAYER_ID,
       type: "fill",
       source: SOURCE_ID,
+      layout,
       paint: {
         "fill-color": isDark ? "#FFFFFF" : "#000000",
         "fill-opacity": [
@@ -91,6 +96,7 @@ function getCustomLayers(
       id: HOVER_LINE_LAYER_ID,
       type: "line",
       source: SOURCE_ID,
+      layout,
       paint: {
         "line-color": isDark ? "#38BDF8" : "#0F172A",
         "line-width": [
@@ -110,6 +116,7 @@ function addMapLayers(
   isDark: boolean,
   fillColor: unknown[],
   fillOpacity: number,
+  visible: boolean,
 ) {
   if (!map.getSource(SOURCE_ID)) {
     map.addSource(SOURCE_ID, {
@@ -118,7 +125,7 @@ function addMapLayers(
       promoteId: "OBJECTID",
     });
   }
-  const layers = getCustomLayers(isDark, fillColor, fillOpacity);
+  const layers = getCustomLayers(isDark, fillColor, fillOpacity, visible);
   for (const layer of layers) {
     if (!map.getLayer(layer.id)) {
       map.addLayer(layer);
@@ -176,6 +183,11 @@ export default function SpatialMapInner({
   const [basemap, setBasemap] = useState<BasemapId>("standar");
   const basemapRef = useRef(basemap);
   basemapRef.current = basemap;
+  const [polygonsVisible, setPolygonsVisible] = useState(true);
+  const polygonsVisibleRef = useRef(polygonsVisible);
+  polygonsVisibleRef.current = polygonsVisible;
+  // Di ref agar tombol sembunyikan poligon bisa mereset sorotan hover
+  const hoveredIdRef = useRef<string | number | null>(null);
 
   // Inisialisasi peta saat mount
   useEffect(() => {
@@ -217,10 +229,10 @@ export default function SpatialMapInner({
           isDark,
           fillColor,
           getPolygonFillOpacity(basemapRef.current),
+          polygonsVisibleRef.current,
         );
 
         // Interaksi hover: ubah kursor dan aktifkan feature-state hover + tooltip kursor
-        let hoveredFeatureId: string | number | null = null;
 
         map.on("mousemove", FILL_LAYER_ID, (e: MapLayerMouseEvent) => {
           if (e.features && e.features.length > 0) {
@@ -229,17 +241,17 @@ export default function SpatialMapInner({
             const newHoveredId = feature.id ?? null;
 
             // Hanya perbarui feature-state jika kursor berpindah poligon
-            if (hoveredFeatureId !== newHoveredId) {
-              if (hoveredFeatureId !== null) {
+            if (hoveredIdRef.current !== newHoveredId) {
+              if (hoveredIdRef.current !== null) {
                 map.setFeatureState(
-                  { source: SOURCE_ID, id: hoveredFeatureId },
+                  { source: SOURCE_ID, id: hoveredIdRef.current },
                   { hover: false },
                 );
               }
-              hoveredFeatureId = newHoveredId;
-              if (hoveredFeatureId !== null) {
+              hoveredIdRef.current = newHoveredId;
+              if (hoveredIdRef.current !== null) {
                 map.setFeatureState(
-                  { source: SOURCE_ID, id: hoveredFeatureId },
+                  { source: SOURCE_ID, id: hoveredIdRef.current },
                   { hover: true },
                 );
               }
@@ -275,12 +287,12 @@ export default function SpatialMapInner({
 
         map.on("mouseleave", FILL_LAYER_ID, () => {
           map.getCanvas().style.cursor = "";
-          if (hoveredFeatureId !== null) {
+          if (hoveredIdRef.current !== null) {
             map.setFeatureState(
-              { source: SOURCE_ID, id: hoveredFeatureId },
+              { source: SOURCE_ID, id: hoveredIdRef.current },
               { hover: false },
             );
-            hoveredFeatureId = null;
+            hoveredIdRef.current = null;
           }
           setHoverTooltip(null);
         });
@@ -368,7 +380,13 @@ export default function SpatialMapInner({
 
     // Re-attach layers setelah style baru dimuat sebagai jaring pengaman fallback
     const onStyleLoad = () => {
-      addMapLayers(map, isDark, fillColor, fillOpacity);
+      addMapLayers(
+        map,
+        isDark,
+        fillColor,
+        fillOpacity,
+        polygonsVisibleRef.current,
+      );
     };
 
     map.once("style.load", onStyleLoad);
@@ -388,7 +406,12 @@ export default function SpatialMapInner({
         },
         layers: [
           ...nextStyle.layers,
-          ...getCustomLayers(isDark, fillColor, fillOpacity),
+          ...getCustomLayers(
+            isDark,
+            fillColor,
+            fillOpacity,
+            polygonsVisibleRef.current,
+          ),
         ],
       }),
     });
@@ -398,6 +421,30 @@ export default function SpatialMapInner({
       map.off("style.load", onStyleLoad);
     };
   }, [isDark, basemap]);
+
+  const handleTogglePolygons = (visible: boolean) => {
+    setPolygonsVisible(visible);
+    polygonsVisibleRef.current = visible;
+    const map = mapRef.current;
+    if (!map) return;
+    for (const id of [
+      FILL_LAYER_ID,
+      LINE_LAYER_ID,
+      HOVER_LAYER_ID,
+      HOVER_LINE_LAYER_ID,
+    ]) {
+      if (map.getLayer(id)) {
+        map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+      }
+    }
+    if (!visible) {
+      // Layer tersembunyi tidak memicu mouseleave, jadi bersihkan sorotan & tooltip manual
+      map.removeFeatureState({ source: SOURCE_ID });
+      hoveredIdRef.current = null;
+      map.getCanvas().style.cursor = "";
+      setHoverTooltip(null);
+    }
+  };
 
   return (
     <div className="relative h-[520px] w-full overflow-hidden rounded-xl sm:h-[620px] lg:h-[700px]">
@@ -409,7 +456,12 @@ export default function SpatialMapInner({
       />
 
       <div className="absolute top-3 start-3 z-10">
-        <BasemapSwitcher value={basemap} onChange={setBasemap} />
+        <BasemapSwitcher
+          value={basemap}
+          onChange={setBasemap}
+          polygonsVisible={polygonsVisible}
+          onTogglePolygons={handleTogglePolygons}
+        />
       </div>
 
       {/* Floating Micro-Tooltip saat kursor di atas poligon RT */}
