@@ -235,6 +235,8 @@ export default function SpatialMapInner({
         // Interaksi hover: ubah kursor dan aktifkan feature-state hover + tooltip kursor
 
         map.on("mousemove", FILL_LAYER_ID, (e: MapLayerMouseEvent) => {
+          // Selama style baru (ganti basemap/tema) dimuat, setFeatureState melempar error
+          if (!map.getSource(SOURCE_ID)) return;
           if (e.features && e.features.length > 0) {
             map.getCanvas().style.cursor = "pointer";
             const feature = e.features[0];
@@ -286,6 +288,7 @@ export default function SpatialMapInner({
         });
 
         map.on("mouseleave", FILL_LAYER_ID, () => {
+          if (!map.getSource(SOURCE_ID)) return;
           map.getCanvas().style.cursor = "";
           if (hoveredIdRef.current !== null) {
             map.setFeatureState(
@@ -347,7 +350,8 @@ export default function SpatialMapInner({
   // Perbarui warna poligon saat items atau activeClasses berubah
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !map.isStyleLoaded()) return;
+    // getLayer, bukan isStyleLoaded(): yang terakhir false selama tile masih dimuat sehingga klik filter terbuang
+    if (!map || !map.getLayer(FILL_LAYER_ID)) return;
 
     // Filter: sembunyikan kelas yang tidak aktif dengan opacity 0
     const visibleItems = items.filter((item) => {
@@ -358,9 +362,7 @@ export default function SpatialMapInner({
     });
 
     const fillColor = buildFillColorExpression(visibleItems, isDark);
-    if (map.getLayer(FILL_LAYER_ID)) {
-      map.setPaintProperty(FILL_LAYER_ID, "fill-color", fillColor as never);
-    }
+    map.setPaintProperty(FILL_LAYER_ID, "fill-color", fillColor as never);
   }, [items, activeClasses, isDark]);
 
   // Perbarui basemap saat tema atau pilihan basemap berubah
@@ -368,14 +370,17 @@ export default function SpatialMapInner({
     const map = mapRef.current;
     if (!map) return;
 
-    // Filter item sesuai kelas aktif agar warna poligon sinkron saat tema berpindah
-    const visibleItems = itemsRef.current.filter((item) => {
-      if (activeClassesRef.current.length === 0) return true;
-      const pClass = item.participationClass;
-      if (pClass === null) return true;
-      return activeClassesRef.current.includes(pClass);
-    });
-    const fillColor = buildFillColorExpression(visibleItems, isDark);
+    // Dihitung saat style selesai dimuat (bukan saat effect jalan) agar filter kelas yang diklik selama loading tidak hilang
+    const getFillColor = () =>
+      buildFillColorExpression(
+        itemsRef.current.filter((item) => {
+          if (activeClassesRef.current.length === 0) return true;
+          const pClass = item.participationClass;
+          if (pClass === null) return true;
+          return activeClassesRef.current.includes(pClass);
+        }),
+        isDark,
+      );
     const fillOpacity = getPolygonFillOpacity(basemap);
 
     // Re-attach layers setelah style baru dimuat sebagai jaring pengaman fallback
@@ -383,7 +388,7 @@ export default function SpatialMapInner({
       addMapLayers(
         map,
         isDark,
-        fillColor,
+        getFillColor(),
         fillOpacity,
         polygonsVisibleRef.current,
       );
@@ -408,7 +413,7 @@ export default function SpatialMapInner({
           ...nextStyle.layers,
           ...getCustomLayers(
             isDark,
-            fillColor,
+            getFillColor(),
             fillOpacity,
             polygonsVisibleRef.current,
           ),
@@ -439,7 +444,8 @@ export default function SpatialMapInner({
     }
     if (!visible) {
       // Layer tersembunyi tidak memicu mouseleave, jadi bersihkan sorotan & tooltip manual
-      map.removeFeatureState({ source: SOURCE_ID });
+      // Saat style baru masih dimuat source belum ada dan removeFeatureState akan melempar error
+      if (map.getSource(SOURCE_ID)) map.removeFeatureState({ source: SOURCE_ID });
       hoveredIdRef.current = null;
       map.getCanvas().style.cursor = "";
       setHoverTooltip(null);
