@@ -21,7 +21,8 @@ export default function BasemapSwitcher({
   const active = BASEMAP_OPTIONS.find((o) => o.id === value);
 
   return (
-    <div className="flex flex-col items-start gap-1">
+    // w-min di layar sempit: atribusi dibungkus selebar baris tombol agar tidak menabrak tombol zoom
+    <div className="flex w-min flex-col items-start gap-1 sm:w-auto">
       <div className="flex items-center gap-2">
         <ToggleGroup
           variant="outline"
