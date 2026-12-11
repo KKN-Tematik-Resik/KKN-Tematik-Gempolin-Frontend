@@ -5,6 +5,12 @@ import type { Map as MapLibreMap, MapLayerMouseEvent, LayerSpecification, StyleS
 import { getParticipationColor } from "@/utils/calculations";
 import type { SpatialSummaryItem, ParticipationClass } from "@/types/spatial";
 import { useTheme } from "@/context/theme-context";
+import BasemapSwitcher from "./basemap-switcher";
+import {
+  getPolygonFillOpacity,
+  resolveBasemapStyle,
+  type BasemapId,
+} from "./basemaps";
 
 export interface SelectedRtInfo {
   rt: string;
@@ -43,14 +49,10 @@ const LINE_LAYER_ID = "rt-line";
 const HOVER_LAYER_ID = "rt-fill-hover";
 const HOVER_LINE_LAYER_ID = "rt-line-hover";
 
-const CARTO_POSITRON =
-  "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
-const CARTO_DARK_MATTER =
-  "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
-
 function getCustomLayers(
   isDark: boolean,
   fillColor: unknown[],
+  fillOpacity: number,
 ): LayerSpecification[] {
   return [
     {
@@ -59,7 +61,7 @@ function getCustomLayers(
       source: SOURCE_ID,
       paint: {
         "fill-color": fillColor as never,
-        "fill-opacity": 0.78,
+        "fill-opacity": fillOpacity,
       },
     },
     {
@@ -103,7 +105,12 @@ function getCustomLayers(
 }
 
 /** Menambahkan source GeoJSON + 4 layer peta (isi, garis, hover-fill, hover-garis) ke map */
-function addMapLayers(map: MapLibreMap, isDark: boolean, fillColor: unknown[]) {
+function addMapLayers(
+  map: MapLibreMap,
+  isDark: boolean,
+  fillColor: unknown[],
+  fillOpacity: number,
+) {
   if (!map.getSource(SOURCE_ID)) {
     map.addSource(SOURCE_ID, {
       type: "geojson",
@@ -111,7 +118,7 @@ function addMapLayers(map: MapLibreMap, isDark: boolean, fillColor: unknown[]) {
       promoteId: "OBJECTID",
     });
   }
-  const layers = getCustomLayers(isDark, fillColor);
+  const layers = getCustomLayers(isDark, fillColor, fillOpacity);
   for (const layer of layers) {
     if (!map.getLayer(layer.id)) {
       map.addLayer(layer);
@@ -166,6 +173,9 @@ export default function SpatialMapInner({
   isDarkRef.current = isDark;
   const activeClassesRef = useRef(activeClasses);
   activeClassesRef.current = activeClasses;
+  const [basemap, setBasemap] = useState<BasemapId>("standar");
+  const basemapRef = useRef(basemap);
+  basemapRef.current = basemap;
 
   // Inisialisasi peta saat mount
   useEffect(() => {
@@ -189,7 +199,7 @@ export default function SpatialMapInner({
       const initialIsDark = isDarkRef.current;
       map = new maplibre.Map({
         container: containerRef.current!,
-        style: initialIsDark ? CARTO_DARK_MATTER : CARTO_POSITRON,
+        style: resolveBasemapStyle(basemapRef.current, initialIsDark),
         center: GEMPOLSARI_CENTER,
         zoom: GEMPOLSARI_ZOOM,
         attributionControl: false,
@@ -202,7 +212,12 @@ export default function SpatialMapInner({
 
       map.on("load", () => {
         const fillColor = buildFillColorExpression(itemsRef.current, isDark);
-        addMapLayers(map, isDark, fillColor);
+        addMapLayers(
+          map,
+          isDark,
+          fillColor,
+          getPolygonFillOpacity(basemapRef.current),
+        );
 
         // Interaksi hover: ubah kursor dan aktifkan feature-state hover + tooltip kursor
         let hoveredFeatureId: string | number | null = null;
@@ -336,7 +351,7 @@ export default function SpatialMapInner({
     }
   }, [items, activeClasses, isDark]);
 
-  // Perbarui basemap saat tema berubah
+  // Perbarui basemap saat tema atau pilihan basemap berubah
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -349,16 +364,17 @@ export default function SpatialMapInner({
       return activeClassesRef.current.includes(pClass);
     });
     const fillColor = buildFillColorExpression(visibleItems, isDark);
+    const fillOpacity = getPolygonFillOpacity(basemap);
 
     // Re-attach layers setelah style baru dimuat sebagai jaring pengaman fallback
     const onStyleLoad = () => {
-      addMapLayers(map, isDark, fillColor);
+      addMapLayers(map, isDark, fillColor, fillOpacity);
     };
 
     map.once("style.load", onStyleLoad);
 
     // Gunakan diff: false agar style swap memicu reload penuh dan transformStyle menginjeksi layer secara atomik
-    map.setStyle(isDark ? CARTO_DARK_MATTER : CARTO_POSITRON, {
+    map.setStyle(resolveBasemapStyle(basemap, isDark), {
       diff: false,
       transformStyle: (_prev: StyleSpecification | undefined, nextStyle: StyleSpecification) => ({
         ...nextStyle,
@@ -372,16 +388,16 @@ export default function SpatialMapInner({
         },
         layers: [
           ...nextStyle.layers,
-          ...getCustomLayers(isDark, fillColor),
+          ...getCustomLayers(isDark, fillColor, fillOpacity),
         ],
       }),
     });
 
-    // Cleanup: batalkan listener jika isDark berubah lagi sebelum style selesai dimuat
+    // Cleanup: batalkan listener jika tema/basemap berubah lagi sebelum style selesai dimuat
     return () => {
       map.off("style.load", onStyleLoad);
     };
-  }, [isDark]);
+  }, [isDark, basemap]);
 
   return (
     <div className="relative h-[520px] w-full overflow-hidden rounded-xl sm:h-[620px] lg:h-[700px]">
@@ -391,6 +407,10 @@ export default function SpatialMapInner({
         aria-label="Peta Partisipasi Spasial Kelurahan Gempolsari"
         role="img"
       />
+
+      <div className="absolute top-3 start-3 z-10">
+        <BasemapSwitcher value={basemap} onChange={setBasemap} />
+      </div>
 
       {/* Floating Micro-Tooltip saat kursor di atas poligon RT */}
       {hoverTooltip && (
