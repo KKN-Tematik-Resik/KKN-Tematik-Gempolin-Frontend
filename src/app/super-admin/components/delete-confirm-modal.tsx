@@ -9,24 +9,39 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertIcon } from "@/icons";
+import { deleteAdmin } from "@/lib/superadmin/actions";
 import type { AdminUser } from "@/types/super-admin";
+import { useState, useTransition } from "react";
 
 interface DeleteConfirmModalProps {
   adminData: AdminUser | null;
   onClose: () => void;
-  onConfirm: (id: string) => void;
+  onDeleted: (message: string) => void;
 }
 
 export default function DeleteConfirmModal({
   adminData,
   onClose,
-  onConfirm,
+  onDeleted,
 }: DeleteConfirmModalProps) {
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
   if (!adminData) return null;
 
+  const handleConfirm = () => {
+    setError(null);
+    startTransition(async () => {
+      const result = await deleteAdmin(adminData.id);
+      if (result.ok) onDeleted(result.message);
+      else setError(result.message);
+    });
+  };
+
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+    <Dialog open onOpenChange={(open) => { if (!open && !isPending) onClose(); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-3">
@@ -45,23 +60,24 @@ export default function DeleteConfirmModal({
         <div className="py-2 text-sm text-gray-600 dark:text-gray-300">
           Apakah Anda yakin ingin menghapus akun admin{" "}
           <span className="font-semibold text-gray-900 dark:text-white">
-            {adminData.namaLengkap}
+            {adminData.name}
           </span>{" "}
           (<span className="font-mono text-gray-700 dark:text-gray-400">@{adminData.username}</span>)?
         </div>
 
+        {error ? (
+          <Alert variant="destructive" role="alert">
+            <AlertIcon />
+            <AlertDescription className="text-xs">{error}</AlertDescription>
+          </Alert>
+        ) : null}
+
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
             Batal
           </Button>
-          <Button
-            variant="destructive"
-            onClick={() => {
-              onConfirm(adminData.id);
-              onClose();
-            }}
-          >
-            Ya, Hapus Akun
+          <Button variant="destructive" onClick={handleConfirm} disabled={isPending}>
+            {isPending ? "Menghapus…" : "Ya, Hapus Akun"}
           </Button>
         </DialogFooter>
       </DialogContent>

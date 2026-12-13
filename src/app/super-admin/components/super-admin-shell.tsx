@@ -1,51 +1,35 @@
 "use client";
 
 import PageBreadcrumb from "@/components/common/page-breadcrumb";
-import { Badge } from "@/components/ui/badge";
 import {
   CheckCircleIcon,
   GroupIcon,
   XIcon,
 } from "@/icons";
-import type { AdminFormValues, AdminModalMode, AdminUser } from "@/types/super-admin";
+import { useRouter } from "@/i18n/navigation";
+import type { SuperadminDashboard } from "@/lib/superadmin/api";
+import type { AdminModalMode, AdminUser } from "@/types/super-admin";
 import { useState } from "react";
 import AdminFormModal from "./admin-form-modal";
 import AdminTable from "./admin-table";
 import DeleteConfirmModal from "./delete-confirm-modal";
 
 interface SuperAdminShellProps {
-  initialAdmins: AdminUser[];
-}
-
-function createNewAdmin(values: AdminFormValues, currentCount: number): AdminUser {
-  const idSuffix = String(currentCount + 1).padStart(3, "0");
-  const today = new Date().toISOString().split("T")[0];
-  return {
-    id: `usr-${idSuffix}`,
-    namaLengkap: values.namaLengkap,
-    username: values.username,
-    kelurahan: values.kelurahan,
-    status: values.status,
-    tanggalDibuat: today,
-    terakhirLogin: null,
-  };
+  admins: AdminUser[];
+  summary: SuperadminDashboard["admin_summary"];
 }
 
 export default function SuperAdminShell({
-  initialAdmins,
+  admins,
+  summary,
 }: SuperAdminShellProps) {
-  const [admins, setAdmins] = useState<AdminUser[]>(initialAdmins);
+  const router = useRouter();
   const [modalMode, setModalMode] = useState<AdminModalMode>("closed");
   const [selectedAdmin, setSelectedAdmin] = useState<AdminUser | null>(null);
   const [deleteAdminTarget, setDeleteAdminTarget] = useState<AdminUser | null>(
     null,
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  // Perhitungan KPI Ringkasan
-  const totalAdmins = admins.length;
-  const activeAdmins = admins.filter((a) => a.status === "aktif").length;
-  const inactiveAdmins = totalAdmins - activeAdmins;
 
   // Handler CRUD
   const handleAddNew = () => {
@@ -62,35 +46,12 @@ export default function SuperAdminShell({
     setDeleteAdminTarget(admin);
   };
 
-  const handleSave = (values: AdminFormValues, id?: string) => {
-    if (id) {
-      // Edit mode
-      setAdmins((prev) =>
-        prev.map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                namaLengkap: values.namaLengkap,
-                username: values.username,
-                kelurahan: values.kelurahan,
-                status: values.status,
-              }
-            : item,
-        ),
-      );
-      showToast(`Akun ${values.namaLengkap} berhasil diperbarui.`);
-    } else {
-      // Create mode
-      const newAdmin = createNewAdmin(values, admins.length);
-      setAdmins((prev) => [newAdmin, ...prev]);
-      showToast(`Akun admin baru ${values.namaLengkap} berhasil ditambahkan.`);
-    }
-  };
-
-  const handleDeleteConfirm = (id: string) => {
-    const target = admins.find((a) => a.id === id);
-    setAdmins((prev) => prev.filter((item) => item.id !== id));
-    showToast(`Akun ${target?.namaLengkap ?? "admin"} telah dihapus.`);
+  // Data diambil ulang dari server setelah mutasi; pesan sukses milik frontend.
+  const handleSaved = (message: string) => {
+    setModalMode("closed");
+    setDeleteAdminTarget(null);
+    showToast(message);
+    router.refresh();
   };
 
   const showToast = (msg: string) => {
@@ -110,9 +71,6 @@ export default function SuperAdminShell({
             <h1 className="text-xl font-bold tracking-tight text-gray-900 sm:text-2xl dark:text-white">
               Halo, Super Admin 👋
             </h1>
-            <Badge variant="light" color="primary" size="sm">
-              Draft Mode
-            </Badge>
           </div>
         </div>
       </div>
@@ -147,7 +105,7 @@ export default function SuperAdminShell({
             </span>
           </div>
           <p className="mt-2 text-2xl font-bold tabular-nums text-gray-900 dark:text-white">
-            {totalAdmins}
+            {summary.total_admins}
           </p>
           <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
             Kelurahan Gempolsari
@@ -164,7 +122,7 @@ export default function SuperAdminShell({
             </span>
           </div>
           <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-            {activeAdmins}
+            {summary.active_admins}
           </p>
           <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
             Memiliki hak akses aktif
@@ -181,7 +139,7 @@ export default function SuperAdminShell({
             </span>
           </div>
           <p className="mt-2 text-2xl font-bold tabular-nums text-gray-600 dark:text-gray-400">
-            {inactiveAdmins}
+            {summary.inactive_admins}
           </p>
           <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
             Akses sementara dinonaktifkan
@@ -200,10 +158,11 @@ export default function SuperAdminShell({
       {/* Modal Tambah/Edit */}
       {modalMode !== "closed" && (
         <AdminFormModal
+          key={selectedAdmin?.id ?? "new"}
           mode={modalMode}
           adminData={selectedAdmin}
           onClose={() => setModalMode("closed")}
-          onSave={handleSave}
+          onSaved={handleSaved}
         />
       )}
 
@@ -212,7 +171,7 @@ export default function SuperAdminShell({
         <DeleteConfirmModal
           adminData={deleteAdminTarget}
           onClose={() => setDeleteAdminTarget(null)}
-          onConfirm={handleDeleteConfirm}
+          onDeleted={handleSaved}
         />
       )}
     </div>
