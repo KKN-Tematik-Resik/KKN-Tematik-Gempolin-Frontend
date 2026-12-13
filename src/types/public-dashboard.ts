@@ -108,9 +108,8 @@ export interface PublicTrendPoint {
 }
 
 export interface PublicDashboardOptions {
-  availableDates: string[];
-  availableWeeks: { key: string; label: string }[];
-  availableMonths: { key: string; label: string }[];
+  latestDate: string; // YYYY-MM-DD tanggal data Gempolin terakhir
+
   availableRws: string[];
   rtsByRw: Record<string, string[]>;
 }
@@ -136,6 +135,7 @@ export interface PublicDashboardViewModel {
     processedRequests: number | null;
     organikKg: number | null;
     nonOrganikKg: number | null;
+    processingMethodAvailable: boolean;
     metodeBreakdown: ProcessingMethodMetric[];
     rtBreakdown: RtWasteBreakdownItem[];
     trendPoints: PublicTrendPoint[];

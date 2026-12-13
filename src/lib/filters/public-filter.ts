@@ -140,3 +140,12 @@ export function trendWindow(f: PublicFilterState): { from?: string; to?: string 
   const start = new Date(Date.UTC(y, m - 6, 1));
   return { from: iso(start), to: monthRange(end.slice(0, 7)).to };
 }
+
+/** Kunci minggu ISO ("2026-W45") untuk tanggal "YYYY-MM-DD". */
+export function isoWeekOf(day: string): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  const thursday = addDays(d, 3 - ((d.getUTCDay() + 6) % 7)); // minggu ISO ikut tahun hari Kamisnya
+  const year = thursday.getUTCFullYear();
+  const week = Math.floor((thursday.getTime() - Date.UTC(year, 0, 1)) / (7 * 86_400_000)) + 1;
+  return `${year}-W${String(week).padStart(2, "0")}`;
+}

@@ -128,7 +128,7 @@ export default function ProcessingMethodChart({
       <div className="mt-4 flex-1">
         {!available ? (
           <div className="flex h-60 items-center justify-center text-xs text-gray-500 dark:text-gray-400">
-            Data belum tersedia
+            Data metode pengolahan belum tersedia dari sumber
           </div>
         ) : methods.length === 0 ? (
           <div className="flex h-60 items-center justify-center text-xs text-gray-500 dark:text-gray-400">
