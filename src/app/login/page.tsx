@@ -6,6 +6,11 @@ export const metadata: Metadata = {
   description: "Portal masuk petugas Kelurahan Gempolsari",
 };
 
-export default function LoginPage() {
-  return <LoginForm />;
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { expired } = await searchParams;
+  return <LoginForm expired={expired === "1"} />;
 }

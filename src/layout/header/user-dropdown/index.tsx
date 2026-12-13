@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown";
 import { getLanguage, languages } from "@/i18n/languages";
+import { logout } from "@/lib/auth/actions";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import {
@@ -22,11 +23,17 @@ import {
   LogOutIcon,
   UserCircleIcon,
 } from "@/icons";
-import { cn } from "@/utils";
+import { cn, getInitials } from "@/utils";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
-export default function UserDropdown() {
+export interface ShellUser {
+  name: string;
+  email: string | null;
+  role: string;
+}
+
+export default function UserDropdown({ user }: { user: ShellUser }) {
   const t = useTranslations("userDropdown");
   const locale = useLocale() as Locale;
   const router = useRouter();
@@ -38,14 +45,8 @@ export default function UserDropdown() {
 
   const isSuperAdminZone = pathname.startsWith("/super-admin");
   const profileHref = isSuperAdminZone ? "/super-admin/profil" : "/admin/profil";
-  const displayName = isSuperAdminZone ? "Superadmin" : "Admin Kelurahan";
-  const fullName = isSuperAdminZone
-    ? "Superadmin Kelurahan Gempolsari"
-    : "Admin Kelurahan Gempolsari";
-  const email = isSuperAdminZone
-    ? "superadmin@gempolsari.bandung.go.id"
-    : "admin@gempolsari.bandung.go.id";
-  const initials = isSuperAdminZone ? "SA" : "AG";
+  const displayName = user.role === "superadmin" ? "Superadmin" : "Admin Kelurahan";
+  const initials = getInitials(user.name);
 
   const handleSelectLanguage = (id: Locale) => {
     router.replace(pathname, { locale: id });
@@ -75,11 +76,13 @@ export default function UserDropdown() {
       <DropdownMenuContent align="end" sideOffset={12} className="w-65 p-3">
         <div className="px-3 py-2">
           <span className="block text-sm font-medium text-gray-800 dark:text-gray-200">
-            {fullName}
+            {user.name}
           </span>
-          <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
-            {email}
-          </span>
+          {user.email ? (
+            <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
+              {user.email}
+            </span>
+          ) : null}
         </div>
 
         <DropdownMenuSeparator />
@@ -151,10 +154,7 @@ export default function UserDropdown() {
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem
-          variant="destructive"
-          render={<Link href="/login" />}
-        >
+        <DropdownMenuItem variant="destructive" onClick={() => void logout()}>
           <LogOutIcon />
           {t("signOut")}
         </DropdownMenuItem>

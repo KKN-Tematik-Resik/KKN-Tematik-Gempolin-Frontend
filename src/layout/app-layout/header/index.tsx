@@ -6,12 +6,12 @@ import { Link } from "@/i18n/navigation";
 import { HorizontalDotsIcon, MenuTwoIcon, TrashBinIcon, XIcon } from "@/icons";
 import NotificationDropdown from "@/layout/header/notification-dropdown";
 import ThemeToggleButton from "@/layout/header/theme-toggler";
-import UserDropdown from "@/layout/header/user-dropdown";
+import UserDropdown, { type ShellUser } from "@/layout/header/user-dropdown";
 import { cn } from "@/utils";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-export default function AppHeader() {
+export default function AppHeader({ user }: { user: ShellUser }) {
   const t = useTranslations("header");
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
   const { openMobile, toggleSidebar } = useSidebar();
@@ -76,7 +76,7 @@ export default function AppHeader() {
 
             <NotificationDropdown />
           </div>
-          <UserDropdown />
+          <UserDropdown user={user} />
         </div>
       </div>
     </header>
