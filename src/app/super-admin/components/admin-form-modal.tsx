@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,75 +11,89 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field } from "@/components/ui/field";
+import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { EyeCloseIcon, EyeIcon } from "@/icons";
-import type { AdminFormValues, AdminUser } from "@/types/super-admin";
-import { useEffect, useState } from "react";
+import { AlertIcon, EyeCloseIcon, EyeIcon } from "@/icons";
+import { createAdmin, updateAdmin } from "@/lib/superadmin/actions";
+import {
+  adminCreateSchema,
+  adminUpdateSchema,
+  type AdminCreateData,
+  type AdminCreateInput,
+  type AdminUpdateData,
+  type AdminUser,
+} from "@/lib/superadmin/schemas";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 
 interface AdminFormModalProps {
   mode: "create" | "edit";
   adminData: AdminUser | null;
   onClose: () => void;
-  onSave: (values: AdminFormValues, id?: string) => void;
+  onSaved: (message: string) => void;
 }
+
+const FIELDS = ["name", "username", "email", "password", "password_confirmation", "is_active"] as const;
+const isFormField = (key: string): key is (typeof FIELDS)[number] =>
+  (FIELDS as readonly string[]).includes(key);
 
 export default function AdminFormModal({
   mode,
   adminData,
   onClose,
-  onSave,
+  onSaved,
 }: AdminFormModalProps) {
   const isEdit = mode === "edit";
-
-  const [namaLengkap, setNamaLengkap] = useState("");
-  const [username, setUsername] = useState("");
-  const [kelurahan, setKelurahan] = useState("Gempolsari");
-  const [status, setStatus] = useState<"aktif" | "nonaktif">("aktif");
-  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<Partial<AdminFormValues>>({});
+  const [formError, setFormError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (isEdit && adminData) {
-      setNamaLengkap(adminData.namaLengkap);
-      setUsername(adminData.username);
-      setKelurahan(adminData.kelurahan);
-      setStatus(adminData.status);
-      setPassword("");
-    } else {
-      setNamaLengkap("");
-      setUsername("");
-      setKelurahan("Gempolsari");
-      setStatus("aktif");
-      setPassword("");
+  // Modal di-remount per admin (key di shell), jadi defaultValues cukup dihitung sekali.
+  const {
+    register,
+    handleSubmit,
+    getValues,
+    setError,
+    setValue,
+    control,
+    formState: { errors, isSubmitting },
+  } = useForm<AdminCreateInput, unknown, AdminCreateData | AdminUpdateData>({
+    resolver: zodResolver(isEdit ? adminUpdateSchema : adminCreateSchema),
+    defaultValues: {
+      name: adminData?.name ?? "",
+      username: adminData?.username ?? "",
+      email: adminData?.email ?? "",
+      password: "",
+      password_confirmation: "",
+      is_active: adminData?.is_active ?? true,
+    },
+  });
+  const isActive = useWatch({ control, name: "is_active" });
+
+  // Server Action memvalidasi ulang nilai mentah form (bukan hasil transform zod).
+  const onSubmit = handleSubmit(async () => {
+    setFormError(null);
+    const values = getValues();
+    const result =
+      isEdit && adminData ? await updateAdmin(adminData.id, values) : await createAdmin(values);
+    if (result.ok) {
+      onSaved(result.message);
+      return;
     }
-    setShowPassword(false);
-    setErrors({});
-  }, [isEdit, adminData]);
-
-  function validate(): boolean {
-    const newErrors: Partial<AdminFormValues> = {};
-    if (!namaLengkap.trim()) newErrors.namaLengkap = "Nama lengkap wajib diisi";
-    if (!username.trim()) newErrors.username = "Username wajib diisi";
-    if (!isEdit && !password.trim())
-      newErrors.password = "Password wajib diisi untuk akun baru";
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  }
-
-  function handleSubmit() {
-    if (!validate()) return;
-    onSave(
-      { namaLengkap, username, kelurahan, status, password },
-      isEdit && adminData ? adminData.id : undefined,
-    );
-    onClose();
-  }
+    for (const [field, message] of Object.entries(result.fieldErrors ?? {})) {
+      if (isFormField(field)) setError(field, { message });
+    }
+    setFormError(result.message);
+  });
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !isSubmitting) onClose();
+      }}
+    >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
@@ -91,45 +106,57 @@ export default function AdminFormModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <form id="admin-form" onSubmit={onSubmit} noValidate className="space-y-4 py-2">
+          {formError ? (
+            <Alert variant="destructive" role="alert">
+              <AlertIcon />
+              <AlertDescription className="text-xs">{formError}</AlertDescription>
+            </Alert>
+          ) : null}
+
           {/* Nama Lengkap */}
           <Field>
-            <Label htmlFor="nama-lengkap">Nama Lengkap</Label>
+            <Label htmlFor="name">Nama Lengkap</Label>
             <Input
-              id="nama-lengkap"
-              value={namaLengkap}
-              onChange={(e) => setNamaLengkap(e.target.value)}
+              id="name"
               placeholder="Contoh: Budi Santoso"
+              aria-invalid={errors.name ? true : undefined}
+              {...register("name")}
             />
-            {errors.namaLengkap && (
-              <p className="text-xs text-red-500">{errors.namaLengkap}</p>
-            )}
+            <FieldError errors={[errors.name]} />
           </Field>
 
-          {/* Username */}
+          {/* Username (BR-12: tidak dapat diubah setelah dibuat) */}
           <Field>
             <Label htmlFor="username">Username</Label>
             <Input
               id="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
               placeholder="Contoh: budi.santoso"
               autoComplete="off"
+              disabled={isEdit}
+              aria-invalid={errors.username ? true : undefined}
+              {...register("username")}
             />
-            {errors.username && (
-              <p className="text-xs text-red-500">{errors.username}</p>
-            )}
+            {isEdit ? (
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Username tidak dapat diubah.
+              </p>
+            ) : null}
+            <FieldError errors={[errors.username]} />
           </Field>
 
-          {/* Kelurahan */}
+          {/* Email */}
           <Field>
-            <Label htmlFor="kelurahan">Kelurahan</Label>
+            <Label htmlFor="email">Email (opsional)</Label>
             <Input
-              id="kelurahan"
-              value={kelurahan}
-              onChange={(e) => setKelurahan(e.target.value)}
-              placeholder="Gempolsari"
+              id="email"
+              type="email"
+              placeholder="nama@contoh.id"
+              autoComplete="off"
+              aria-invalid={errors.email ? true : undefined}
+              {...register("email")}
             />
+            <FieldError errors={[errors.email]} />
           </Field>
 
           {/* Status */}
@@ -139,10 +166,9 @@ export default function AdminFormModal({
               <label className="flex cursor-pointer items-center gap-2">
                 <input
                   type="radio"
-                  name="status"
-                  value="aktif"
-                  checked={status === "aktif"}
-                  onChange={() => setStatus("aktif")}
+                  name="is_active"
+                  checked={isActive}
+                  onChange={() => setValue("is_active", true)}
                   className="accent-brand-600"
                 />
                 <Badge variant="light" color="success" size="sm">
@@ -152,10 +178,9 @@ export default function AdminFormModal({
               <label className="flex cursor-pointer items-center gap-2">
                 <input
                   type="radio"
-                  name="status"
-                  value="nonaktif"
-                  checked={status === "nonaktif"}
-                  onChange={() => setStatus("nonaktif")}
+                  name="is_active"
+                  checked={!isActive}
+                  onChange={() => setValue("is_active", false)}
                   className="accent-brand-600"
                 />
                 <Badge variant="light" color="gray" size="sm">
@@ -168,19 +193,19 @@ export default function AdminFormModal({
           {/* Password */}
           <Field>
             <Label htmlFor="password">
-              {isEdit ? "Password Baru (opsional)" : "Password"}
+              {isEdit ? "Kata Sandi Baru (opsional)" : "Kata Sandi"}
             </Label>
             <div className="relative">
               <Input
                 id="password"
                 type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
                 placeholder={
-                  isEdit ? "Kosongkan jika tidak diubah" : "Buat password"
+                  isEdit ? "Kosongkan jika tidak diubah" : "Minimal 8 karakter"
                 }
                 autoComplete="new-password"
                 className="pe-11"
+                aria-invalid={errors.password ? true : undefined}
+                {...register("password")}
               />
               <button
                 type="button"
@@ -195,18 +220,30 @@ export default function AdminFormModal({
                 )}
               </button>
             </div>
-            {errors.password && (
-              <p className="text-xs text-red-500">{errors.password}</p>
-            )}
+            <FieldError errors={[errors.password]} />
           </Field>
-        </div>
+
+          {/* Konfirmasi Password */}
+          <Field>
+            <Label htmlFor="password_confirmation">Konfirmasi Kata Sandi</Label>
+            <Input
+              id="password_confirmation"
+              type={showPassword ? "text" : "password"}
+              placeholder="Ulangi kata sandi"
+              autoComplete="new-password"
+              aria-invalid={errors.password_confirmation ? true : undefined}
+              {...register("password_confirmation")}
+            />
+            <FieldError errors={[errors.password_confirmation]} />
+          </Field>
+        </form>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Batal
           </Button>
-          <Button onClick={handleSubmit}>
-            {isEdit ? "Simpan Perubahan" : "Buat Akun"}
+          <Button type="submit" form="admin-form" disabled={isSubmitting}>
+            {isSubmitting ? "Menyimpan…" : isEdit ? "Simpan Perubahan" : "Buat Akun"}
           </Button>
         </DialogFooter>
       </DialogContent>
