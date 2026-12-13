@@ -19,20 +19,23 @@ import {
 } from "@/icons";
 import ThemeToggleButton from "@/layout/header/theme-toggler";
 import { cn } from "@/utils";
+import { useTranslations } from "next-intl";
+import PublicTranslateToggle from "./public-translate-toggle";
 
 export default function PublicHeader() {
   const pathname = usePathname();
+  const t = useTranslations("public");
 
   const navLinks = [
     {
       href: "/",
-      label: "Dashboard",
+      label: t("nav.dashboard"),
       icon: LayoutGridIcon,
       isActive: pathname === "/",
     },
     {
       href: "/peta-partisipasi",
-      label: "Peta Partisipasi",
+      label: t("nav.participationMap"),
       icon: MapIcon,
       isActive:
         pathname === "/peta-partisipasi" ||
@@ -40,7 +43,7 @@ export default function PublicHeader() {
     },
     {
       href: "/aktivitas",
-      label: "Aktivitas",
+      label: t("nav.activities"),
       icon: PageIcon,
       isActive:
         pathname === "/aktivitas" || pathname.startsWith("/aktivitas/"),
@@ -60,7 +63,7 @@ export default function PublicHeader() {
               Gempolin
             </span>
             <span className="text-xs font-medium leading-tight text-gray-500 dark:text-gray-400">
-              Kelurahan Gempolsari
+              {t("brandSubtitle")}
             </span>
           </div>
         </Link>
@@ -98,60 +101,55 @@ export default function PublicHeader() {
                   className="gap-2 text-gray-700 dark:text-gray-300"
                 >
                   <InfoCircleIcon className="size-4 text-brand-600 dark:text-brand-400" />
-                  <span className="hidden md:inline">Bantuan &amp; Rumus</span>
+                  <span className="hidden md:inline">{t("help.button")}</span>
                 </Button>
               }
             />
             <DialogContent className="max-w-xl">
               <DialogHeader>
-                <DialogTitle>Panduan Istilah &amp; Perhitungan</DialogTitle>
+                <DialogTitle>{t("help.title")}</DialogTitle>
                 <DialogDescription>
-                  Penjelasan istilah dan cara penghitungan data pengelolaan sampah di
-                  Kelurahan Gempolsari.
+                  {t("help.description")}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-3.5 pt-2 text-sm text-gray-600 dark:text-gray-300">
                 <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3.5 dark:border-gray-800 dark:bg-gray-900/60">
                   <h4 className="font-semibold text-gray-900 dark:text-white">
-                    Tingkat Partisipasi Warga
+                    {t("help.items.participationTitle")}
                   </h4>
                   <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
-                    Persentase dihitung dari jumlah warga, kepala keluarga (KK), atau
-                    rumah yang aktif memilah dan mengolah sampah dibagi dengan total
-                    yang terdata di wilayah terkait dikalikan 100%.
+                    {t("help.items.participationDesc")}
                   </p>
                 </div>
                 <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3.5 dark:border-gray-800 dark:bg-gray-900/60">
                   <h4 className="font-semibold text-gray-900 dark:text-white">
-                    Penghitungan Wilayah (RW &amp; Kelurahan)
+                    {t("help.items.aggregationTitle")}
                   </h4>
                   <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
-                    Angka capaian pada tingkat RW dan Kelurahan dihitung langsung dari
-                    total kumulatif seluruh RT, bukan dari rata-rata persentase antar-RT.
+                    {t("help.items.aggregationDesc")}
                   </p>
                 </div>
                 <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3.5 dark:border-gray-800 dark:bg-gray-900/60">
                   <h4 className="font-semibold text-gray-900 dark:text-white">
-                    Status Data Tidak Tersedia
+                    {t("help.items.unavailableTitle")}
                   </h4>
                   <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
-                    Jika suatu wilayah belum memiliki data terdata, sistem akan menampilkan
-                    keterangan &quot;Data tidak tersedia&quot;. Angka 0 kg sampah terolah
-                    tetap ditampilkan sebagai 0 kg.
+                    {t("help.items.unavailableDesc")}
                   </p>
                 </div>
                 <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3.5 dark:border-gray-800 dark:bg-gray-900/60">
                   <h4 className="font-semibold text-gray-900 dark:text-white">
-                    Data Pengolahan Sampah
+                    {t("help.items.gempolinTitle")}
                   </h4>
                   <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
-                    Menyajikan rekapitulasi sampah terolah melalui fasilitas Gempolin
-                    berdasarkan tanggal diolah (WIB).
+                    {t("help.items.gempolinDesc")}
                   </p>
                 </div>
               </div>
             </DialogContent>
           </Dialog>
+
+          <PublicTranslateToggle />
 
           <ThemeToggleButton />
         </div>

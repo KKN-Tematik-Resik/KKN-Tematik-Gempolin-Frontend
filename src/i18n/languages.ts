@@ -1,4 +1,4 @@
-import { UsFlagIcon } from "@/icons";
+import { GlobeIcon, UsFlagIcon } from "@/icons";
 
 import type { Locale } from "./routing";
 
@@ -12,6 +12,13 @@ export interface Language {
 }
 
 export const languages: Language[] = [
+  {
+    id: "id",
+    name: "Bahasa Indonesia",
+    shortName: "Indonesia",
+    dir: "ltr",
+    FlagIcon: GlobeIcon,
+  },
   {
     id: "en",
     name: "English",
@@ -50,4 +57,9 @@ export function getLanguage(locale: Locale): Language {
 
 export function isRtl(locale: Locale): boolean {
   return getLanguage(locale).dir === "rtl";
+}
+
+export function persistLocaleCookie(locale: Locale): void {
+  if (typeof document === "undefined") return;
+  document.cookie = `NEXT_LOCALE=${locale}; path=/; max-age=31536000; SameSite=Lax`;
 }

@@ -46,7 +46,7 @@ export interface GempolinClientProps {
 }
 
 const FILTER_SELECT_CLASS =
-  "h-9 w-full appearance-none rounded-lg border border-gray-200 bg-white ps-3 pe-8 text-xs font-medium text-gray-800 transition-colors focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white";
+  "h-9 w-full appearance-none bg-none rounded-lg border border-gray-200 bg-white ps-3 pe-9 text-xs font-medium text-gray-800 transition-colors focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white";
 
 export default function GempolinClient({ initialData }: GempolinClientProps) {
   const { getFilter, setFilters, resetFilters, isPending } =
