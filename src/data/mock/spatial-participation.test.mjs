@@ -1,11 +1,30 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
+import { existsSync } from "node:fs";
+import { registerHooks } from "node:module";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const srcRoot = path.resolve(import.meta.dirname, "../..");
+
+// Alias @/ → src/ (file .ts atau folder dengan index.ts, mis. @/utils).
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith("@/")) {
+      const base = path.join(srcRoot, specifier.slice(2));
+      const target = existsSync(`${base}.ts`) ? `${base}.ts` : path.join(base, "index.ts");
+      return nextResolve(pathToFileURL(target).href, context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const {
   MOCK_SPATIAL_PARTICIPATION,
   getSpatialParticipationList,
   getRwList,
   getRtFullReport,
-} from "./spatial-participation.ts";
+} = await import("./spatial-participation.ts");
 
 test("MOCK_SPATIAL_PARTICIPATION contains exactly 67 RT entries", () => {
   assert.equal(MOCK_SPATIAL_PARTICIPATION.length, 67);
