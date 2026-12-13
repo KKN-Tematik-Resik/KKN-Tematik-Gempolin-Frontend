@@ -16,7 +16,7 @@ registerHooks({
   },
 });
 
-const { loginSchema, homePathForRole, loginErrorMessage, LOGIN_FAILED_MESSAGE } = await import("./schemas.ts");
+const { loginSchema, homePathForRole, loginErrorMessage, LOGIN_FAILED_MESSAGE, deviceName } = await import("./schemas.ts");
 const { ApiError } = await import("@/lib/api/client");
 
 test("loginSchema rejects empty fields with Indonesian messages", () => {
@@ -52,4 +52,11 @@ test("loginErrorMessage never says which field is wrong", () => {
     loginErrorMessage(new ApiError("timeout", 0, "x")),
     "Server data sedang tidak dapat dihubungi. Coba lagi beberapa saat lagi.",
   );
+});
+
+test("deviceName fits backend limit of 100 characters", () => {
+  assert.equal(deviceName("x".repeat(250)).length, 100); // backend menolak >100 (422) → login selalu gagal
+  assert.equal(deviceName("Firefox"), "Firefox");
+  assert.equal(deviceName(null), "Gempolin Web");
+  assert.equal(deviceName(""), "Gempolin Web");
 });

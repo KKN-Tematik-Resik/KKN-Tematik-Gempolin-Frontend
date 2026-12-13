@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { ActionFailure } from "@/lib/api/action-result";
 import { apiFetch } from "@/lib/api/client";
 import {
+  deviceName,
   homePathForRole,
   LOGIN_FAILED_MESSAGE,
   loginErrorMessage,
@@ -29,7 +30,7 @@ export async function login(values: unknown): Promise<ActionFailure> {
       body: {
         username: parsed.data.username,
         password: parsed.data.password,
-        device_name: userAgent?.slice(0, 120) || "Gempolin Web",
+        device_name: deviceName(userAgent),
       },
     });
     if (!res.data.user.is_active) {
