@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { ApiError, apiFetch, getApiErrorMessage } from "@/lib/api/client";
 import { toActionError, type ActionResult } from "@/lib/api/action-result";
 import { getToken } from "@/lib/auth/session";
@@ -13,15 +14,17 @@ import {
 } from "@/lib/superadmin/schemas";
 
 const INVALID_INPUT = getApiErrorMessage(new ApiError("http", 422, ""));
-const SESSION_EXPIRED = getApiErrorMessage(new ApiError("http", 401, ""));
+const SESSION_EXPIRED_PATH = "/login?expired=1";
 
 // Server Action bisa dipanggil langsung, jadi setiap action memvalidasi ulang input dan memeriksa token.
 async function withToken<T>(run: (token: string) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
   const token = await getToken();
-  if (!token) return { ok: false, message: SESSION_EXPIRED };
+  if (!token) redirect(SESSION_EXPIRED_PATH);
   try {
     return await run(token);
   } catch (error) {
+    // Token ditolak di tengah sesi → ke login dengan banner sesi berakhir (redirect di catch tidak tertangkap lagi).
+    if (error instanceof ApiError && error.status === 401) redirect(SESSION_EXPIRED_PATH);
     return toActionError(error, ADMIN_FIELD_MESSAGES);
   }
 }
