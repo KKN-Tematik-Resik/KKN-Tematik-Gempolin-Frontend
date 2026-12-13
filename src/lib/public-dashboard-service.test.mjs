@@ -105,6 +105,26 @@ test("options from regions", () => {
   assert.equal(o.latestDate, "2026-11-09");
 });
 
+test("buildPublicOptions lists every month and ISO week in the data range, newest first", () => {
+  const o = svc.buildPublicOptions(regions, summary.meta.sources.gempolin);
+  assert.deepEqual(
+    o.availableMonths.map((m) => m.key),
+    ["2026-11", "2026-10", "2026-09", "2026-08", "2026-07", "2026-06", "2026-05"],
+  );
+  assert.equal(o.availableMonths[0].label, "November 2026");
+  assert.equal(o.availableWeeks.length, 26);
+  assert.equal(o.availableWeeks[0].key, "2026-W46");
+  assert.equal(o.availableWeeks.at(-1).key, "2026-W21");
+  assert.match(o.availableWeeks[0].label, /^Minggu 46 \(/);
+});
+
+test("buildPublicOptions falls back to the latest month and week without a source range", () => {
+  const o = svc.buildPublicOptions(regions, undefined);
+  assert.equal(o.availableMonths.length, 1);
+  assert.equal(o.availableWeeks.length, 1);
+  assert.equal(o.availableMonths[0].key, o.latestDate.slice(0, 7));
+});
+
 test("defaultsForMode fills the period from the latest data date", () => {
   const o = svc.buildPublicOptions(regions, summary.meta.sources.gempolin);
   assert.equal(svc.defaultsForMode(D, "bulanan", o).selectedMonth, "2026-11");

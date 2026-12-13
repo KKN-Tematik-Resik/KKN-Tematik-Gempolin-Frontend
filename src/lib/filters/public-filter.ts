@@ -106,7 +106,7 @@ function monthRange(ym: string): { from: string; to: string } {
   return { from: `${ym}-01`, to: iso(new Date(Date.UTC(y, m, 0))) };
 }
 
-function isoWeekRange(week: string): { from: string; to: string } {
+export function isoWeekRange(week: string): { from: string; to: string } {
   const [y, w] = week.split("-W").map(Number);
   const jan4 = new Date(Date.UTC(y, 0, 4)); // 4 Jan selalu di minggu ISO ke-1
   const monday = addDays(jan4, -((jan4.getUTCDay() + 6) % 7) + (w - 1) * 7);

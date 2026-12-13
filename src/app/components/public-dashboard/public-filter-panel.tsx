@@ -164,41 +164,52 @@ export default function PublicFilterPanel({
             )}
 
             {filter.periodMode === "bulanan" && (
-              <div>
+              <div className="relative">
                 <label htmlFor="filter-month" className="sr-only">
                   Pilih Bulan
                 </label>
-                <input
+                <select
                   id="filter-month"
-                  type="month"
                   value={filter.selectedMonth}
-                  max={options.latestDate.slice(0, 7)}
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      onChangeFilter({ ...filter, selectedMonth: e.target.value });
-                    }
-                  }}
-                  className={dateInputClass}
-                />
+                  onChange={(e) =>
+                    onChangeFilter({ ...filter, selectedMonth: e.target.value })
+                  }
+                  className={selectClass}
+                >
+                  {options.availableMonths.map((item) => (
+                    <option key={item.key} value={item.key}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+                <span className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-gray-400">
+                  <ChevronDownIcon className="size-4" />
+                </span>
               </div>
             )}
 
             {filter.periodMode === "mingguan" && (
-              <div>
+              <div className="relative">
                 <label htmlFor="filter-week" className="sr-only">
                   Pilih Minggu
                 </label>
-                <input
+                <select
                   id="filter-week"
-                  type="week"
                   value={filter.selectedWeek}
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      onChangeFilter({ ...filter, selectedWeek: e.target.value });
-                    }
-                  }}
-                  className={dateInputClass}
-                />
+                  onChange={(e) =>
+                    onChangeFilter({ ...filter, selectedWeek: e.target.value })
+                  }
+                  className={selectClass}
+                >
+                  {options.availableWeeks.map((item) => (
+                    <option key={item.key} value={item.key}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+                <span className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-gray-400">
+                  <ChevronDownIcon className="size-4" />
+                </span>
               </div>
             )}
 

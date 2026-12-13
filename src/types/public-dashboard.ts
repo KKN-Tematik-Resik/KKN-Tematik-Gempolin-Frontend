@@ -109,6 +109,8 @@ export interface PublicTrendPoint {
 
 export interface PublicDashboardOptions {
   latestDate: string; // YYYY-MM-DD tanggal data Gempolin terakhir
+  availableMonths: { key: string; label: string }[]; // terbaru dulu
+  availableWeeks: { key: string; label: string }[]; // minggu ISO, terbaru dulu
 
   availableRws: string[];
   rtsByRw: Record<string, string[]>;
