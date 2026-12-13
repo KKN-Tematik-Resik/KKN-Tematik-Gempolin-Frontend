@@ -65,6 +65,7 @@ export const IMPORT_STATUS_LABEL: Record<string, string> = {
   published: "Terbit",
   committed: "Terbit", // backend memakai committed untuk batch yang sudah aktif
   rejected: "Ditolak",
+  duplicate: "Duplikat", // berkas identik dengan data aktif; backend tidak mengubah apa pun
   failed: "Gagal",
 };
 export const importStatusLabel = (status: string) => IMPORT_STATUS_LABEL[status] ?? "Diproses";

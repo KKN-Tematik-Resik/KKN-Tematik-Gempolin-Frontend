@@ -388,7 +388,14 @@ export default function ImportDialog({
 
             {batch && batch.issues.length > 0 ? <ImportIssuesTable issues={batch.issues} /> : null}
 
-            {batch && batch.status !== "staged" ? (
+            {batch?.status === "duplicate" ? (
+              <Alert variant="info">
+                <AlertIcon />
+                <AlertDescription className="text-xs">
+                  Berkas ini sama dengan data yang sedang aktif. Tidak ada data yang diubah.
+                </AlertDescription>
+              </Alert>
+            ) : batch && batch.status !== "staged" ? (
               <Alert variant="destructive">
                 <AlertIcon />
                 <AlertDescription className="text-xs">

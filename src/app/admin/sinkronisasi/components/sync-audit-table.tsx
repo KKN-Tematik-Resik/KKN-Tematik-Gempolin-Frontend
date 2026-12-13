@@ -337,7 +337,7 @@ export default function SyncAuditTable({
                         <CheckCircleIcon className="size-3" />
                         <span>{importStatusLabel(log.status)}</span>
                       </Badge>
-                    ) : log.status === "staged" ? (
+                    ) : log.status === "staged" || log.status === "duplicate" ? (
                       <Badge variant="light" color="warning" size="sm">
                         <span>{importStatusLabel(log.status)}</span>
                       </Badge>

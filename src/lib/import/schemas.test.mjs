@@ -98,3 +98,7 @@ test("status committed dari backend tampil sebagai Terbit", () => {
   assert.equal(s.isPublishedStatus("published"), true);
   assert.equal(s.isPublishedStatus("staged"), false);
 });
+
+test("status duplicate (berkas sama dengan data aktif) punya label sendiri", () => {
+  assert.equal(s.importStatusLabel("duplicate"), "Duplikat");
+});
