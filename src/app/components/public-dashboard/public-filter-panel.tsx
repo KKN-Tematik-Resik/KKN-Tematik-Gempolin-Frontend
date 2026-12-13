@@ -80,7 +80,7 @@ export default function PublicFilterPanel({
   };
 
   const selectClass =
-    "h-10 w-full appearance-none rounded-lg border border-gray-200 bg-white ps-3 pe-8 text-sm font-medium text-gray-900 outline-none transition hover:border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:disabled:bg-gray-850 dark:disabled:text-gray-500";
+    "h-10 w-full appearance-none bg-none rounded-lg border border-gray-200 bg-white ps-3 pe-9 text-sm font-medium text-gray-900 outline-none transition hover:border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:disabled:bg-gray-850 dark:disabled:text-gray-500";
 
   const dateInputClass =
     "h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-900 outline-none transition hover:border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white";
