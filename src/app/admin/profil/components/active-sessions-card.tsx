@@ -3,20 +3,21 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { countOtherSessions } from "@/data/mock/profil-data";
-import { useRouter } from "@/i18n/navigation";
 import {
   CheckCircleIcon,
   GlobeIcon,
   LogOutIcon,
   SystemIcon,
 } from "@/icons";
+import { logout } from "@/lib/auth/actions";
+import { countOtherSessions } from "@/lib/profil-service";
 import type { DeviceSession } from "@/types/profil";
-import { useState } from "react";
+import { useTransition } from "react";
 
 export interface ActiveSessionsCardProps {
   sessions: DeviceSession[];
   sessionTimeoutMinutes: number;
+  isPending: boolean;
   onRevokeSession: (sessionId: string) => void;
   onRevokeAllOtherSessions: () => void;
 }
@@ -24,19 +25,16 @@ export interface ActiveSessionsCardProps {
 export default function ActiveSessionsCard({
   sessions,
   sessionTimeoutMinutes,
+  isPending,
   onRevokeSession,
   onRevokeAllOtherSessions,
 }: ActiveSessionsCardProps) {
-  const router = useRouter();
-  const [isLoggingOutCurrent, setIsLoggingOutCurrent] = useState(false);
+  const [isLoggingOutCurrent, startLogout] = useTransition();
 
   const otherSessionsCount = countOtherSessions(sessions);
 
   const handleLogoutCurrent = () => {
-    setIsLoggingOutCurrent(true);
-    setTimeout(() => {
-      router.push("/login");
-    }, 350);
+    startLogout(() => logout());
   };
 
   return (
@@ -72,6 +70,11 @@ export default function ActiveSessionsCard({
 
       {/* Daftar Sesi per Perangkat */}
       <ul className="mt-4 divide-y divide-gray-100 rounded-xl border border-gray-200/80 dark:divide-gray-800 dark:border-gray-800">
+        {sessions.length === 0 ? (
+          <li className="p-4 text-center text-xs text-gray-500 sm:text-sm dark:text-gray-400">
+            Daftar sesi perangkat belum tersedia.
+          </li>
+        ) : null}
         {sessions.map((session) => (
           <li
             key={session.id}
@@ -105,9 +108,11 @@ export default function ActiveSessionsCard({
                   ) : null}
                 </div>
 
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {session.browser} · {session.location}
-                </p>
+                {session.browser || session.location ? (
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {[session.browser, session.location].filter(Boolean).join(" · ")}
+                  </p>
+                ) : null}
 
                 <p className="text-xs text-gray-400 tabular-nums dark:text-gray-500">
                   Masuk: {session.loginAtWib} · Terakhir aktif:{" "}
@@ -126,6 +131,7 @@ export default function ActiveSessionsCard({
                   type="button"
                   variant="outline"
                   size="sm"
+                  disabled={isPending}
                   onClick={() => onRevokeSession(session.id)}
                   className="gap-1.5 text-xs"
                 >
@@ -144,7 +150,7 @@ export default function ActiveSessionsCard({
           type="button"
           variant="outline"
           size="sm"
-          disabled={otherSessionsCount === 0}
+          disabled={otherSessionsCount === 0 || isPending}
           onClick={onRevokeAllOtherSessions}
           className="gap-2"
         >

@@ -115,5 +115,9 @@ export const passwordResponseSchema = z.object({
   data: z.object({ revoked_other_sessions_count: z.number().int() }),
 });
 
+export const revokeOthersResponseSchema = z.object({
+  data: z.object({ revoked_count: z.number().int() }),
+});
+
 // Untuk DELETE yang hanya mengembalikan {success, message}: message sengaja tidak dibaca.
 export const okResponseSchema = z.object({ success: z.boolean() });
