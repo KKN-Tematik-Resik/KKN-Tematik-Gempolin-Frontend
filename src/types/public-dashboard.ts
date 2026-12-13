@@ -1,7 +1,7 @@
 // TypeScript Strict Types untuk P-01: Dashboard Publik (FS-01 V3)
 // Mematuhi Zero any policy dan aturan privasi warga BR-01
 
-export type PeriodGranularity = "harian" | "mingguan" | "bulanan" | "kustom";
+export type PeriodGranularity = "semua" | "harian" | "mingguan" | "bulanan" | "kustom";
 export type ObjectFilterType = "rumah" | "kk" | "warga";
 export type ActivityFilterType = "memilah" | "mengolah";
 

@@ -27,6 +27,7 @@ interface PublicFilterPanelProps {
 }
 
 const PERIOD_MODE_LABELS: Record<PeriodGranularity, string> = {
+  semua: "Seluruh Periode",
   bulanan: "Bulanan",
   mingguan: "Mingguan",
   harian: "Harian",
