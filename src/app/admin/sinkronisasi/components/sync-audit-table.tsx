@@ -26,7 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { importStatusLabel } from "@/lib/import/schemas";
+import { importStatusLabel, isPublishedStatus } from "@/lib/import/schemas";
 import { clampAuditPage, filterAuditLogs } from "@/lib/sinkronisasi-service";
 import {
   CheckCircleIcon,
@@ -332,7 +332,7 @@ export default function SyncAuditTable({
 
                   {/* Status Transaksi */}
                   <TableCell className="whitespace-nowrap py-4 ps-4 pe-4 text-end">
-                    {log.status === "published" ? (
+                    {isPublishedStatus(log.status) ? (
                       <Badge variant="light" color="success" size="sm">
                         <CheckCircleIcon className="size-3" />
                         <span>{importStatusLabel(log.status)}</span>

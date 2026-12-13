@@ -90,3 +90,11 @@ test("batch schema accepts numeric strings and strips backend message", () => {
   assert.equal(s.importStatusLabel("weird"), "Diproses");
   assert.equal(s.formatImportFileSize(MB10), "10.0 MB");
 });
+
+test("status committed dari backend tampil sebagai Terbit", () => {
+  assert.equal(s.importStatusLabel("committed"), "Terbit");
+  assert.equal(s.importStatusLabel("published"), "Terbit");
+  assert.equal(s.isPublishedStatus("committed"), true);
+  assert.equal(s.isPublishedStatus("published"), true);
+  assert.equal(s.isPublishedStatus("staged"), false);
+});

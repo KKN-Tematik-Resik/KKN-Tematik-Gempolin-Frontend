@@ -187,7 +187,7 @@ export default function DemografiClient({ initialData, records, geojson }: Demog
           title="Total Rumah Terdata"
           value={initialData.summary.rumah.terdata}
           unit="Rumah"
-          sublabel="Tercatat di 6 RW Kelurahan Gempolsari"
+          sublabel={`Tercatat di ${initialData.daftarRw.length} RW Kelurahan Gempolsari`}
           icon={<BoxIcon className="size-5" />}
         />
         <MetricCard

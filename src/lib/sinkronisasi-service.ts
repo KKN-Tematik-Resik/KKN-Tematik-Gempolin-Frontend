@@ -1,5 +1,6 @@
 // /admin/sources/status → data halaman Sinkronisasi (A-07). Murni, diuji dengan fixture.
 import type { SourcesStatusResponse } from "@/lib/api/report-schemas";
+import { isPublishedStatus } from "@/lib/import/schemas";
 import { formatWibDate, formatWibTimestamp } from "@/utils/formatters";
 import type {
   SinkronisasiDataset,
@@ -92,7 +93,9 @@ export function filterAuditLogs(
     const matchesSource =
       sourceFilter === "semua" || item.sumberData === sourceFilter;
     const matchesStatus =
-      statusFilter === "semua" || item.status === statusFilter;
+      statusFilter === "semua" ||
+      item.status === statusFilter ||
+      (statusFilter === "published" && isPublishedStatus(item.status));
     return matchesSource && matchesStatus;
   });
 }

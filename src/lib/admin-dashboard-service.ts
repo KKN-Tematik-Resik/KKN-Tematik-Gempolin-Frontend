@@ -13,6 +13,7 @@ import type {
 } from "@/types/admin-dashboard";
 import { calculateParticipationRate } from "@/utils/calculations";
 import { formatWibDate, formatWibTimestamp } from "@/utils/formatters";
+import { importStatusLabel } from "@/lib/import/schemas";
 
 export interface AdminDashboardInput {
   summary: SummaryResponse;
@@ -54,7 +55,7 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
         sourceUpdatedAt: s.active.source_updated_at ? formatWibTimestamp(s.active.source_updated_at) : "Tidak diketahui",
         lastImportAt: formatWibTimestamp(s.latest_attempt?.received_at ?? s.active.received_at),
         recordCount: s.latest_attempt?.valid_rows ?? 0,
-        syncResult: s.latest_attempt?.status ?? "-",
+        syncResult: s.latest_attempt ? importStatusLabel(s.latest_attempt.status) : "-",
         isOutdated: !s.active.available,
       },
     ];

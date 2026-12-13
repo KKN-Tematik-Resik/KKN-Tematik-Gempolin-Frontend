@@ -63,10 +63,12 @@ export const importBatchResponseSchema = z.object({ data: importBatchSchema });
 export const IMPORT_STATUS_LABEL: Record<string, string> = {
   staged: "Menunggu konfirmasi",
   published: "Terbit",
+  committed: "Terbit", // backend memakai committed untuk batch yang sudah aktif
   rejected: "Ditolak",
   failed: "Gagal",
 };
 export const importStatusLabel = (status: string) => IMPORT_STATUS_LABEL[status] ?? "Diproses";
+export const isPublishedStatus = (status: string) => status === "published" || status === "committed";
 
 export const ISSUE_SEVERITY_LABEL: Record<string, string> = {
   warning: "Peringatan",

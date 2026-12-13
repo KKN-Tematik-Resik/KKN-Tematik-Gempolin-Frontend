@@ -45,7 +45,7 @@ test("statuses skip bank sampah", () => {
   assert.deepEqual(statuses.map((x) => x.source), ["gempolin", "demografi"]);
   assert.equal(statuses[0].status, "terkini");
   assert.equal(statuses[0].recordCount, 849);
-  assert.equal(statuses[0].syncResult, "published");
+  assert.equal(statuses[0].syncResult, "Terbit"); // label Indonesia, bukan status mentah backend
 });
 
 test("one row per demography RT", () => {

@@ -59,3 +59,11 @@ test("clampAuditPage menjepit nomor halaman secara aman untuk input normal, over
   assert.equal(svc.clampAuditPage(Number.NaN, 12, 10), 1);
   assert.equal(svc.clampAuditPage(3, 0, 10), 1);
 });
+
+test("filter Terbit juga mencakup status committed", () => {
+  const logs = [{ sumberData: "A", status: "committed" }, { sumberData: "B", status: "rejected" }];
+  assert.deepEqual(
+    svc.filterAuditLogs(logs, { sourceFilter: "semua", statusFilter: "published" }).map((l) => l.status),
+    ["committed"],
+  );
+});
