@@ -5,6 +5,10 @@ const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
   /* config options here */
+  experimental: {
+    // Impor Excel maks 10 MB + overhead multipart
+    serverActions: { bodySizeLimit: "11mb" },
+  },
   webpack(config) {
     config.module.rules.push({
       test: /\.svg$/,
