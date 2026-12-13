@@ -1,6 +1,5 @@
 import PageBreadcrumb from "@/components/common/page-breadcrumb";
 import ImportActionBar from "@/components/sinkronisasi/import-action-bar";
-import type { ImportPreviewData } from "@/components/sinkronisasi/import-dialog";
 import {
   getGempolinByRegion,
   getGempolinCompare,
@@ -61,23 +60,6 @@ export default async function GempolinPage({
     keterangan: "",
   };
 
-  const gempolinPreview: ImportPreviewData = {
-    columns: [
-      { key: "tanggal", label: "Tanggal (WIB)", align: "start" },
-      { key: "requestCount", label: "Request", align: "end" },
-      { key: "beratTerolah", label: "Terolah (kg)", align: "end" },
-      { key: "beratVerifikasi", label: "Verifikasi (kg)", align: "end" },
-    ],
-    rows: dataset.daily.slice(-6).map((item) => ({
-      id: item.tanggal,
-      tanggal: item.tanggal,
-      requestCount: item.requestCount,
-      beratTerolah: item.beratTerolah,
-      beratVerifikasi: item.beratVerifikasi,
-    })),
-    totalRows: dataset.daily.length,
-  };
-
   return (
     <div className="space-y-6">
       <PageBreadcrumb pageTitle="Rekap Pengolahan Gempolin" />
@@ -87,9 +69,8 @@ export default async function GempolinPage({
         defaultSubtitle={`Periode aktif: ${dataset.periodeLabel} · Siklus Pembaruan: Mingguan (WIB)`}
         buttonLabel="Impor Rekap Gempolin"
         successEntityLabel="Rekap pengolahan Gempolin"
-        rowUnit="catatan harian"
         source={gempolinSource}
-        preview={gempolinPreview}
+        datasetType="gempolin_recap"
       />
 
       <GempolinClient dataset={dataset} />
