@@ -1,10 +1,13 @@
+import { getTranslations } from "next-intl/server";
 import PublicHeader from "./header";
 
 interface Props {
   children: React.ReactNode;
 }
 
-export default function PublicLayout({ children }: Props) {
+export default async function PublicLayout({ children }: Props) {
+  const t = await getTranslations("public");
+
   return (
     <div className="flex min-h-screen flex-col bg-gray-50 dark:bg-gray-950">
       <PublicHeader />
@@ -13,8 +16,7 @@ export default function PublicLayout({ children }: Props) {
       </main>
       <footer className="border-t border-gray-200 bg-white py-6 dark:border-gray-800 dark:bg-gray-900">
         <div className="mx-auto max-w-7xl px-4 text-center text-xs text-gray-500 sm:px-6 lg:px-8 dark:text-gray-400">
-          &copy; {new Date().getFullYear()} Kelurahan Gempolsari. Gempolin — Sistem Informasi
-          Pengelolaan Sampah.
+          {t("footer", { year: new Date().getFullYear() })}
         </div>
       </footer>
     </div>
