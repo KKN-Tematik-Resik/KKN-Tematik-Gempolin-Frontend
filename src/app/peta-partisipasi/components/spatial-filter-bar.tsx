@@ -64,7 +64,7 @@ export default function SpatialFilterBar({
                 onChange={(e) =>
                   onIndicatorChange(e.target.value as ParticipationIndicatorKey)
                 }
-                className="h-10 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                className="h-10 w-full rounded-xl border border-gray-300 bg-white py-2 ps-3 pe-9 text-sm font-medium text-gray-800 transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
               >
                 {INDICATOR_OPTIONS.map((opt) => (
                   <option key={opt.key} value={opt.key}>
@@ -87,7 +87,7 @@ export default function SpatialFilterBar({
               id="filter-rw"
               value={rw}
               onChange={(e) => onRwChange(e.target.value)}
-              className="h-10 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+              className="h-10 w-full rounded-xl border border-gray-300 bg-white py-2 ps-3 pe-9 text-sm font-medium text-gray-800 transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
             >
               <option value="all">Semua RW</option>
               {rwList.map((rwItem) => (

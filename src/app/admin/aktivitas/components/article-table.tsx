@@ -167,7 +167,7 @@ export default function ArticleTable({
               setSelectedCategory(e.target.value);
               setCurrentPage(1);
             }}
-            className="h-9 w-full rounded-lg border border-gray-300 bg-white px-2.5 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            className="h-9 w-full rounded-lg border border-gray-300 bg-white ps-3 pe-9 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
           >
             <option value="all">Semua Kategori</option>
             {CATEGORY_OPTIONS.map((cat) => (
