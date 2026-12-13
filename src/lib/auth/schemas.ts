@@ -10,6 +10,11 @@ export type LoginFormData = z.infer<typeof loginSchema>;
 
 export const LOGIN_FAILED_MESSAGE = "Username atau kata sandi salah.";
 
+/** Backend membatasi device_name maksimal 100 karakter; lebih dari itu login ditolak (422). */
+export function deviceName(userAgent: string | null): string {
+  return userAgent?.slice(0, 100) || "Gempolin Web";
+}
+
 /** Kredensial salah dalam bentuk apa pun → satu pesan yang sama (tanpa membocorkan field mana yang salah). */
 export function loginErrorMessage(error: unknown): string {
   if (error instanceof ApiError && [401, 403, 422].includes(error.status)) {
