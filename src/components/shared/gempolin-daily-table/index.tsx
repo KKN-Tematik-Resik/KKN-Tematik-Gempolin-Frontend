@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import {
   Pagination,
   PaginationContent,
@@ -22,57 +21,34 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { BoxIcon, FilterIcon, InfoCircleIcon, SearchIcon } from "@/icons";
-import type { GempolinHarian } from "@/types/gempolin";
+import { BoxIcon, InfoCircleIcon, SearchIcon } from "@/icons";
+import type { GempolinHarianTotal } from "@/types/gempolin";
 import { formatNumber, formatWeightKg, formatWibDate } from "@/utils";
 import React, { useMemo, useState } from "react";
 
 export interface GempolinDailyTableProps {
-  data: GempolinHarian[];
+  data: GempolinHarianTotal[];
 }
 
 const ITEMS_PER_PAGE = 10;
 
 export default function GempolinDailyTable({ data }: GempolinDailyTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedRw, setSelectedRw] = useState("all");
-  const [selectedRt, setSelectedRt] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
-
-  // Daftar RW unik untuk opsi filter
-  const rwOptions = useMemo(() => {
-    return Array.from(new Set(data.map((item) => item.rwNama))).sort();
-  }, [data]);
-
-  // Daftar RT unik mengikuti RW yang dipilih
-  const rtOptions = useMemo(() => {
-    const scoped =
-      selectedRw === "all"
-        ? data
-        : data.filter((item) => item.rwNama === selectedRw);
-    return Array.from(new Set(scoped.map((item) => item.rtNama))).sort();
-  }, [data, selectedRw]);
 
   // Urutkan dan filter data
   const filteredData = useMemo(() => {
     return [...data]
       .sort((a, b) => b.tanggal.localeCompare(a.tanggal))
       .filter((row) => {
-        const matchesRw = selectedRw === "all" || row.rwNama === selectedRw;
-        const matchesRt = selectedRt === "all" || row.rtNama === selectedRt;
         const query = searchQuery.trim().toLowerCase();
-        const wilayahText = `${row.rwNama} / ${row.rtNama}`.toLowerCase();
-        const matchesSearch =
+        return (
           !query ||
           row.tanggal.toLowerCase().includes(query) ||
-          row.rwNama.toLowerCase().includes(query) ||
-          row.rtNama.toLowerCase().includes(query) ||
-          wilayahText.includes(query) ||
-          formatWibDate(row.tanggal).toLowerCase().includes(query);
-
-        return matchesRw && matchesRt && matchesSearch;
+          formatWibDate(row.tanggal).toLowerCase().includes(query)
+        );
       });
-  }, [data, selectedRw, selectedRt, searchQuery]);
+  }, [data, searchQuery]);
 
   // Reset page saat filter berubah
   const totalPages = Math.max(1, Math.ceil(filteredData.length / ITEMS_PER_PAGE));
@@ -101,7 +77,7 @@ export default function GempolinDailyTable({ data }: GempolinDailyTableProps) {
             </span>
             <input
               type="text"
-              placeholder="Cari tanggal, RW, atau RT..."
+              placeholder="Cari tanggal..."
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -109,53 +85,6 @@ export default function GempolinDailyTable({ data }: GempolinDailyTableProps) {
               }}
               className="h-10 w-full rounded-lg border border-gray-300 bg-white ps-9 pe-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:placeholder:text-gray-500"
             />
-          </div>
-
-          {/* Filter RW */}
-          <div className="relative w-full sm:w-40">
-            <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-gray-400">
-              <FilterIcon className="size-4" />
-            </span>
-            <select
-              aria-label="Filter Wilayah RW"
-              value={selectedRw}
-              onChange={(e) => {
-                setSelectedRw(e.target.value);
-                setSelectedRt("all");
-                setCurrentPage(1);
-              }}
-              className="h-10 w-full appearance-none rounded-lg border border-gray-300 bg-white ps-9 pe-8 text-sm text-gray-900 focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-            >
-              <option value="all">Semua RW</option>
-              {rwOptions.map((rw) => (
-                <option key={rw} value={rw}>
-                  {rw}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Filter RT */}
-          <div className="relative w-full sm:w-40">
-            <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-gray-400">
-              <FilterIcon className="size-4" />
-            </span>
-            <select
-              aria-label="Filter Wilayah RT"
-              value={selectedRt}
-              onChange={(e) => {
-                setSelectedRt(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="h-10 w-full appearance-none rounded-lg border border-gray-300 bg-white ps-9 pe-8 text-sm text-gray-900 focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-            >
-              <option value="all">Semua RT</option>
-              {rtOptions.map((rt) => (
-                <option key={rt} value={rt}>
-                  {rt}
-                </option>
-              ))}
-            </select>
           </div>
         </div>
 
@@ -189,12 +118,6 @@ export default function GempolinDailyTable({ data }: GempolinDailyTableProps) {
                   className="py-3 ps-5 pe-4 text-start text-xs font-semibold tracking-wider text-gray-500 uppercase sm:ps-6 dark:text-gray-400"
                 >
                   Tanggal (WIB)
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-4 py-3 text-start text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                >
-                  Wilayah (RW / RT)
                 </TableCell>
                 <TableCell
                   isHeader
@@ -249,16 +172,11 @@ export default function GempolinDailyTable({ data }: GempolinDailyTableProps) {
 
                   return (
                     <TableRow
-                      key={`${row.tanggal}-${row.rtId}`}
+                      key={row.tanggal}
                       className="transition-colors hover:bg-gray-50/60 dark:hover:bg-white/[0.02]"
                     >
                       <TableCell className="py-3.5 ps-5 pe-4 text-start text-sm font-medium text-gray-900 tabular-nums sm:ps-6 dark:text-white">
                         {formatWibDate(row.tanggal)}
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-start text-sm text-gray-700 dark:text-gray-300">
-                        <Badge color="light" size="sm" variant="light">
-                          {row.rwNama} / {row.rtNama}
-                        </Badge>
                       </TableCell>
                       <TableCell className="px-4 py-3.5 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
                         {formatNumber(row.requestCount)}
@@ -279,7 +197,7 @@ export default function GempolinDailyTable({ data }: GempolinDailyTableProps) {
                                 : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
                           }`}
                         >
-                          {selisih > 0 ? `+${selisih}` : `${selisih}`} kg
+                          {selisih > 0 ? `+${formatNumber(selisih)}` : formatNumber(selisih)} kg
                         </span>
                       </TableCell>
                     </TableRow>
@@ -288,7 +206,7 @@ export default function GempolinDailyTable({ data }: GempolinDailyTableProps) {
               ) : (
                 <TableRow>
                   <TableCell
-                    colSpan={6}
+                    colSpan={5}
                     className="px-6 py-12 text-center text-sm text-gray-500 dark:text-gray-400"
                   >
                     <div className="flex flex-col items-center justify-center">

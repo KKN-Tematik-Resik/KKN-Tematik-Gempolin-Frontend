@@ -24,157 +24,62 @@ import {
   TaskIcon,
   TrashBinIcon,
 } from "@/icons";
-import type {
-  GempolinBulananSummary,
-  GempolinMockData,
-} from "@/types/gempolin";
-import { calculateDelta, formatNumber, formatWeightKg } from "@/utils";
+import type { GempolinBulananSummary, GempolinDataset } from "@/types/gempolin";
+import { calculateDelta, formatNumber, formatPeriodeLabel, formatWeightKg } from "@/utils";
 import React, { useMemo, useState } from "react";
-import {
-  aggregateKomposisiFromHarian,
-  aggregateMetodeFromHarian,
-  aggregateRtFromHarian,
-  filterHarian,
-  getDailyDataForMonth,
-  getStatusRequestsForTotal,
-  JENIS_SAMPAH_LABELS,
-  METODE_PENGOLAHAN_LABELS,
-} from "./mock-data";
 
 export interface GempolinClientProps {
-  initialData: GempolinMockData;
+  dataset: GempolinDataset;
 }
 
 const FILTER_SELECT_CLASS =
   "h-9 w-full appearance-none rounded-lg border border-gray-200 bg-white ps-3 pe-8 text-xs font-medium text-gray-800 transition-colors focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white";
 
-export default function GempolinClient({ initialData }: GempolinClientProps) {
-  const { getFilter, setFilters, resetFilters, isPending } =
-    useDashboardFilters();
+const pct = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 1000) / 10 : 0);
 
-  const { riwayatBulanan, harian } = initialData;
+export default function GempolinClient({ dataset }: GempolinClientProps) {
+  const { setFilters, resetFilters, isPending } = useDashboardFilters();
+  const { periode, periodeLabel, totals, monthly, daily, perRt, composition, comparison } = dataset;
 
   // State untuk modal dialog rincian harian per bulan
-  const [detailBulan, setDetailBulan] = useState<GempolinBulananSummary | null>(
-    null,
+  const [detailBulan, setDetailBulan] = useState<GempolinBulananSummary | null>(null);
+
+  const bandingkanLabel = comparison ? formatPeriodeLabel(comparison.bandingkan) : "";
+  const trendOf = (main: number, other: number) => {
+    const delta = calculateDelta(main, other);
+    return {
+      percentage: delta.percentage,
+      isPositive: delta.absolute >= 0,
+      comparisonLabel: `vs ${bandingkanLabel}`,
+    };
+  };
+
+  // Dua batang status yang tersedia dari sumber (tanpa status menunggu/ditolak).
+  const statusRequests = [
+    {
+      status: "terolah" as const,
+      label: "Terolah",
+      count: totals.processedRequestCount,
+      persentase: pct(totals.processedRequestCount, totals.requestCount),
+    },
+    {
+      status: "belum_terolah" as const,
+      label: "Belum tercatat terolah",
+      count: totals.missingProcessedCount,
+      persentase: pct(totals.missingProcessedCount, totals.requestCount),
+    },
+  ];
+
+  // Tren harian mengikuti bulan utama; tanpa bulan utama tampil seluruh riwayat.
+  const chartHarian = useMemo(
+    () => (periode ? daily.filter((d) => d.tanggal.startsWith(periode)) : daily),
+    [daily, periode],
   );
 
-  // State pilihan bulan khusus untuk grafik tren harian (terpisah mandiri)
-  const [chartPeriode, setChartPeriode] = useState<string>(
-    initialData.periode.periode,
+  const detailDailyData = useMemo(
+    () => (detailBulan ? daily.filter((d) => d.tanggal.startsWith(detailBulan.periode)) : []),
+    [daily, detailBulan],
   );
-
-  // Baca pilihan filter dari URL (Single Source of Truth)
-  const defaultPeriode = initialData.periode.periode;
-  const defaultBandingkan = initialData.periodeSebelumnya.periode;
-
-  const selectedPeriode = getFilter("periode", defaultPeriode);
-  const selectedBandingkan = getFilter("bandingkan", defaultBandingkan);
-  const selectedMetode = getFilter("metode", "all");
-  const selectedJenis = getFilter("jenis", "all");
-
-  // Ambil objek rekap bulanan yang sesuai dengan filter
-  const currentBulanan = useMemo(() => {
-    return (
-      riwayatBulanan.find((b) => b.periode === selectedPeriode) ??
-      riwayatBulanan[riwayatBulanan.length - 1] ??
-      initialData.periode
-    );
-  }, [riwayatBulanan, selectedPeriode, initialData.periode]);
-
-  const previousBulanan = useMemo(() => {
-    return (
-      riwayatBulanan.find((b) => b.periode === selectedBandingkan) ??
-      initialData.periodeSebelumnya
-    );
-  }, [riwayatBulanan, selectedBandingkan, initialData.periodeSebelumnya]);
-
-  // Terapkan filter metode pengolahan & jenis sampah pada data harian bulan aktif
-  const filteredHarianBulanAktif = useMemo(() => {
-    const monthlyBase = getDailyDataForMonth(currentBulanan.periode, harian);
-    return filterHarian(monthlyBase, selectedMetode, selectedJenis);
-  }, [currentBulanan.periode, harian, selectedMetode, selectedJenis]);
-
-  // Agregasi turunan untuk komponen RT, metode pengolahan, komposisi, dan status
-  const filteredPerRt = useMemo(() => {
-    return aggregateRtFromHarian(filteredHarianBulanAktif);
-  }, [filteredHarianBulanAktif]);
-
-  const metodeBreakdown = useMemo(() => {
-    return aggregateMetodeFromHarian(filteredHarianBulanAktif);
-  }, [filteredHarianBulanAktif]);
-
-  const komposisiBreakdown = useMemo(() => {
-    return aggregateKomposisiFromHarian(filteredHarianBulanAktif);
-  }, [filteredHarianBulanAktif]);
-
-  const statusRequests = useMemo(() => {
-    const baseTotal =
-      selectedMetode === "all" && selectedJenis === "all"
-        ? currentBulanan.totalRequest
-        : filteredHarianBulanAktif.reduce((s, i) => s + i.requestCount, 0);
-    return getStatusRequestsForTotal(baseTotal);
-  }, [
-    currentBulanan.totalRequest,
-    filteredHarianBulanAktif,
-    selectedMetode,
-    selectedJenis,
-  ]);
-
-  // Jumlah terolah dalam satuan request (status selesai) & prev
-  const currentTerolahRequest = useMemo(() => {
-    return statusRequests.find((s) => s.status === "selesai")?.count ?? 0;
-  }, [statusRequests]);
-
-  const prevTerolahRequest = useMemo(() => {
-    const prevStatuses = getStatusRequestsForTotal(previousBulanan.totalRequest);
-    return prevStatuses.find((s) => s.status === "selesai")?.count ?? 0;
-  }, [previousBulanan.totalRequest]);
-
-  // Kalkulasi tren delta antar-periode
-  const requestTrend = useMemo(() => {
-    return calculateDelta(
-      currentBulanan.totalRequest,
-      previousBulanan.totalRequest,
-    );
-  }, [currentBulanan.totalRequest, previousBulanan.totalRequest]);
-
-  const terolahRequestTrend = useMemo(() => {
-    return calculateDelta(currentTerolahRequest, prevTerolahRequest);
-  }, [currentTerolahRequest, prevTerolahRequest]);
-
-  const tonaseTrend = useMemo(() => {
-    return calculateDelta(
-      currentBulanan.totalTerolah,
-      previousBulanan.totalTerolah,
-    );
-  }, [currentBulanan.totalTerolah, previousBulanan.totalTerolah]);
-
-  // Data harian khusus untuk grafik tren harian (independen + ikut filter metode/jenis)
-  const chartHarian = useMemo(() => {
-    const monthData = getDailyDataForMonth(chartPeriode, harian);
-    return filterHarian(monthData, selectedMetode, selectedJenis);
-  }, [chartPeriode, harian, selectedMetode, selectedJenis]);
-
-  const chartBulananLabel = useMemo(() => {
-    return (
-      riwayatBulanan.find((b) => b.periode === chartPeriode)?.label ??
-      chartPeriode
-    );
-  }, [riwayatBulanan, chartPeriode]);
-
-  // Data harian untuk bulan yang dibuka di modal dialog
-  const detailDailyData = useMemo(() => {
-    if (!detailBulan) return [];
-    const monthData = getDailyDataForMonth(detailBulan.periode, harian);
-    return filterHarian(monthData, selectedMetode, selectedJenis);
-  }, [detailBulan, harian, selectedMetode, selectedJenis]);
-
-  const isFiltered =
-    selectedPeriode !== defaultPeriode ||
-    selectedBandingkan !== defaultBandingkan ||
-    selectedMetode !== "all" ||
-    selectedJenis !== "all";
 
   return (
     <div className="space-y-6">
@@ -195,12 +100,17 @@ export default function GempolinClient({ initialData }: GempolinClientProps) {
             <div className="relative">
               <select
                 id="filter-periode-select"
-                value={selectedPeriode}
-                onChange={(e) => setFilters({ periode: e.target.value })}
+                value={periode ?? ""}
+                onChange={(e) =>
+                  setFilters(
+                    e.target.value ? { periode: e.target.value } : { periode: null, bandingkan: null },
+                  )
+                }
                 disabled={isPending}
                 className={FILTER_SELECT_CLASS}
               >
-                {riwayatBulanan.map((b) => (
+                <option value="">Seluruh periode</option>
+                {monthly.map((b) => (
                   <option key={b.periode} value={b.periode}>
                     {b.label}
                   </option>
@@ -221,77 +131,26 @@ export default function GempolinClient({ initialData }: GempolinClientProps) {
             <div className="relative">
               <select
                 id="filter-bandingkan-select"
-                value={selectedBandingkan}
-                onChange={(e) => setFilters({ bandingkan: e.target.value })}
-                disabled={isPending}
+                value={comparison?.bandingkan ?? ""}
+                onChange={(e) => setFilters({ bandingkan: e.target.value || null })}
+                disabled={isPending || !periode}
                 className={FILTER_SELECT_CLASS}
               >
-                {riwayatBulanan.map((b) => (
-                  <option key={b.periode} value={b.periode}>
-                    {b.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
-            </div>
-          </div>
-
-          {/* Filter Metode Pengolahan */}
-          <div className="flex items-center gap-2">
-            <label
-              htmlFor="filter-metode-select"
-              className="whitespace-nowrap text-xs font-medium text-gray-500 dark:text-gray-400"
-            >
-              Metode:
-            </label>
-            <div className="relative">
-              <select
-                id="filter-metode-select"
-                value={selectedMetode}
-                onChange={(e) => setFilters({ metode: e.target.value })}
-                disabled={isPending}
-                className={FILTER_SELECT_CLASS}
-              >
-                <option value="all">Semua Metode</option>
-                {Object.entries(METODE_PENGOLAHAN_LABELS).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
-            </div>
-          </div>
-
-          {/* Filter Jenis Sampah */}
-          <div className="flex items-center gap-2">
-            <label
-              htmlFor="filter-jenis-select"
-              className="whitespace-nowrap text-xs font-medium text-gray-500 dark:text-gray-400"
-            >
-              Jenis Sampah:
-            </label>
-            <div className="relative">
-              <select
-                id="filter-jenis-select"
-                value={selectedJenis}
-                onChange={(e) => setFilters({ jenis: e.target.value })}
-                disabled={isPending}
-                className={FILTER_SELECT_CLASS}
-              >
-                <option value="all">Semua Jenis</option>
-                {Object.entries(JENIS_SAMPAH_LABELS).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
+                <option value="">Tanpa pembanding</option>
+                {monthly
+                  .filter((b) => b.periode !== periode)
+                  .map((b) => (
+                    <option key={b.periode} value={b.periode}>
+                      {b.label}
+                    </option>
+                  ))}
               </select>
               <ChevronDownIcon className="pointer-events-none absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
             </div>
           </div>
         </div>
 
-        {isFiltered ? (
+        {periode ? (
           <button
             type="button"
             onClick={() => resetFilters()}
@@ -307,45 +166,48 @@ export default function GempolinClient({ initialData }: GempolinClientProps) {
       {/* Baris 1: 3 KPI Cards Dinamis Sesuai Bulan Terpilih (Total Request, Jumlah Terolah [request], Total Berat Terolah [kg]) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6">
         <MetricCard
-          title={`Total Permintaan (${currentBulanan.label})`}
-          value={currentBulanan.totalRequest}
+          title={`Total Permintaan (${periodeLabel})`}
+          value={totals.requestCount}
           unit="request"
           icon={
             <TaskIcon className="size-5 text-brand-600 dark:text-brand-400" />
           }
-          trend={{
-            percentage: requestTrend.percentage,
-            isPositive: requestTrend.absolute >= 0,
-            comparisonLabel: `vs ${previousBulanan.label}`,
-          }}
+          trend={
+            comparison
+              ? trendOf(comparison.main.requestCount, comparison.other.requestCount)
+              : undefined
+          }
         />
 
         <MetricCard
-          title={`Jumlah Terolah (${currentBulanan.label})`}
-          value={currentTerolahRequest}
+          title={`Jumlah Terolah (${periodeLabel})`}
+          value={totals.processedRequestCount}
           unit="request"
           icon={
             <CheckCircleIcon className="size-5 text-brand-600 dark:text-brand-400" />
           }
-          trend={{
-            percentage: terolahRequestTrend.percentage,
-            isPositive: terolahRequestTrend.absolute >= 0,
-            comparisonLabel: `vs ${previousBulanan.label}`,
-          }}
+          trend={
+            comparison
+              ? trendOf(
+                  comparison.main.processedRequestCount,
+                  comparison.other.processedRequestCount,
+                )
+              : undefined
+          }
         />
 
         <MetricCard
-          title={`Total Berat Terolah (${currentBulanan.label})`}
-          value={currentBulanan.totalTerolah}
+          title={`Total Berat Terolah (${periodeLabel})`}
+          value={totals.processedKg}
           unit="kg"
           icon={
             <TrashBinIcon className="size-5 text-brand-600 dark:text-brand-400" />
           }
-          trend={{
-            percentage: tonaseTrend.percentage,
-            isPositive: tonaseTrend.absolute >= 0,
-            comparisonLabel: `vs ${previousBulanan.label}`,
-          }}
+          trend={
+            comparison
+              ? trendOf(comparison.main.processedKg, comparison.other.processedKg)
+              : undefined
+          }
         />
       </div>
 
@@ -354,61 +216,43 @@ export default function GempolinClient({ initialData }: GempolinClientProps) {
         title="Perbandingan Antar-Periode"
         desc="Komparasi langsung performa operasional antara bulan utama dan bulan pembanding yang dipilih"
       >
-        <ComparisonCard
-          currentLabel={currentBulanan.label}
-          previousLabel={previousBulanan.label}
-          currentValue={currentBulanan.totalTerolah}
-          previousValue={previousBulanan.totalTerolah}
-          unit="kg"
-          currentRequest={currentBulanan.totalRequest}
-          previousRequest={previousBulanan.totalRequest}
-        />
+        {comparison ? (
+          <ComparisonCard
+            currentLabel={periodeLabel}
+            previousLabel={bandingkanLabel}
+            currentValue={comparison.main.processedKg}
+            previousValue={comparison.other.processedKg}
+            unit="kg"
+            currentRequest={comparison.main.requestCount}
+            previousRequest={comparison.other.requestCount}
+          />
+        ) : (
+          <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">
+            Pilih bulan utama dan bulan pembanding untuk melihat perbandingan.
+          </p>
+        )}
       </ComponentCard>
 
       {/* Baris 3: Request per Status (Read-Only), Rincian Metode Pengolahan, & Komposisi Sampah */}
       <GempolinOperationalBreakdown
         statusList={statusRequests}
-        metodeList={metodeBreakdown}
-        komposisiList={komposisiBreakdown}
+        komposisiList={composition}
       />
 
       {/* Baris 4: Tren Harian Berat Terolah */}
       <ComponentCard
         title="Tren Harian Tonase Terolah"
-        desc={`Distribusi harian berat sampah yang berhasil diolah pada periode ${chartBulananLabel} (WIB)`}
-        headerAction={
-          <div className="flex items-center gap-2">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-950/60 dark:text-brand-400">
-              <CalendarIcon className="size-4" />
-            </span>
-            <div className="relative">
-              <select
-                id="chart-periode-select"
-                aria-label="Pilih Bulan Tren Harian"
-                value={chartPeriode}
-                onChange={(e) => setChartPeriode(e.target.value)}
-                className={FILTER_SELECT_CLASS}
-              >
-                {riwayatBulanan.map((b) => (
-                  <option key={b.periode} value={b.periode}>
-                    {b.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
-            </div>
-          </div>
-        }
+        desc={`Distribusi harian berat sampah yang berhasil diolah pada periode ${periodeLabel} (WIB)`}
       >
         <GempolinTrendChart data={chartHarian} />
       </ComponentCard>
 
       {/* Baris 5: Rekap Komposisi & Total per Wilayah RW & RT */}
       <ComponentCard
-        title={`Komposisi & Rekapitulasi per Wilayah (RW & RT) - ${currentBulanan.label}`}
-        desc="Rincian permintaan, komposisi jenis sampah, dan tonase terolah per RW dan RT dengan verifikasi lapangan"
+        title={`Rekapitulasi per Wilayah (RW & RT) - ${periodeLabel}`}
+        desc="Rincian permintaan dan tonase terolah per RW dan RT dengan verifikasi lapangan"
       >
-        <GempolinRtTable data={filteredPerRt} />
+        <GempolinRtTable data={perRt} />
       </ComponentCard>
 
       {/* Baris 6: Riwayat Rekapitulasi Bulanan */}
@@ -417,8 +261,8 @@ export default function GempolinClient({ initialData }: GempolinClientProps) {
         desc="Rangkuman kinerja operasional pengolahan sampah Gempolin per periode bulanan 1 tahun terakhir"
       >
         <GempolinMonthlyTable
-          data={riwayatBulanan}
-          activePeriode={selectedPeriode}
+          data={monthly}
+          activePeriode={periode ?? ""}
           onSelectDetail={(bulan) => setDetailBulan(bulan)}
         />
       </ComponentCard>

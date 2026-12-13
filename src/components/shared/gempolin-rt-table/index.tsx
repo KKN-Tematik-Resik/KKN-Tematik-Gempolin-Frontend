@@ -29,9 +29,6 @@ interface GempolinRwGroup {
   totalRequest: number;
   totalTerolah: number;
   totalVerifikasi: number;
-  organikKg: number;
-  anorganikKg: number;
-  residuKg: number;
   daftarRt: GempolinRtSummary[];
 }
 
@@ -60,9 +57,6 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
         group.totalRequest += row.totalRequest;
         group.totalTerolah += row.totalTerolah;
         group.totalVerifikasi += row.totalVerifikasi;
-        group.organikKg += row.organikKg;
-        group.anorganikKg += row.anorganikKg;
-        group.residuKg += row.residuKg;
         group.daftarRt.push(row);
       } else {
         map.set(row.rwId, {
@@ -71,9 +65,6 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
           totalRequest: row.totalRequest,
           totalTerolah: row.totalTerolah,
           totalVerifikasi: row.totalVerifikasi,
-          organikKg: row.organikKg,
-          anorganikKg: row.anorganikKg,
-          residuKg: row.residuKg,
           daftarRt: [row],
         });
       }
@@ -115,17 +106,11 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
         totalRequest: acc.totalRequest + curr.totalRequest,
         totalTerolah: acc.totalTerolah + curr.totalTerolah,
         totalVerifikasi: acc.totalVerifikasi + curr.totalVerifikasi,
-        organikKg: acc.organikKg + curr.organikKg,
-        anorganikKg: acc.anorganikKg + curr.anorganikKg,
-        residuKg: acc.residuKg + curr.residuKg,
       }),
       {
         totalRequest: 0,
         totalTerolah: 0,
         totalVerifikasi: 0,
-        organikKg: 0,
-        anorganikKg: 0,
-        residuKg: 0,
       },
     );
   }, [data]);
@@ -163,24 +148,6 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
                   className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
                 >
                   Total Request
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                >
-                  Organik
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                >
-                  Anorganik
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                >
-                  Residu
                 </TableCell>
                 <TableCell
                   isHeader
@@ -252,15 +219,6 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
                       <TableCell className="px-4 py-3.5 text-end text-sm font-semibold text-gray-800 tabular-nums dark:text-gray-200">
                         {formatNumber(rw.totalRequest)}
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 text-end text-sm font-medium text-brand-700 tabular-nums dark:text-brand-400">
-                        {formatWeightKg(rw.organikKg)}
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-end text-sm font-medium text-blue-600 tabular-nums dark:text-blue-400">
-                        {formatWeightKg(rw.anorganikKg)}
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-end text-sm font-medium text-amber-600 tabular-nums dark:text-amber-400">
-                        {formatWeightKg(rw.residuKg)}
-                      </TableCell>
                       <TableCell className="px-4 py-3.5 text-end text-sm font-semibold text-gray-900 tabular-nums dark:text-white">
                         {formatWeightKg(rw.totalTerolah)}
                       </TableCell>
@@ -271,7 +229,7 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
                         <span
                           className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${getSelisihBadgeClass(rwSelisih)}`}
                         >
-                          {rwSelisih > 0 ? `+${rwSelisih}` : `${rwSelisih}`} kg
+                          {rwSelisih > 0 ? `+${formatNumber(rwSelisih)}` : formatNumber(rwSelisih)} kg
                         </span>
                       </TableCell>
                     </TableRow>
@@ -294,15 +252,6 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
                               <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
                                 {formatNumber(row.totalRequest)}
                               </TableCell>
-                              <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
-                                {formatWeightKg(row.organikKg)}
-                              </TableCell>
-                              <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
-                                {formatWeightKg(row.anorganikKg)}
-                              </TableCell>
-                              <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
-                                {formatWeightKg(row.residuKg)}
-                              </TableCell>
                               <TableCell className="px-4 py-3 text-end text-sm font-medium text-gray-900 tabular-nums dark:text-white">
                                 {hasData ? (
                                   formatWeightKg(row.totalTerolah)
@@ -319,7 +268,7 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
                                 <span
                                   className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${getSelisihBadgeClass(selisih)}`}
                                 >
-                                  {selisih > 0 ? `+${selisih}` : `${selisih}`}{" "}
+                                  {selisih > 0 ? `+${formatNumber(selisih)}` : formatNumber(selisih)}{" "}
                                   kg
                                 </span>
                               </TableCell>
@@ -345,15 +294,6 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
                   {formatNumber(totals.totalRequest)}
                 </TableCell>
                 <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-brand-700 tabular-nums dark:text-brand-400">
-                  {formatWeightKg(totals.organikKg)}
-                </TableCell>
-                <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-blue-600 tabular-nums dark:text-blue-400">
-                  {formatWeightKg(totals.anorganikKg)}
-                </TableCell>
-                <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-amber-600 tabular-nums dark:text-amber-400">
-                  {formatWeightKg(totals.residuKg)}
-                </TableCell>
-                <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-brand-700 tabular-nums dark:text-brand-400">
                   {formatWeightKg(totals.totalTerolah)}
                 </TableCell>
                 <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-gray-900 tabular-nums dark:text-white">
@@ -363,7 +303,7 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
                   <span
                     className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${getSelisihBadgeClass(totalSelisih, true)}`}
                   >
-                    {totalSelisih > 0 ? `+${totalSelisih}` : `${totalSelisih}`}{" "}
+                    {totalSelisih > 0 ? `+${formatNumber(totalSelisih)}` : formatNumber(totalSelisih)}{" "}
                     kg
                   </span>
                 </TableCell>
