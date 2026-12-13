@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import type { ActionFailure } from "@/lib/api/action-result";
 import { apiFetch } from "@/lib/api/client";
 import {
@@ -31,7 +32,16 @@ export async function login(values: unknown): Promise<ActionFailure> {
         device_name: userAgent?.slice(0, 120) || "Gempolin Web",
       },
     });
-    if (!res.data.user.is_active) return { ok: false, message: LOGIN_FAILED_MESSAGE };
+    if (!res.data.user.is_active) {
+      // Token sudah terbit di backend: cabut agar tidak tertinggal sebagai sesi aktif.
+      await apiFetch({
+        path: "/v1/auth/logout",
+        method: "POST",
+        schema: z.unknown(),
+        token: res.data.token,
+      }).catch(() => undefined);
+      return { ok: false, message: LOGIN_FAILED_MESSAGE };
+    }
     await setToken(res.data.token);
     home = homePathForRole(res.data.user.role);
   } catch (error) {
