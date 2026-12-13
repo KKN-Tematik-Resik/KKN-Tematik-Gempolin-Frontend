@@ -23,12 +23,19 @@ export interface GempolinRtTableProps {
   data: GempolinRtSummary[];
 }
 
+// Jumlah komposisi: null bila salah satu RT belum punya data dari sumber.
+const sumKg = (a: number | null, b: number | null) => (a === null || b === null ? null : a + b);
+const kgOrDash = (v: number | null) => (v === null ? "—" : formatWeightKg(v));
+
 interface GempolinRwGroup {
   rwId: string;
   rwNama: string;
   totalRequest: number;
   totalTerolah: number;
   totalVerifikasi: number;
+  organikKg: number | null;
+  anorganikKg: number | null;
+  residuKg: number | null;
   daftarRt: GempolinRtSummary[];
 }
 
@@ -57,6 +64,9 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
         group.totalRequest += row.totalRequest;
         group.totalTerolah += row.totalTerolah;
         group.totalVerifikasi += row.totalVerifikasi;
+        group.organikKg = sumKg(group.organikKg, row.organikKg);
+        group.anorganikKg = sumKg(group.anorganikKg, row.anorganikKg);
+        group.residuKg = sumKg(group.residuKg, row.residuKg);
         group.daftarRt.push(row);
       } else {
         map.set(row.rwId, {
@@ -65,6 +75,9 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
           totalRequest: row.totalRequest,
           totalTerolah: row.totalTerolah,
           totalVerifikasi: row.totalVerifikasi,
+          organikKg: row.organikKg,
+          anorganikKg: row.anorganikKg,
+          residuKg: row.residuKg,
           daftarRt: [row],
         });
       }
@@ -106,11 +119,17 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
         totalRequest: acc.totalRequest + curr.totalRequest,
         totalTerolah: acc.totalTerolah + curr.totalTerolah,
         totalVerifikasi: acc.totalVerifikasi + curr.totalVerifikasi,
+        organikKg: sumKg(acc.organikKg, curr.organikKg),
+        anorganikKg: sumKg(acc.anorganikKg, curr.anorganikKg),
+        residuKg: sumKg(acc.residuKg, curr.residuKg),
       }),
       {
         totalRequest: 0,
         totalTerolah: 0,
         totalVerifikasi: 0,
+        organikKg: 0 as number | null,
+        anorganikKg: 0 as number | null,
+        residuKg: 0 as number | null,
       },
     );
   }, [data]);
@@ -148,6 +167,24 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
                   className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
                 >
                   Total Request
+                </TableCell>
+                <TableCell
+                  isHeader
+                  className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                >
+                  Organik
+                </TableCell>
+                <TableCell
+                  isHeader
+                  className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                >
+                  Anorganik
+                </TableCell>
+                <TableCell
+                  isHeader
+                  className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                >
+                  Residu
                 </TableCell>
                 <TableCell
                   isHeader
@@ -219,6 +256,15 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
                       <TableCell className="px-4 py-3.5 text-end text-sm font-semibold text-gray-800 tabular-nums dark:text-gray-200">
                         {formatNumber(rw.totalRequest)}
                       </TableCell>
+                      <TableCell className="px-4 py-3.5 text-end text-sm font-medium text-brand-700 tabular-nums dark:text-brand-400">
+                        {kgOrDash(rw.organikKg)}
+                      </TableCell>
+                      <TableCell className="px-4 py-3.5 text-end text-sm font-medium text-blue-600 tabular-nums dark:text-blue-400">
+                        {kgOrDash(rw.anorganikKg)}
+                      </TableCell>
+                      <TableCell className="px-4 py-3.5 text-end text-sm font-medium text-amber-600 tabular-nums dark:text-amber-400">
+                        {kgOrDash(rw.residuKg)}
+                      </TableCell>
                       <TableCell className="px-4 py-3.5 text-end text-sm font-semibold text-gray-900 tabular-nums dark:text-white">
                         {formatWeightKg(rw.totalTerolah)}
                       </TableCell>
@@ -251,6 +297,15 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
                               </TableCell>
                               <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
                                 {formatNumber(row.totalRequest)}
+                              </TableCell>
+                              <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
+                                {kgOrDash(row.organikKg)}
+                              </TableCell>
+                              <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
+                                {kgOrDash(row.anorganikKg)}
+                              </TableCell>
+                              <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
+                                {kgOrDash(row.residuKg)}
                               </TableCell>
                               <TableCell className="px-4 py-3 text-end text-sm font-medium text-gray-900 tabular-nums dark:text-white">
                                 {hasData ? (
@@ -292,6 +347,15 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
                 </TableCell>
                 <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-gray-900 tabular-nums dark:text-white">
                   {formatNumber(totals.totalRequest)}
+                </TableCell>
+                <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-brand-700 tabular-nums dark:text-brand-400">
+                  {kgOrDash(totals.organikKg)}
+                </TableCell>
+                <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-blue-600 tabular-nums dark:text-blue-400">
+                  {kgOrDash(totals.anorganikKg)}
+                </TableCell>
+                <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-amber-600 tabular-nums dark:text-amber-400">
+                  {kgOrDash(totals.residuKg)}
                 </TableCell>
                 <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-brand-700 tabular-nums dark:text-brand-400">
                   {formatWeightKg(totals.totalTerolah)}

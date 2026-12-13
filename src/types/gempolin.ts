@@ -15,6 +15,10 @@ export interface GempolinRtSummary {
   totalRequest: number;
   totalTerolah: number; // kg
   totalVerifikasi: number; // kg
+  // Komposisi per RT belum dikirim API → null, tampil "—".
+  organikKg: number | null;
+  anorganikKg: number | null;
+  residuKg: number | null;
 }
 
 export interface GempolinBulananSummary {

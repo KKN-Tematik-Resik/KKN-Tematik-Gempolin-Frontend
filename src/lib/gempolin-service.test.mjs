@@ -65,7 +65,10 @@ test("per RT rows", () => {
   const r = ds.perRt[0];
   assert.match(r.rwNama, /^RW \d{2}$/);
   assert.match(r.rtNama, /^RT \d{2}$/);
-  assert.equal("organikKg" in r, false);
+  // API belum mengirim komposisi per RT: kolom tetap ada, nilainya null ("—" di tabel).
+  assert.equal(r.organikKg, null);
+  assert.equal(r.anorganikKg, null);
+  assert.equal(r.residuKg, null);
 });
 
 test("composition category mapping", () => {

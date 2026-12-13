@@ -21,7 +21,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { BoxIcon, InfoCircleIcon, SearchIcon } from "@/icons";
+import { BoxIcon, FilterIcon, InfoCircleIcon, SearchIcon } from "@/icons";
 import type { GempolinHarianTotal } from "@/types/gempolin";
 import { formatNumber, formatWeightKg, formatWibDate } from "@/utils";
 import React, { useMemo, useState } from "react";
@@ -31,6 +31,8 @@ export interface GempolinDailyTableProps {
 }
 
 const ITEMS_PER_PAGE = 10;
+// Data harian dari API masih total kelurahan; filter & kolom wilayah menunggu dukungan sumber.
+const REGION_UNAVAILABLE = "Rincian per wilayah belum tersedia dari sumber data";
 
 export default function GempolinDailyTable({ data }: GempolinDailyTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -86,6 +88,36 @@ export default function GempolinDailyTable({ data }: GempolinDailyTableProps) {
               className="h-10 w-full rounded-lg border border-gray-300 bg-white ps-9 pe-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:placeholder:text-gray-500"
             />
           </div>
+
+          {/* Filter RW — nonaktif */}
+          <div className="relative w-full sm:w-40" title={REGION_UNAVAILABLE}>
+            <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-gray-400">
+              <FilterIcon className="size-4" />
+            </span>
+            <select
+              aria-label="Filter Wilayah RW"
+              value="all"
+              disabled
+              className="h-10 w-full appearance-none rounded-lg border border-gray-300 bg-white ps-9 pe-9 text-sm text-gray-900 focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            >
+              <option value="all">Semua RW</option>
+            </select>
+          </div>
+
+          {/* Filter RT — nonaktif */}
+          <div className="relative w-full sm:w-40" title={REGION_UNAVAILABLE}>
+            <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-gray-400">
+              <FilterIcon className="size-4" />
+            </span>
+            <select
+              aria-label="Filter Wilayah RT"
+              value="all"
+              disabled
+              className="h-10 w-full appearance-none rounded-lg border border-gray-300 bg-white ps-9 pe-9 text-sm text-gray-900 focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            >
+              <option value="all">Semua RT</option>
+            </select>
+          </div>
         </div>
 
         {/* Counter Info */}
@@ -118,6 +150,12 @@ export default function GempolinDailyTable({ data }: GempolinDailyTableProps) {
                   className="py-3 ps-5 pe-4 text-start text-xs font-semibold tracking-wider text-gray-500 uppercase sm:ps-6 dark:text-gray-400"
                 >
                   Tanggal (WIB)
+                </TableCell>
+                <TableCell
+                  isHeader
+                  className="px-4 py-3 text-start text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                >
+                  Wilayah (RW / RT)
                 </TableCell>
                 <TableCell
                   isHeader
@@ -178,6 +216,12 @@ export default function GempolinDailyTable({ data }: GempolinDailyTableProps) {
                       <TableCell className="py-3.5 ps-5 pe-4 text-start text-sm font-medium text-gray-900 tabular-nums sm:ps-6 dark:text-white">
                         {formatWibDate(row.tanggal)}
                       </TableCell>
+                      <TableCell
+                        className="px-4 py-3.5 text-start text-sm text-gray-500 dark:text-gray-400"
+                        title={REGION_UNAVAILABLE}
+                      >
+                        —
+                      </TableCell>
                       <TableCell className="px-4 py-3.5 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
                         {formatNumber(row.requestCount)}
                       </TableCell>
@@ -206,7 +250,7 @@ export default function GempolinDailyTable({ data }: GempolinDailyTableProps) {
               ) : (
                 <TableRow>
                   <TableCell
-                    colSpan={5}
+                    colSpan={6}
                     className="px-6 py-12 text-center text-sm text-gray-500 dark:text-gray-400"
                   >
                     <div className="flex flex-col items-center justify-center">

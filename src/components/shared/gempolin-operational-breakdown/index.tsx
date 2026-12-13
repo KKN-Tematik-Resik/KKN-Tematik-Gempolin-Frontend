@@ -6,10 +6,10 @@ import { formatNumber, formatWeightKg } from "@/utils";
 import React from "react";
 
 export interface GempolinStatusBar {
-  status: "terolah" | "belum_terolah";
+  status: "terolah" | "diproses" | "menunggu" | "ditolak" | "belum_terolah";
   label: string;
-  count: number;
-  persentase: number;
+  count: number | null; // null = status belum dikirim API
+  persentase: number | null;
 }
 
 export interface GempolinOperationalBreakdownProps {
@@ -19,7 +19,10 @@ export interface GempolinOperationalBreakdownProps {
 
 const STATUS_BAR_COLOR: Record<GempolinStatusBar["status"], string> = {
   terolah: "bg-brand-600 dark:bg-brand-500",
-  belum_terolah: "bg-amber-500 dark:bg-amber-400",
+  diproses: "bg-blue-500 dark:bg-blue-400",
+  menunggu: "bg-amber-500 dark:bg-amber-400",
+  ditolak: "bg-red-500 dark:bg-red-400",
+  belum_terolah: "bg-gray-400 dark:bg-gray-500",
 };
 
 const JENIS_BAR_COLOR: Record<JenisSampah, string> = {
@@ -58,17 +61,21 @@ export default function GempolinOperationalBreakdown({
                   <span className="font-medium text-gray-700 dark:text-gray-300">
                     {item.label}
                   </span>
-                  <span className="font-semibold text-gray-900 tabular-nums dark:text-white">
-                    {formatNumber(item.count)} request{" "}
-                    <span className="font-normal text-gray-500 dark:text-gray-400">
-                      ({item.persentase}%)
+                  {item.count === null ? (
+                    <span className="text-gray-500 dark:text-gray-400">Belum tersedia</span>
+                  ) : (
+                    <span className="font-semibold text-gray-900 tabular-nums dark:text-white">
+                      {formatNumber(item.count)} request{" "}
+                      <span className="font-normal text-gray-500 dark:text-gray-400">
+                        ({item.persentase ?? 0}%)
+                      </span>
                     </span>
-                  </span>
+                  )}
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
                   <div
                     className={`h-full rounded-full transition-all ${STATUS_BAR_COLOR[item.status]}`}
-                    style={{ width: `${Math.min(item.persentase, 100)}%` }}
+                    style={{ width: `${Math.min(item.persentase ?? 0, 100)}%` }}
                   />
                 </div>
               </div>

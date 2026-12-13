@@ -98,6 +98,9 @@ export function buildGempolinDataset(
               totalRequest: t.request_count,
               totalTerolah: t.processed_weight_kg,
               totalVerifikasi: t.verified_weight_kg,
+              organikKg: null,
+              anorganikKg: null,
+              residuKg: null,
             },
           ]
         : [],

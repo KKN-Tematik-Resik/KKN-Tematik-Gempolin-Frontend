@@ -4,7 +4,9 @@ import ComponentCard from "@/components/common/component-card";
 import ComparisonCard from "@/components/shared/comparison-card";
 import GempolinDailyTable from "@/components/shared/gempolin-daily-table";
 import GempolinMonthlyTable from "@/components/shared/gempolin-monthly-table";
-import GempolinOperationalBreakdown from "@/components/shared/gempolin-operational-breakdown";
+import GempolinOperationalBreakdown, {
+  type GempolinStatusBar,
+} from "@/components/shared/gempolin-operational-breakdown";
 import GempolinRtTable from "@/components/shared/gempolin-rt-table";
 import GempolinTrendChart from "@/components/shared/gempolin-trend-chart";
 import MetricCard from "@/components/shared/metric-card";
@@ -32,8 +34,24 @@ export interface GempolinClientProps {
   dataset: GempolinDataset;
 }
 
+const UNAVAILABLE_FILTER_HINT = "Belum tersedia dari sumber data";
+
+// Label filter yang belum didukung API; dipertahankan agar tata letak lengkap.
+const METODE_PENGOLAHAN_LABELS: Record<string, string> = {
+  komposting: "Komposting",
+  maggot: "Biokonversi Maggot",
+  daur_ulang: "Daur Ulang Pilah",
+  residu: "Pengolahan Residu",
+};
+
+const JENIS_SAMPAH_LABELS: Record<string, string> = {
+  organik: "Organik",
+  anorganik: "Anorganik",
+  residu: "Residu",
+};
+
 const FILTER_SELECT_CLASS =
-  "h-9 w-full appearance-none bg-none rounded-lg border border-gray-200 bg-white ps-3 pe-9 text-xs font-medium text-gray-800 transition-colors focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white";
+  "h-9 w-full appearance-none bg-none rounded-lg border border-gray-200 bg-white ps-3 pe-9 text-xs font-medium text-gray-800 transition-colors focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-white";
 
 const pct = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 1000) / 10 : 0);
 
@@ -54,16 +72,19 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
     };
   };
 
-  // Dua batang status yang tersedia dari sumber (tanpa status menunggu/ditolak).
-  const statusRequests = [
+  const statusRequests: GempolinStatusBar[] = [
     {
-      status: "terolah" as const,
-      label: "Terolah",
+      status: "terolah",
+      label: "Selesai (Terolah)",
       count: totals.processedRequestCount,
       persentase: pct(totals.processedRequestCount, totals.requestCount),
     },
+    // Status alur layanan belum dikirim API → tampil "Belum tersedia".
+    { status: "diproses", label: "Sedang Diproses", count: null, persentase: null },
+    { status: "menunggu", label: "Menunggu Penjemputan", count: null, persentase: null },
+    { status: "ditolak", label: "Dibatalkan / Ditolak", count: null, persentase: null },
     {
-      status: "belum_terolah" as const,
+      status: "belum_terolah",
       label: "Belum tercatat terolah",
       count: totals.missingProcessedCount,
       persentase: pct(totals.missingProcessedCount, totals.requestCount),
@@ -148,6 +169,63 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
               <ChevronDownIcon className="pointer-events-none absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
             </div>
           </div>
+
+          {/* Filter Metode — nonaktif sampai API menyediakan dimensi ini */}
+          <div className="flex items-center gap-2" title={UNAVAILABLE_FILTER_HINT}>
+            <label
+              htmlFor="filter-metode-select"
+              className="whitespace-nowrap text-xs font-medium text-gray-500 dark:text-gray-400"
+            >
+              Metode:
+            </label>
+            <div className="relative">
+              <select
+                id="filter-metode-select"
+                value="all"
+                disabled
+                aria-describedby="gempolin-filter-unavailable"
+                className={FILTER_SELECT_CLASS}
+              >
+                <option value="all">Semua Metode</option>
+                {Object.entries(METODE_PENGOLAHAN_LABELS).map(([key, text]) => (
+                  <option key={key} value={key}>
+                    {text}
+                  </option>
+                ))}
+              </select>
+              <ChevronDownIcon className="pointer-events-none absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
+            </div>
+          </div>
+
+          {/* Filter Jenis Sampah — nonaktif sampai API menyediakan dimensi ini */}
+          <div className="flex items-center gap-2" title={UNAVAILABLE_FILTER_HINT}>
+            <label
+              htmlFor="filter-jenis-select"
+              className="whitespace-nowrap text-xs font-medium text-gray-500 dark:text-gray-400"
+            >
+              Jenis Sampah:
+            </label>
+            <div className="relative">
+              <select
+                id="filter-jenis-select"
+                value="all"
+                disabled
+                aria-describedby="gempolin-filter-unavailable"
+                className={FILTER_SELECT_CLASS}
+              >
+                <option value="all">Semua Jenis</option>
+                {Object.entries(JENIS_SAMPAH_LABELS).map(([key, text]) => (
+                  <option key={key} value={key}>
+                    {text}
+                  </option>
+                ))}
+              </select>
+              <ChevronDownIcon className="pointer-events-none absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
+            </div>
+          </div>
+          <span id="gempolin-filter-unavailable" className="sr-only">
+            {UNAVAILABLE_FILTER_HINT}
+          </span>
         </div>
 
         {periode ? (
