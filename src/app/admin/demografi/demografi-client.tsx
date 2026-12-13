@@ -12,7 +12,6 @@ import { getSpatialParticipationList } from "@/data/mock/spatial-participation";
 import { useDashboardFilters } from "@/hooks/use-dashboard-filters";
 import { BoxIcon, UserCircleIcon, UsersIcon } from "@/icons";
 import ImportActionBar from "@/components/sinkronisasi/import-action-bar";
-import type { ImportPreviewData } from "@/components/sinkronisasi/import-dialog";
 import type { SourceStatusItem } from "@/types/sinkronisasi";
 import type {
   AktivitasType,
@@ -66,33 +65,6 @@ export default function DemografiClient({ initialData }: DemografiClientProps) {
   // State lokal untuk interaksi peta spasial
   const [activeClasses, setActiveClasses] = useState<number[]>([1, 2, 3, 4, 5]);
   const [selectedRt, setSelectedRt] = useState<SelectedRtInfo | null>(null);
-
-  // Pratinjau tabel impor (agregat RT/RW tanpa data pribadi warga)
-  const demografiPreview = useMemo<ImportPreviewData>(() => {
-    const allRows = initialData.daftarRw.flatMap((rw) =>
-      rw.daftarRt.map((rt) => ({
-        id: rt.id,
-        wilayah: `${rt.kodeRw} / ${rt.kodeRt}`,
-        rumahTerdata: rt.rumah.terdata,
-        rumahMemilah: rt.rumah.memilah,
-        rumahMengolah: rt.rumah.mengolah,
-        kkTerdata: rt.kk.terdata,
-        wargaTerdata: rt.warga.terdata,
-      })),
-    );
-    return {
-      columns: [
-        { key: "wilayah", label: "Wilayah (RW/RT)", align: "start" },
-        { key: "rumahTerdata", label: "Rumah Terdata", align: "end" },
-        { key: "rumahMemilah", label: "Memilah", align: "end" },
-        { key: "rumahMengolah", label: "Mengolah", align: "end" },
-        { key: "kkTerdata", label: "KK Terdata", align: "end" },
-        { key: "wargaTerdata", label: "Warga (Jiwa)", align: "end" },
-      ],
-      rows: allRows.slice(0, 6),
-      totalRows: allRows.length,
-    };
-  }, [initialData.daftarRw]);
 
   // Opsi dropdown RW
   const rwOptions = useMemo(() => {
@@ -203,9 +175,8 @@ export default function DemografiClient({ initialData }: DemografiClientProps) {
         defaultSubtitle={`Periode aktif: ${initialData.label} · Siklus Pembaruan: Bulanan (WIB)`}
         buttonLabel="Impor Data Demografi"
         successEntityLabel="Data demografi"
-        rowUnit="RT"
         source={DEMOGRAFI_SOURCE}
-        preview={demografiPreview}
+        datasetType="demography_snapshot"
       />
 
       {/* 3 Kartu Ringkasan Demografi Tingkat Kelurahan */}
