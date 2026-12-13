@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldError } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertIcon, EyeCloseIcon, EyeIcon } from "@/icons";
@@ -157,6 +157,13 @@ export default function AdminFormModal({
               {...register("email")}
             />
             <FieldError errors={[errors.email]} />
+          </Field>
+
+          {/* Kelurahan — tampilan saja; backend belum menerima field ini */}
+          <Field>
+            <Label htmlFor="kelurahan">Kelurahan</Label>
+            <Input id="kelurahan" value="Gempolsari" disabled readOnly aria-describedby="kelurahan-hint" />
+            <FieldDescription id="kelurahan-hint">Belum dapat diubah dari sumber data.</FieldDescription>
           </Field>
 
           {/* Status */}

@@ -91,3 +91,22 @@ test("admin list response membuang field tak dikenal", () => {
   assert.equal(r.data.admins[0].username, "admin");
   assert.equal("password_hash" in r.data.admins[0], false);
 });
+
+test("admin: kelurahan & last_login_at opsional, terbaca bila backend mengirimnya", () => {
+  const base = {
+    id: 2,
+    name: "Admin",
+    username: "admin",
+    email: null,
+    role: "admin",
+    is_active: true,
+    created_at: null,
+    updated_at: null,
+  };
+  const tanpa = s.adminSchema.parse(base);
+  assert.equal(tanpa.kelurahan, undefined);
+  assert.equal(tanpa.last_login_at, undefined);
+  const dengan = s.adminSchema.parse({ ...base, kelurahan: "Gempolsari", last_login_at: "2026-12-10T03:00:00Z" });
+  assert.equal(dengan.kelurahan, "Gempolsari");
+  assert.equal(dengan.last_login_at, "2026-12-10T03:00:00Z");
+});
