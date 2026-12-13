@@ -1,5 +1,6 @@
 "use server";
 
+import { changePasswordSchema } from "@/app/admin/profil/components/schema";
 import { ApiError, apiFetch, getApiErrorMessage } from "@/lib/api/client";
 import { toActionError, type ActionResult } from "@/lib/api/action-result";
 import { getToken } from "@/lib/auth/session";
@@ -9,6 +10,8 @@ import {
   adminResponseSchema,
   adminUpdateSchema,
   okResponseSchema,
+  passwordResponseSchema,
+  revokeOthersResponseSchema,
   type AdminUser,
 } from "@/lib/superadmin/schemas";
 
@@ -16,15 +19,23 @@ const INVALID_INPUT = getApiErrorMessage(new ApiError("http", 422, ""));
 const SESSION_EXPIRED = getApiErrorMessage(new ApiError("http", 401, ""));
 
 // Server Action bisa dipanggil langsung, jadi setiap action memvalidasi ulang input dan memeriksa token.
-async function withToken<T>(run: (token: string) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+async function withToken<T>(
+  run: (token: string) => Promise<ActionResult<T>>,
+  fieldMessages: Record<string, string> = ADMIN_FIELD_MESSAGES,
+): Promise<ActionResult<T>> {
   const token = await getToken();
   if (!token) return { ok: false, message: SESSION_EXPIRED };
   try {
     return await run(token);
   } catch (error) {
-    return toActionError(error, ADMIN_FIELD_MESSAGES);
+    return toActionError(error, fieldMessages);
   }
 }
+
+const PASSWORD_FIELD_MESSAGES = {
+  current_password: "Kata sandi saat ini tidak sesuai.",
+  new_password: "Kata sandi baru belum memenuhi syarat keamanan.",
+};
 
 const validId = (id: number) => Number.isInteger(id) && id > 0;
 
@@ -66,5 +77,48 @@ export async function deleteAdmin(id: number): Promise<ActionResult> {
   return withToken(async (token) => {
     await apiFetch({ path: `/v1/superadmin/admins/${id}`, method: "DELETE", schema: okResponseSchema, token });
     return { ok: true, message: "Akun admin berhasil dihapus.", data: undefined };
+  });
+}
+
+export async function changeSuperadminPassword(
+  values: unknown,
+): Promise<ActionResult<{ revoked_other_sessions_count: number }>> {
+  const parsed = changePasswordSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, message: INVALID_INPUT };
+  return withToken(async (token) => {
+    const res = await apiFetch({
+      path: "/v1/superadmin/password",
+      method: "PUT",
+      schema: passwordResponseSchema,
+      body: parsed.data,
+      token,
+    });
+    const n = res.data.revoked_other_sessions_count;
+    const note = n > 0 ? ` ${n} sesi di perangkat lain telah dikeluarkan.` : "";
+    return { ok: true, message: `Kata sandi berhasil diperbarui.${note}`, data: res.data };
+  }, PASSWORD_FIELD_MESSAGES);
+}
+
+export async function revokeSession(tokenId: number): Promise<ActionResult> {
+  if (!validId(tokenId)) return { ok: false, message: INVALID_INPUT };
+  return withToken(async (token) => {
+    await apiFetch({ path: `/v1/superadmin/sessions/${tokenId}`, method: "DELETE", schema: okResponseSchema, token });
+    return { ok: true, message: "Sesi pada perangkat tersebut telah diakhiri.", data: undefined };
+  });
+}
+
+export async function revokeOtherSessions(): Promise<ActionResult<{ revoked_count: number }>> {
+  return withToken(async (token) => {
+    const res = await apiFetch({
+      path: "/v1/superadmin/sessions/others",
+      method: "DELETE",
+      schema: revokeOthersResponseSchema,
+      token,
+    });
+    return {
+      ok: true,
+      message: `Sebanyak ${res.data.revoked_count} sesi di perangkat lain telah diakhiri.`,
+      data: res.data,
+    };
   });
 }

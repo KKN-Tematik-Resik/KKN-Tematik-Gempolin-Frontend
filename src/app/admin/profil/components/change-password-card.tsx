@@ -11,24 +11,27 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { CheckCircleIcon, EyeCloseIcon, EyeIcon, LockIcon } from "@/icons";
+import { useRouter } from "@/i18n/navigation";
+import { AlertIcon, CheckCircleIcon, EyeCloseIcon, EyeIcon, LockIcon } from "@/icons";
+import { changeSuperadminPassword } from "@/lib/superadmin/actions";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { changePasswordSchema, type ChangePasswordFormData } from "./schema";
 
 export interface ChangePasswordCardProps {
-  accountRoleLabel: string;
   otherSessionsCount: number;
-  /** Mengembalikan jumlah sesi perangkat lain yang berhasil diakhiri. */
-  onPasswordChanged?: (revokeOtherDevices: boolean) => number;
 }
 
+const FIELDS = ["current_password", "new_password", "new_password_confirmation", "revoke_other_sessions"] as const;
+const isFormField = (key: string): key is (typeof FIELDS)[number] =>
+  (FIELDS as readonly string[]).includes(key);
+
 export default function ChangePasswordCard({
-  accountRoleLabel,
   otherSessionsCount,
-  onPasswordChanged,
 }: ChangePasswordCardProps) {
+  const router = useRouter();
+  const [formError, setFormError] = useState<string | null>(null);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -39,40 +42,38 @@ export default function ChangePasswordCard({
     control,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<ChangePasswordFormData>({
     resolver: zodResolver(changePasswordSchema),
     defaultValues: {
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-      revokeOtherSessions: true,
+      current_password: "",
+      new_password: "",
+      new_password_confirmation: "",
+      revoke_other_sessions: true,
     },
     mode: "onTouched",
   });
 
   const onSubmit = async (values: ChangePasswordFormData) => {
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    const revokedCount = onPasswordChanged
-      ? onPasswordChanged(values.revokeOtherSessions)
-      : 0;
-
-    const sessionNote =
-      values.revokeOtherSessions && revokedCount > 0
-        ? ` Sebanyak ${revokedCount} sesi di perangkat lain juga telah diakhiri.`
-        : values.revokeOtherSessions
-          ? " Tidak ada sesi perangkat lain yang aktif."
-          : " Sesi di perangkat lain tetap dipertahankan aktif.";
-
-    setSuccessMessage(
-      `Kata sandi akun ${accountRoleLabel} berhasil diganti.${sessionNote}`,
-    );
+    setSuccessMessage(null);
+    setFormError(null);
+    const result = await changeSuperadminPassword(values);
+    if (!result.ok) {
+      for (const [field, message] of Object.entries(result.fieldErrors ?? {})) {
+        if (isFormField(field)) setError(field, { message });
+      }
+      setFormError(result.message);
+      return;
+    }
+    setSuccessMessage(result.message);
     reset({
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-      revokeOtherSessions: values.revokeOtherSessions,
+      current_password: "",
+      new_password: "",
+      new_password_confirmation: "",
+      revoke_other_sessions: values.revoke_other_sessions,
     });
+    router.refresh(); // daftar sesi bisa berubah bila sesi lain dikeluarkan
   };
 
   return (
@@ -109,6 +110,15 @@ export default function ChangePasswordCard({
           </div>
         ) : null}
 
+        {formError ? (
+          <div className="mt-4">
+            <Alert variant="destructive" className="p-3.5" role="alert">
+              <AlertIcon className="size-4" />
+              <AlertDescription className="text-xs sm:text-sm">{formError}</AlertDescription>
+            </Alert>
+          </div>
+        ) : null}
+
         <form
           onSubmit={handleSubmit(onSubmit)}
           className="mt-5 space-y-4"
@@ -116,19 +126,19 @@ export default function ChangePasswordCard({
         >
           {/* Kata Sandi Saat Ini */}
           <Field
-            data-invalid={Boolean(errors.currentPassword)}
+            data-invalid={Boolean(errors.current_password)}
             className="gap-1.5"
           >
-            <FieldLabel htmlFor="currentPassword">
+            <FieldLabel htmlFor="current_password">
               Kata Sandi Saat Ini
             </FieldLabel>
             <div className="relative">
               <Input
-                id="currentPassword"
+                id="current_password"
                 type={showCurrentPassword ? "text" : "password"}
-                {...register("currentPassword")}
+                {...register("current_password")}
                 placeholder="Masukkan kata sandi saat ini"
-                aria-invalid={errors.currentPassword ? "true" : undefined}
+                aria-invalid={errors.current_password ? "true" : undefined}
                 className="pe-11"
               />
               <button
@@ -148,19 +158,19 @@ export default function ChangePasswordCard({
                 )}
               </button>
             </div>
-            <FieldError errors={[errors.currentPassword]} />
+            <FieldError errors={[errors.current_password]} />
           </Field>
 
           {/* Kata Sandi Baru */}
-          <Field data-invalid={Boolean(errors.newPassword)} className="gap-1.5">
-            <FieldLabel htmlFor="newPassword">Kata Sandi Baru</FieldLabel>
+          <Field data-invalid={Boolean(errors.new_password)} className="gap-1.5">
+            <FieldLabel htmlFor="new_password">Kata Sandi Baru</FieldLabel>
             <div className="relative">
               <Input
-                id="newPassword"
+                id="new_password"
                 type={showNewPassword ? "text" : "password"}
-                {...register("newPassword")}
+                {...register("new_password")}
                 placeholder="Minimal 8 karakter, 1 huruf kapital, 1 angka"
-                aria-invalid={errors.newPassword ? "true" : undefined}
+                aria-invalid={errors.new_password ? "true" : undefined}
                 className="pe-11"
               />
               <button
@@ -180,24 +190,24 @@ export default function ChangePasswordCard({
                 )}
               </button>
             </div>
-            <FieldError errors={[errors.newPassword]} />
+            <FieldError errors={[errors.new_password]} />
           </Field>
 
           {/* Konfirmasi Kata Sandi Baru */}
           <Field
-            data-invalid={Boolean(errors.confirmPassword)}
+            data-invalid={Boolean(errors.new_password_confirmation)}
             className="gap-1.5"
           >
-            <FieldLabel htmlFor="confirmPassword">
+            <FieldLabel htmlFor="new_password_confirmation">
               Konfirmasi Kata Sandi Baru
             </FieldLabel>
             <div className="relative">
               <Input
-                id="confirmPassword"
+                id="new_password_confirmation"
                 type={showConfirmPassword ? "text" : "password"}
-                {...register("confirmPassword")}
+                {...register("new_password_confirmation")}
                 placeholder="Ketik ulang kata sandi baru"
-                aria-invalid={errors.confirmPassword ? "true" : undefined}
+                aria-invalid={errors.new_password_confirmation ? "true" : undefined}
                 className="pe-11"
               />
               <button
@@ -217,21 +227,21 @@ export default function ChangePasswordCard({
                 )}
               </button>
             </div>
-            <FieldError errors={[errors.confirmPassword]} />
+            <FieldError errors={[errors.new_password_confirmation]} />
           </Field>
 
           {/* FS-09 / TBD-13: Perlakuan sesi perangkat lain saat kata sandi diganti */}
           <div className="rounded-xl border border-gray-200/80 bg-gray-50/70 p-3.5 dark:border-gray-800 dark:bg-white/[0.02]">
             <Controller
-              name="revokeOtherSessions"
+              name="revoke_other_sessions"
               control={control}
               render={({ field }) => (
                 <label
-                  htmlFor="revokeOtherSessions"
+                  htmlFor="revoke_other_sessions"
                   className="flex cursor-pointer items-start gap-3"
                 >
                   <Checkbox
-                    id="revokeOtherSessions"
+                    id="revoke_other_sessions"
                     checked={field.value}
                     onCheckedChange={(checked) =>
                       field.onChange(Boolean(checked))
