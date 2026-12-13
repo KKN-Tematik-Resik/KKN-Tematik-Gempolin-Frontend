@@ -15,101 +15,122 @@ registerHooks({
     return nextResolve(specifier, context);
   },
 });
+import fs from "node:fs";
 
-const {
-  DEFAULT_PUBLIC_FILTER,
-  queryPublicDashboardData,
-  validatePublicDateRange,
-} = await import("./public-dashboard-service.ts");
+const fixtureDir = path.resolve(srcRoot, "../tests/fixtures/api");
+const fx = (name) => JSON.parse(fs.readFileSync(path.join(fixtureDir, name), "utf8"));
 
-test("validatePublicDateRange rejects endDate earlier than startDate (FR-08)", () => {
-  const invalid = validatePublicDateRange("2026-11-10", "2026-11-05");
-  assert.equal(invalid.valid, false);
-  assert.equal(
-    invalid.error,
-    "Tanggal akhir tidak boleh lebih awal daripada tanggal awal",
-  );
+const s = await import("@/lib/api/report-schemas");
+const { DEFAULT_PUBLIC_FILTER: D } = await import("@/lib/filters/public-filter");
+const svc = await import("./public-dashboard-service.ts");
 
-  const valid = validatePublicDateRange("2026-11-01", "2026-11-10");
-  assert.equal(valid.valid, true);
-  assert.equal(valid.error, null);
-});
+const summary = s.summaryResponseSchema.parse(fx("public-summary.json"));
+const trend = s.gempolinTrendResponseSchema.parse(fx("public-gempolin-trend.json"));
+const byRegion = s.gempolinByRegionResponseSchema.parse(fx("public-gempolin-by-region-level-rt.json"));
+const regions = s.regionsResponseSchema.parse(fx("public-regions.json"));
 
-test("queryPublicDashboardData computes aggregate indicators and FR-03/FR-05 metrics without personal data", () => {
-  const vm = queryPublicDashboardData(DEFAULT_PUBLIC_FILTER);
-
-  assert.equal(vm.hasAnyData, true);
-  assert.equal(vm.demografi.available, true);
+test("maps real summary", () => {
+  const vm = svc.buildPublicDashboard({ summary, trend, byRegion }, D);
   assert.equal(vm.gempolin.available, true);
+  assert.equal(vm.gempolin.verifiedWeightKg, 23357.935);
+  assert.equal(vm.gempolin.totalRequests, 849);
+  assert.equal(vm.gempolin.processedRequests, 849);
+  assert.equal(vm.gempolin.organikKg, 23357.935);
+  assert.equal(vm.gempolin.nonOrganikKg, 0);
+  assert.equal(vm.demografi.totalRumah, 2512);
+  assert.equal(vm.hasAnyData, true);
+  assert.equal(vm.scopeLabel, "Kelurahan Gempolsari");
+});
 
-  assert.ok((vm.gempolin.totalRequests ?? 0) > 0);
-  assert.ok((vm.gempolin.verifiedWeightKg ?? 0) > 0);
-  assert.ok((vm.gempolin.processedRequests ?? 0) > 0);
+test("indicator uses BR-05 formula", () => {
+  const vm = svc.buildPublicDashboard({ summary, trend, byRegion }, D);
+  assert.ok(Math.abs(vm.demografi.indicators.rumahMemilah.percentage - (2105 / 2512) * 100) < 0.001);
+  assert.equal(vm.demografi.indicators.rumahMemilah.numerator, 2105);
+});
 
-  // FR-05: Komposisi & Metode & RT
-  assert.equal(
-    (vm.gempolin.organikKg ?? 0) + (vm.gempolin.nonOrganikKg ?? 0),
-    vm.gempolin.verifiedWeightKg,
+test("zero denominator gives null not 0 (BR-07)", () => {
+  const raw = fx("public-summary.json");
+  const region = raw.data.demography_and_participation.regions[0];
+  region.counts.houses_total = 0;
+  region.indicators.houses_sorting = { numerator: 0, denominator: 0, percent: null, available: false };
+  const vm = svc.buildPublicDashboard({ summary: s.summaryResponseSchema.parse(raw), trend, byRegion }, D);
+  assert.equal(vm.demografi.indicators.rumahMemilah.percentage, null);
+});
+
+test("partial coverage marks stale", () => {
+  const raw = fx("public-summary.json");
+  raw.meta.sources.gempolin.coverage = { status: "partial" };
+  const vm = svc.buildPublicDashboard({ summary: s.summaryResponseSchema.parse(raw), trend, byRegion }, D);
+  assert.equal(vm.gempolin.meta.isStale, true);
+});
+
+test("422 input gives hasAnyData false", () => {
+  const vm = svc.buildPublicDashboard({ summary: null, trend: null, byRegion: null }, D);
+  assert.equal(vm.hasAnyData, false);
+  assert.equal(vm.gempolin.available, false);
+  assert.equal(vm.demografi.available, false);
+});
+
+test("processing method unavailable when API null", () => {
+  const vm = svc.buildPublicDashboard({ summary, trend, byRegion }, D);
+  assert.equal(vm.gempolin.processingMethodAvailable, false);
+  assert.deepEqual(vm.gempolin.metodeBreakdown, []);
+});
+
+test("trend points come from monthly series", () => {
+  const vm = svc.buildPublicDashboard({ summary, trend, byRegion }, D);
+  assert.equal(vm.gempolin.trendPoints.length, 7);
+  assert.equal(vm.gempolin.trendPoints[0].key, "2026-05");
+  assert.equal(vm.gempolin.trendPoints[0].label, "Mei 2026");
+});
+
+test("rt breakdown uses display labels", () => {
+  const vm = svc.buildPublicDashboard({ summary, trend, byRegion }, D);
+  assert.equal(vm.gempolin.rtBreakdown.length, 67);
+  const first = vm.gempolin.rtBreakdown[0];
+  assert.match(first.rw, /^RW \d{2}$/);
+  assert.match(first.rt, /^RT \d{2}$/);
+});
+
+test("period label for semua uses data range", () => {
+  const vm = svc.buildPublicDashboard({ summary, trend, byRegion }, D);
+  assert.equal(vm.periodLabel, "Seluruh periode (20 Mei 2026 – 9 Nov 2026)");
+  assert.match(vm.gempolin.meta.lastUpdatedWib, /WIB$/);
+});
+
+test("options from regions", () => {
+  const o = svc.buildPublicOptions(regions, summary.meta.sources.gempolin);
+  assert.equal(o.availableRws.length, 10);
+  assert.equal(o.rtsByRw["01"][0], "01");
+  assert.equal(o.latestDate, "2026-11-09");
+});
+
+test("buildPublicOptions lists every month and ISO week in the data range, newest first", () => {
+  const o = svc.buildPublicOptions(regions, summary.meta.sources.gempolin);
+  assert.deepEqual(
+    o.availableMonths.map((m) => m.key),
+    ["2026-11", "2026-10", "2026-09", "2026-08", "2026-07", "2026-06", "2026-05"],
   );
-  assert.equal(vm.gempolin.metodeBreakdown.length, 4);
-  assert.equal(vm.gempolin.rtBreakdown.length, 66);
-
-  // FR-11 / BR-01: pastikan tidak ada field pribadi atau internal
-  const serialized = JSON.stringify(vm);
-  assert.equal(serialized.includes("namaWarga"), false);
-  assert.equal(serialized.includes("alamat"), false);
-  assert.equal(serialized.includes("flaggedRows"), false);
+  assert.equal(o.availableMonths[0].label, "November 2026");
+  assert.equal(o.availableWeeks.length, 26);
+  assert.equal(o.availableWeeks[0].key, "2026-W46");
+  assert.equal(o.availableWeeks.at(-1).key, "2026-W21");
+  assert.match(o.availableWeeks[0].label, /^Minggu 46 \(/);
 });
 
-test("queryPublicDashboardData handles zero denominator (BR-07) and empty filter combination (FR-09)", () => {
-  // rw08-rt06 memiliki totalRumah: 0, totalKk: 0, totalWarga: 0
-  const zeroRt = queryPublicDashboardData({
-    ...DEFAULT_PUBLIC_FILTER,
-    rw: "RW 08",
-    rt: "RT 06",
-  });
-
-  assert.equal(zeroRt.demografi.available, true);
-  assert.equal(zeroRt.demografi.indicators.rumahMemilah.percentage, null);
-  assert.equal(zeroRt.demografi.indicators.kkMengolah.percentage, null);
-  assert.equal(zeroRt.gempolin.verifiedWeightKg, 0);
-
-  // Periode tanpa data sama sekali -> hasAnyData false & null pada blok
-  const emptyPeriod = queryPublicDashboardData({
-    ...DEFAULT_PUBLIC_FILTER,
-    periodMode: "harian",
-    selectedDate: "2025-01-01",
-  });
-
-  assert.equal(emptyPeriod.hasAnyData, false);
-  assert.equal(emptyPeriod.demografi.available, false);
-  assert.equal(emptyPeriod.gempolin.available, false);
-  assert.equal(emptyPeriod.gempolin.verifiedWeightKg, null);
+test("buildPublicOptions falls back to the latest month and week without a source range", () => {
+  const o = svc.buildPublicOptions(regions, undefined);
+  assert.equal(o.availableMonths.length, 1);
+  assert.equal(o.availableWeeks.length, 1);
+  assert.equal(o.availableMonths[0].key, o.latestDate.slice(0, 7));
 });
 
-test("queryPublicDashboardData supports harian, mingguan, and kustom period modes (FR-06)", () => {
-  const daily = queryPublicDashboardData({
-    ...DEFAULT_PUBLIC_FILTER,
-    periodMode: "harian",
-    selectedDate: "2026-11-10",
-  });
-  assert.equal(daily.gempolin.available, true);
-  assert.equal(daily.gempolin.trendPoints.length, 1);
-
-  const weekly = queryPublicDashboardData({
-    ...DEFAULT_PUBLIC_FILTER,
-    periodMode: "mingguan",
-    selectedWeek: "2026-W45",
-  });
-  assert.equal(weekly.gempolin.available, true);
-  assert.equal(weekly.gempolin.trendPoints.length, 7);
-
-  const custom = queryPublicDashboardData({
-    ...DEFAULT_PUBLIC_FILTER,
-    periodMode: "kustom",
-    startDate: "2026-11-08",
-    endDate: "2026-11-10",
-  });
-  assert.equal(custom.gempolin.available, true);
-  assert.equal(custom.gempolin.trendPoints.length, 3);
+test("defaultsForMode fills the period from the latest data date", () => {
+  const o = svc.buildPublicOptions(regions, summary.meta.sources.gempolin);
+  assert.equal(svc.defaultsForMode(D, "bulanan", o).selectedMonth, "2026-11");
+  assert.equal(svc.defaultsForMode(D, "mingguan", o).selectedWeek, "2026-W46");
+  assert.equal(svc.defaultsForMode(D, "harian", o).selectedDate, "2026-11-09");
+  const k = svc.defaultsForMode(D, "kustom", o);
+  assert.equal(k.startDate, "2026-11-01");
+  assert.equal(k.endDate, "2026-11-09");
 });
