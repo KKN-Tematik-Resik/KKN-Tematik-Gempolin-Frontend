@@ -8,7 +8,6 @@ import DemografiFilterBar from "@/components/shared/demografi-filter-bar";
 import DemografiHierarchyTable from "@/components/shared/demografi-hierarchy-table";
 import IndicatorCard from "@/components/shared/indicator-card";
 import MetricCard from "@/components/shared/metric-card";
-import { MOCK_SPATIAL_PARTICIPATION } from "@/data/mock/spatial-participation";
 import { getSpatialParticipationList, type RtFeatureCollection } from "@/lib/spatial-service";
 import { useDashboardFilters } from "@/hooks/use-dashboard-filters";
 import { BoxIcon, UserCircleIcon, UsersIcon } from "@/icons";
@@ -20,12 +19,13 @@ import type {
   DemografiDataset,
   ObjekType,
 } from "@/types/demografi";
-import type { ParticipationIndicatorKey } from "@/types/spatial";
+import type { ParticipationIndicatorKey, RtParticipationRecord } from "@/types/spatial";
 import { aggregateDemografiMetrics, calculateParticipationRate } from "@/utils";
 import React, { useCallback, useMemo, useState } from "react";
 
 export interface DemografiClientProps {
   initialData: DemografiDataset;
+  records: RtParticipationRecord[];
   geojson: RtFeatureCollection | null;
 }
 
@@ -47,7 +47,7 @@ const DEMOGRAFI_SOURCE: SourceStatusItem = {
   keterangan: "",
 };
 
-export default function DemografiClient({ initialData, geojson }: DemografiClientProps) {
+export default function DemografiClient({ initialData, records, geojson }: DemografiClientProps) {
   const { getFilter, setFilters, resetFilters, isPending } =
     useDashboardFilters();
 
@@ -145,11 +145,11 @@ export default function DemografiClient({ initialData, geojson }: DemografiClien
 
   // Data spasial 67 RT untuk indikator aktif
   const allSpatialItems = useMemo(() => {
-    return getSpatialParticipationList(MOCK_SPATIAL_PARTICIPATION, {
+    return getSpatialParticipationList(records, {
       indicator: spatialIndicatorKey,
       rw: "all",
     });
-  }, [spatialIndicatorKey]);
+  }, [records, spatialIndicatorKey]);
 
   // Rekap jumlah RT per kelas klasifikasi untuk legenda peta
   const countsByClass = useMemo(() => {
@@ -174,12 +174,12 @@ export default function DemografiClient({ initialData, geojson }: DemografiClien
 
   // Data spasial yang sudah difilter berdasarkan RW aktif
   const filteredSpatialItems = useMemo(() => {
-    return getSpatialParticipationList(MOCK_SPATIAL_PARTICIPATION, {
+    return getSpatialParticipationList(records, {
       indicator: spatialIndicatorKey,
       rw: normalizedRwForSpatial,
       classes: activeClasses,
     });
-  }, [spatialIndicatorKey, normalizedRwForSpatial, activeClasses]);
+  }, [records, spatialIndicatorKey, normalizedRwForSpatial, activeClasses]);
 
   const handleToggleClass = useCallback((classNum: number) => {
     setActiveClasses((prev) => {
@@ -365,7 +365,7 @@ export default function DemografiClient({ initialData, geojson }: DemografiClien
 
           {/* Drawer Detail RT Terpilih */}
           <SpatialDrawer
-            records={MOCK_SPATIAL_PARTICIPATION}
+            records={records}
             rt={selectedRt?.rt ?? null}
             rw={selectedRt?.rw ?? null}
             isOpen={selectedRt !== null}
