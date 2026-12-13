@@ -301,6 +301,19 @@ export default function ImportDialog({
               ) : null}
             </Field>
 
+            {/* 4. Pratinjau Data — isi baris menunggu dukungan backend/parser; tanpa data contoh */}
+            {selectedFile ? (
+              <div className="space-y-2">
+                <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                  Pratinjau Data yang Akan Diimpor
+                </span>
+                <p className="rounded-xl border border-dashed border-gray-200 p-4 text-center text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                  Pratinjau isi berkas belum tersedia. Ringkasan baris valid, ditandai, dan ditolak
+                  tampil setelah berkas diperiksa.
+                </p>
+              </div>
+            ) : null}
+
             {actionError ? (
               <Alert variant="destructive" role="alert">
                 <AlertIcon />

@@ -34,6 +34,7 @@ test("buildSinkronisasiDataset", () => {
   assert.equal(ds.logs[0].status, "published");
   assert.equal(ds.logs[0].barisBerhasil, 849);
   assert.equal(ds.logs[0].barisDitolak, 1);
+  assert.equal(ds.logs[0].namaBerkas, null); // API belum mengirim nama berkas → "—"
 });
 
 test("imports this month counted in WIB", () => {

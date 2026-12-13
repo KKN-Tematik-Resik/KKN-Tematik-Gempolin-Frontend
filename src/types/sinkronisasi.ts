@@ -16,6 +16,7 @@ export interface SourceStatusItem {
 export interface SyncAuditLogItem {
   id: string;
   waktuImpor: string;
+  namaBerkas: string | null; // null: belum dikirim API, tampil "—"
   sumberData: string;
   adminPelaksana: string;
   barisBerhasil: number;

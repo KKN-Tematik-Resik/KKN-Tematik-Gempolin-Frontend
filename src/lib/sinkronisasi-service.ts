@@ -43,6 +43,7 @@ export function buildSinkronisasiDataset(sources: SourcesStatusResponse, nowIso:
           {
             id: `batch-${s.latest_attempt.batch_id}`,
             waktuImpor: formatWibTimestamp(s.latest_attempt.received_at),
+            namaBerkas: null, // /admin/sources/status belum mengirim nama berkas
             sumberData: s.name,
             adminPelaksana: s.latest_attempt.performed_by_username ?? "-",
             barisBerhasil: s.latest_attempt.valid_rows,

@@ -235,7 +235,7 @@ export default function SyncAuditTable({
                 isHeader
                 className="whitespace-nowrap px-4 py-3.5 text-start"
               >
-                Catatan
+                Nama Berkas &amp; Catatan
               </TableCell>
               <TableCell
                 isHeader
@@ -286,12 +286,15 @@ export default function SyncAuditTable({
                     {log.waktuImpor}
                   </TableCell>
 
-                  {/* Catatan */}
+                  {/* Nama Berkas & Catatan */}
                   <TableCell className="px-4 py-4">
                     <div className="flex items-start gap-2">
                       <DocIcon className="mt-0.5 size-4 shrink-0 text-gray-400 dark:text-gray-500" />
                       <div>
-                        <span className="block text-xs text-gray-500 dark:text-gray-400">
+                        <span className="block font-mono text-xs font-medium text-gray-800 dark:text-white/90">
+                          {log.namaBerkas ?? "—"}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
                           {log.catatan || "-"}
                         </span>
                       </div>
