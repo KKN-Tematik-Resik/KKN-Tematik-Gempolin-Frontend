@@ -21,6 +21,8 @@ import { changePasswordSchema, type ChangePasswordFormData } from "./schema";
 
 export interface ChangePasswordCardProps {
   otherSessionsCount: number;
+  /** Endpoint ganti sandi Admin Kelurahan belum tersedia → form tampil nonaktif. */
+  disabled?: boolean;
 }
 
 const FIELDS = ["current_password", "new_password", "new_password_confirmation", "revoke_other_sessions"] as const;
@@ -29,6 +31,7 @@ const isFormField = (key: string): key is (typeof FIELDS)[number] =>
 
 export default function ChangePasswordCard({
   otherSessionsCount,
+  disabled = false,
 }: ChangePasswordCardProps) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
@@ -119,11 +122,23 @@ export default function ChangePasswordCard({
           </div>
         ) : null}
 
+        {disabled ? (
+          <div className="mt-4">
+            <Alert variant="warning" className="p-3.5">
+              <AlertIcon className="size-4" />
+              <AlertDescription className="text-xs sm:text-sm">
+                Penggantian kata sandi Admin Kelurahan belum tersedia. Untuk sementara hubungi Superadmin.
+              </AlertDescription>
+            </Alert>
+          </div>
+        ) : null}
+
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="mt-5 space-y-4"
+          className="mt-5"
           noValidate
         >
+          <fieldset disabled={disabled} className="space-y-4 disabled:opacity-60">
           {/* Kata Sandi Saat Ini */}
           <Field
             data-invalid={Boolean(errors.current_password)}
@@ -285,6 +300,7 @@ export default function ChangePasswordCard({
               {isSubmitting ? "Menyimpan Perubahan..." : "Simpan Kata Sandi"}
             </Button>
           </div>
+          </fieldset>
         </form>
       </div>
     </Card>

@@ -9,6 +9,7 @@ import type { ActionResult } from "@/lib/api/action-result";
 import type { ProfilDataset } from "@/types/profil";
 import { useState, useTransition } from "react";
 import ActiveSessionsCard from "./active-sessions-card";
+import AdminAddressCard from "./admin-address-card";
 import AdminInfoCard from "./admin-info-card";
 import ChangePasswordCard from "./change-password-card";
 
@@ -56,25 +57,23 @@ export default function ProfilClient({ initialData, canManageSecurity }: ProfilC
       {/* 1. Informasi Akun & Username Terkunci (BR-12) */}
       <AdminInfoCard initialData={initialData.account} />
 
-      {canManageSecurity ? (
-        <>
-          {/* 2. Keamanan & Ganti Kata Sandi Sendiri (FS-09 & TBD-13) */}
-          <ChangePasswordCard otherSessionsCount={countOtherSessions(initialData.sessions)} />
+      {/* 2. Alamat Kantor Kelurahan (khusus Admin Kelurahan; data menunggu backend) */}
+      {canManageSecurity ? null : <AdminAddressCard initialData={initialData.address} />}
 
-          {/* 3. Sesi Aktif Multi-Perangkat & Timeout 30 Menit (FS-02 & FS-09) */}
-          <ActiveSessionsCard
-            sessions={initialData.sessions}
-            sessionTimeoutMinutes={initialData.sessionTimeoutMinutes}
-            isPending={isPending}
-            onRevokeSession={(id) => runSessionAction(() => revokeSession(Number(id)))}
-            onRevokeAllOtherSessions={() => runSessionAction(revokeOtherSessions)}
-          />
-        </>
-      ) : (
-        <p className="rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-600 dark:border-gray-800 dark:bg-white/3 dark:text-gray-300">
-          Penggantian kata sandi dan pengelolaan sesi Admin Kelurahan dilakukan oleh Superadmin.
-        </p>
-      )}
+      {/* 3. Keamanan & Ganti Kata Sandi Sendiri (FS-09 & TBD-13) — admin: nonaktif sampai endpoint tersedia */}
+      <ChangePasswordCard
+        otherSessionsCount={countOtherSessions(initialData.sessions)}
+        disabled={!canManageSecurity}
+      />
+
+      {/* 4. Sesi Aktif Multi-Perangkat & Timeout 30 Menit (FS-02 & FS-09) */}
+      <ActiveSessionsCard
+        sessions={initialData.sessions}
+        sessionTimeoutMinutes={initialData.sessionTimeoutMinutes}
+        isPending={isPending}
+        onRevokeSession={(id) => runSessionAction(() => revokeSession(Number(id)))}
+        onRevokeAllOtherSessions={() => runSessionAction(revokeOtherSessions)}
+      />
     </div>
   );
 }
