@@ -8,7 +8,8 @@ import DemografiFilterBar from "@/components/shared/demografi-filter-bar";
 import DemografiHierarchyTable from "@/components/shared/demografi-hierarchy-table";
 import IndicatorCard from "@/components/shared/indicator-card";
 import MetricCard from "@/components/shared/metric-card";
-import { getSpatialParticipationList } from "@/data/mock/spatial-participation";
+import { MOCK_SPATIAL_PARTICIPATION } from "@/data/mock/spatial-participation";
+import { getSpatialParticipationList, type RtFeatureCollection } from "@/lib/spatial-service";
 import { useDashboardFilters } from "@/hooks/use-dashboard-filters";
 import { BoxIcon, UserCircleIcon, UsersIcon } from "@/icons";
 import ImportActionBar from "@/components/sinkronisasi/import-action-bar";
@@ -25,6 +26,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 export interface DemografiClientProps {
   initialData: DemografiDataset;
+  geojson: RtFeatureCollection | null;
 }
 
 const OBJEK_DISPLAY_NAMES: Record<ObjekType, string> = {
@@ -45,7 +47,7 @@ const DEMOGRAFI_SOURCE: SourceStatusItem = {
   keterangan: "",
 };
 
-export default function DemografiClient({ initialData }: DemografiClientProps) {
+export default function DemografiClient({ initialData, geojson }: DemografiClientProps) {
   const { getFilter, setFilters, resetFilters, isPending } =
     useDashboardFilters();
 
@@ -143,7 +145,7 @@ export default function DemografiClient({ initialData }: DemografiClientProps) {
 
   // Data spasial 67 RT untuk indikator aktif
   const allSpatialItems = useMemo(() => {
-    return getSpatialParticipationList({
+    return getSpatialParticipationList(MOCK_SPATIAL_PARTICIPATION, {
       indicator: spatialIndicatorKey,
       rw: "all",
     });
@@ -172,7 +174,7 @@ export default function DemografiClient({ initialData }: DemografiClientProps) {
 
   // Data spasial yang sudah difilter berdasarkan RW aktif
   const filteredSpatialItems = useMemo(() => {
-    return getSpatialParticipationList({
+    return getSpatialParticipationList(MOCK_SPATIAL_PARTICIPATION, {
       indicator: spatialIndicatorKey,
       rw: normalizedRwForSpatial,
       classes: activeClasses,
@@ -330,11 +332,18 @@ export default function DemografiClient({ initialData }: DemografiClientProps) {
           {/* Body Card: Kanvas Peta + Legenda Mengambang */}
           <div className="p-4 sm:p-5">
             <div className="relative overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 dark:bg-gray-900">
-              <SpatialMapCanvas
-                items={filteredSpatialItems}
-                activeClasses={activeClasses}
-                onSelectRt={(info) => setSelectedRt(info)}
-              />
+              {geojson ? (
+                <SpatialMapCanvas
+                  geojson={geojson}
+                  items={filteredSpatialItems}
+                  activeClasses={activeClasses}
+                  onSelectRt={(info) => setSelectedRt(info)}
+                />
+              ) : (
+                <p role="status" className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                  Peta wilayah belum tersedia.
+                </p>
+              )}
 
               {/* Floating Legend Overlay */}
               <div className="pointer-events-auto absolute bottom-4 left-4 z-10 max-w-xs">
@@ -356,6 +365,7 @@ export default function DemografiClient({ initialData }: DemografiClientProps) {
 
           {/* Drawer Detail RT Terpilih */}
           <SpatialDrawer
+            records={MOCK_SPATIAL_PARTICIPATION}
             rt={selectedRt?.rt ?? null}
             rw={selectedRt?.rw ?? null}
             isOpen={selectedRt !== null}

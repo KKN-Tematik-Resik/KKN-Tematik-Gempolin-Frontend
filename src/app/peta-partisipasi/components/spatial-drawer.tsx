@@ -8,11 +8,12 @@ import {
   formatPercentage,
   getParticipationColor,
 } from "@/utils/calculations";
-import { getRtFullReport } from "@/data/mock/spatial-participation";
+import { getRtFullReport } from "@/lib/spatial-service";
 import { useTheme } from "@/context/theme-context";
-import type { ParticipationClass } from "@/types/spatial";
+import type { ParticipationClass, RtParticipationRecord } from "@/types/spatial";
 
 export interface SpatialDrawerProps {
+  records: RtParticipationRecord[];
   rt: string | null;
   rw: string | null;
   isOpen: boolean;
@@ -29,6 +30,7 @@ function getBadgeVariant(
 }
 
 export default function SpatialDrawer({
+  records,
   rt,
   rw,
   isOpen,
@@ -40,8 +42,8 @@ export default function SpatialDrawer({
   // Ambil profil lengkap RT secara reaktif
   const report = useMemo(() => {
     if (!rt || !rw) return null;
-    return getRtFullReport(rt, rw);
-  }, [rt, rw]);
+    return getRtFullReport(records, rt, rw);
+  }, [records, rt, rw]);
 
   // Kunci scroll halaman belakang dan tangani tombol Escape
   useEffect(() => {

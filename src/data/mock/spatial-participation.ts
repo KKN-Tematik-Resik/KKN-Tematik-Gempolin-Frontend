@@ -1,15 +1,4 @@
-import type {
-  ParticipationIndicatorKey,
-  RtParticipationRecord,
-  SpatialSummaryItem,
-  RtFullReport,
-  RtReportIndicatorItem,
-} from "@/types/spatial";
-import {
-  calculateParticipationRate,
-  getParticipationClass,
-  getParticipationClassName,
-} from "@/utils/calculations";
+import type { RtParticipationRecord } from "@/types/spatial";
 
 // 67 RT dan RW riil yang terpetakan 1-to-1 dengan public/data/gempolsari-rt.geojson
 const RT_RW_PAIRS: Array<{ rt: string; rw: string }> = [
@@ -85,7 +74,11 @@ const RT_RW_PAIRS: Array<{ rt: string; rw: string }> = [
 /**
  * Pola deterministik untuk memproduksi angka mock yang realistis dan beragam
  */
-function createMockRtRecord(rt: string, rw: string, index: number): RtParticipationRecord {
+function createMockRtRecord(
+  rt: string,
+  rw: string,
+  index: number,
+): Omit<RtParticipationRecord, "totals"> {
   // Skenario batas BR-07: RT 013 RW 004 memiliki penyebut 0 (area baru / belum ada warga)
   if (rt === "RT 013" && rw === "RW 004") {
     return {
@@ -143,165 +136,15 @@ function createMockRtRecord(rt: string, rw: string, index: number): RtParticipat
   };
 }
 
-export const MOCK_SPATIAL_PARTICIPATION: RtParticipationRecord[] = RT_RW_PAIRS.map(
-  (pair, index) => createMockRtRecord(pair.rt, pair.rw, index),
-);
-
-/**
- * Daftar RW unik terurut (RW 001 s.d. RW 010)
- */
-export function getRwList(): string[] {
-  const rwSet = new Set(RT_RW_PAIRS.map((p) => p.rw));
-  return Array.from(rwSet).sort();
-}
-
-/**
- * Query filter dan transformasi data partisipasi spasial
- */
-export function getSpatialParticipationList(params: {
-  indicator: ParticipationIndicatorKey;
-  rw?: string;
-  search?: string;
-  classes?: number[];
-}): SpatialSummaryItem[] {
-  const { indicator, rw, search, classes } = params;
-
-  return MOCK_SPATIAL_PARTICIPATION.filter((record) => {
-    // Filter RW
-    if (rw && rw !== "all" && record.rw !== rw) {
-      return false;
-    }
-
-    // Filter Pencarian RT
-    if (search && search.trim() !== "") {
-      const q = search.trim().toLowerCase();
-      const matchRt = record.rt.toLowerCase().includes(q);
-      const matchRw = record.rw.toLowerCase().includes(q);
-      if (!matchRt && !matchRw) {
-        return false;
-      }
-    }
-
-    // Filter Kelas
-    if (classes && classes.length > 0) {
-      const ind = record.indicators[indicator];
-      const rate = calculateParticipationRate(ind.numerator, ind.denominator);
-      const pClass = getParticipationClass(rate);
-      if (pClass !== null && !classes.includes(pClass)) {
-        return false;
-      }
-    }
-
-    return true;
-  }).map((record) => {
-    const ind = record.indicators[indicator];
-    const percentage = calculateParticipationRate(ind.numerator, ind.denominator);
-    const participationClass = getParticipationClass(percentage);
-    const statusLabel = getParticipationClassName(participationClass);
-
-    return {
-      rt: record.rt,
-      rw: record.rw,
-      indicatorKey: indicator,
-      numerator: ind.numerator,
-      denominator: ind.denominator,
-      percentage,
-      participationClass,
-      statusLabel,
-    };
-  });
-}
-
-const REPORT_INDICATORS: Array<{
-  key: ParticipationIndicatorKey;
-  label: string;
-  objectType: "rumah" | "kk" | "warga";
-  activity: "memilah" | "mengolah";
-}> = [
-  {
-    key: "rumah_memilah",
-    label: "Rumah Memilah",
-    objectType: "rumah",
-    activity: "memilah",
-  },
-  {
-    key: "rumah_mengolah",
-    label: "Rumah Mengolah",
-    objectType: "rumah",
-    activity: "mengolah",
-  },
-  {
-    key: "kk_memilah",
-    label: "KK Memilah",
-    objectType: "kk",
-    activity: "memilah",
-  },
-  {
-    key: "kk_mengolah",
-    label: "KK Mengolah",
-    objectType: "kk",
-    activity: "mengolah",
-  },
-  {
-    key: "warga_memilah",
-    label: "Warga Memilah",
-    objectType: "warga",
-    activity: "memilah",
-  },
-  {
-    key: "warga_mengolah",
-    label: "Warga Mengolah",
-    objectType: "warga",
-    activity: "mengolah",
-  },
-];
-
-/**
- * Mengambil profil komprehensif RT (seluruh demografi & 6 indikator persampahan)
- * Mematuhi BR-01: Tidak ada nama/identitas warga perorangan
- */
-export function getRtFullReport(rt: string, rw: string): RtFullReport | null {
-  const normalizedRt = rt.trim().toLowerCase();
-  const normalizedRw = rw.trim().toLowerCase();
-
-  const record = MOCK_SPATIAL_PARTICIPATION.find(
-    (item) =>
-      item.rt.trim().toLowerCase() === normalizedRt &&
-      item.rw.trim().toLowerCase() === normalizedRw,
-  );
-
-  if (!record) {
-    return null;
-  }
-
-  const indicators: RtReportIndicatorItem[] = REPORT_INDICATORS.map((meta) => {
-    const ind = record.indicators[meta.key];
-    const percentage = calculateParticipationRate(ind.numerator, ind.denominator);
-    const participationClass = getParticipationClass(percentage);
-    const statusLabel = getParticipationClassName(participationClass);
-
-    return {
-      key: meta.key,
-      label: meta.label,
-      objectType: meta.objectType,
-      activity: meta.activity,
-      numerator: ind.numerator,
-      denominator: ind.denominator,
-      percentage,
-      participationClass,
-      statusLabel,
-    };
-  });
-
+// Bridge sementara hingga A-04 (Task 9) memakai API: totals diturunkan dari penyebut.
+export const MOCK_SPATIAL_PARTICIPATION: RtParticipationRecord[] = RT_RW_PAIRS.map((pair, index) => {
+  const record = createMockRtRecord(pair.rt, pair.rw, index);
   return {
-    rt: record.rt,
-    rw: record.rw,
-    demographics: {
-      totalRumah: record.indicators.rumah_memilah.denominator,
-      totalKk: record.indicators.kk_memilah.denominator,
-      totalWarga: record.indicators.warga_memilah.denominator,
+    ...record,
+    totals: {
+      rumah: record.indicators.rumah_memilah.denominator,
+      kk: record.indicators.kk_memilah.denominator,
+      warga: record.indicators.warga_memilah.denominator,
     },
-    indicators,
   };
-}
-
+});
