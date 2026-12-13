@@ -1,6 +1,6 @@
 "use client";
 
-import type { GempolinHarian } from "@/types/gempolin";
+import type { GempolinHarianTotal } from "@/types/gempolin";
 import { formatNumber } from "@/utils";
 import type { ApexOptions } from "apexcharts";
 import dynamic from "next/dynamic";
@@ -14,7 +14,7 @@ const ReactApexChart = dynamic(() => import("react-apexcharts"), {
 });
 
 export interface GempolinTrendChartProps {
-  data: GempolinHarian[];
+  data: GempolinHarianTotal[];
 }
 
 export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
