@@ -72,6 +72,9 @@ export const adminSchema = z.object({
   is_active: z.boolean(),
   created_at: z.string().nullable(),
   updated_at: z.string().nullable(),
+  // Belum dikirim backend; kolom tabel tampil "—" sampai tersedia.
+  kelurahan: z.string().nullish(),
+  last_login_at: z.string().nullish(),
 });
 export type AdminUser = z.infer<typeof adminSchema>;
 

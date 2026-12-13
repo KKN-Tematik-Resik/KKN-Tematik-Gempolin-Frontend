@@ -41,6 +41,22 @@ function formatDate(isoString: string | null): string {
   }
 }
 
+function formatDateTime(isoString: string | null | undefined): string {
+  if (!isoString) return "—";
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return "—";
+  const text = new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  }).format(d);
+  return `${text} WIB`;
+}
+
 export default function AdminTable({
   admins,
   onAddNew,
@@ -154,10 +170,16 @@ export default function AdminTable({
                 Email
               </TableCell>
               <TableCell isHeader className="py-3.5 px-3 text-start text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400">
+                Kelurahan
+              </TableCell>
+              <TableCell isHeader className="py-3.5 px-3 text-start text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400">
                 Status
               </TableCell>
               <TableCell isHeader className="py-3.5 px-3 text-start text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400">
                 Tanggal Dibuat
+              </TableCell>
+              <TableCell isHeader className="py-3.5 px-3 text-start text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400">
+                Terakhir Login
               </TableCell>
               <TableCell isHeader className="py-3.5 ps-3 pe-4 text-end text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400">
                 Aksi
@@ -168,7 +190,7 @@ export default function AdminTable({
             {filteredAdmins.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={8}
                   className="py-12 text-center text-sm text-gray-500 dark:text-gray-400"
                 >
                   <div className="flex flex-col items-center justify-center gap-2">
@@ -219,6 +241,13 @@ export default function AdminTable({
                     </span>
                   </TableCell>
 
+                  {/* Kelurahan */}
+                  <TableCell className="py-3.5 px-3">
+                    <span className="text-sm text-gray-700 dark:text-gray-300">
+                      {admin.kelurahan ?? "—"}
+                    </span>
+                  </TableCell>
+
                   {/* Status */}
                   <TableCell className="py-3.5 px-3">
                     {admin.is_active ? (
@@ -236,6 +265,13 @@ export default function AdminTable({
                   <TableCell className="py-3.5 px-3">
                     <span className="text-xs tabular-nums text-gray-600 dark:text-gray-400">
                       {formatDate(admin.created_at)}
+                    </span>
+                  </TableCell>
+
+                  {/* Terakhir Login */}
+                  <TableCell className="py-3.5 px-3">
+                    <span className="text-xs tabular-nums text-gray-600 dark:text-gray-400">
+                      {formatDateTime(admin.last_login_at)}
                     </span>
                   </TableCell>
 
