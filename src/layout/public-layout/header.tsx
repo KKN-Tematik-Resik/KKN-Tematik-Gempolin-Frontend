@@ -14,13 +14,10 @@ import {
   InfoCircleIcon,
   LayoutGridIcon,
   MapIcon,
-  PageIcon,
   TrashBinIcon,
 } from "@/icons";
 import ThemeToggleButton from "@/layout/header/theme-toggler";
 import { cn } from "@/utils";
-import { useTranslations } from "next-intl";
-import PublicTranslateToggle from "./public-translate-toggle";
 
 export default function PublicHeader() {
   const pathname = usePathname();
@@ -53,12 +50,27 @@ export default function PublicHeader() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-gray-200 bg-white/95 backdrop-blur-sm dark:border-gray-800 dark:bg-gray-900/95">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 lg:px-8">
-        {/* Sisi Kiri: Branding Kelurahan */}
+        {/* Sisi Kiri: Branding Kelurahan & Logo Itenas Resik */}
         <Link href="/" className="group flex items-center gap-3 shrink-0">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 transition-colors group-hover:bg-brand-100 dark:bg-brand-950/60 dark:text-brand-400 dark:group-hover:bg-brand-900/60">
-            <TrashBinIcon className="size-5" />
+          <div className="relative h-7 w-20 shrink-0">
+            <Image
+              src="/images/logo/itenas-resik-light.png"
+              alt="Logo Itenas Resik"
+              width={160}
+              height={56}
+              className="h-7 w-20 object-contain dark:hidden"
+              priority
+            />
+            <Image
+              src="/images/logo/itenas-resik-dark.png"
+              alt="Logo Itenas Resik"
+              width={160}
+              height={56}
+              className="hidden h-7 w-20 object-contain dark:block"
+              priority
+            />
           </div>
-          <div className="flex flex-col">
+          <div className="flex flex-col border-s border-gray-200 ps-3 dark:border-gray-700">
             <span className="text-sm font-bold leading-tight text-gray-900 sm:text-base dark:text-white">
               Gempolin
             </span>
@@ -148,8 +160,6 @@ export default function PublicHeader() {
               </div>
             </DialogContent>
           </Dialog>
-
-          <PublicTranslateToggle />
 
           <ThemeToggleButton />
         </div>

@@ -11,6 +11,9 @@ export default function SidebarWidget() {
       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
         {t("description")}
       </p>
+      <p className="mt-2.5 border-t border-gray-200/70 pt-2.5 text-[11px] font-medium text-gray-500 dark:border-gray-800 dark:text-gray-400">
+        Sistem Informasi Itenas · KKN Itenas Resik
+      </p>
     </div>
   );
 }

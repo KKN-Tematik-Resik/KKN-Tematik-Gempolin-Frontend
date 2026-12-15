@@ -1,6 +1,5 @@
 "use client";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -130,6 +129,10 @@ export default function LoginForm({ expired }: LoginFormProps) {
           {isPending ? "Memproses…" : "Masuk"}
         </Button>
       </form>
+
+      <div className="mt-6 flex justify-center border-t border-gray-100 pt-5 dark:border-gray-800">
+        <ItenasResikBadge />
+      </div>
     </div>
   );
 }
