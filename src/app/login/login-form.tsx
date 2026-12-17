@@ -1,13 +1,15 @@
 "use client";
 
+import ItenasResikBadge from "@/components/common/itenas-resik-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AlertIcon, EyeCloseIcon, EyeIcon, TrashBinIcon } from "@/icons";
+import { AlertIcon, EyeCloseIcon, EyeIcon } from "@/icons";
 import { loginSchema, type LoginFormData } from "@/lib/auth/schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
+import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { login } from "./actions";
@@ -52,8 +54,23 @@ export default function LoginForm({ expired }: LoginFormProps) {
   return (
     <div className="w-full rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-lg sm:p-8 dark:border-gray-800 dark:bg-gray-900">
       <div className="text-center">
-        <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-950/80 dark:text-brand-400">
-          <TrashBinIcon className="size-6" />
+        <div className="relative mx-auto mb-4 h-9 w-28">
+          <Image
+            src="/images/logo/itenas-resik-light.png"
+            alt="Logo Itenas Resik"
+            width={224}
+            height={78}
+            className="h-9 w-28 object-contain dark:hidden"
+            loading="eager"
+          />
+          <Image
+            src="/images/logo/itenas-resik-dark.png"
+            alt="Logo Itenas Resik"
+            width={224}
+            height={78}
+            className="hidden h-9 w-28 object-contain dark:block"
+            loading="eager"
+          />
         </div>
         <h1 className="text-title-sm font-bold text-gray-900 dark:text-white sm:text-title-md">
           Login Petugas
@@ -130,6 +147,10 @@ export default function LoginForm({ expired }: LoginFormProps) {
           {isPending ? "Memproses…" : "Masuk"}
         </Button>
       </form>
+
+      <div className="mt-6 flex justify-center border-t border-gray-100 pt-5 dark:border-gray-800">
+        <ItenasResikBadge />
+      </div>
     </div>
   );
 }

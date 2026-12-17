@@ -140,7 +140,8 @@
     "widget": {
       "title": "Kelurahan Gempolsari",
       "description": "Sistem Informasi Pengelolaan Sampah v1.0",
-      "purchasePlan": "Tentang Sistem"
+      "purchasePlan": "Tentang Sistem",
+      "credit": "Sistem Informasi Itenas · KKN Itenas Resik"
     }
   },
   "header": {
@@ -901,6 +902,14 @@
         "gempolinDesc": "Menyajikan rekapitulasi sampah terolah melalui fasilitas Gempolin berdasarkan tanggal diolah (WIB)."
       }
     },
+    "about": {
+      "button": "Tentang",
+      "title": "Tentang Aplikasi & Pengembang",
+      "description": "Informasi sistem pengelolaan sampah Kelurahan Gempolsari dan tim pengembang.",
+      "teamTitle": "Tim Pengembang",
+      "teamDesc": "Dikembangkan oleh <strong>Tim KKN Tematik Itenas Resik</strong> — Program Studi <strong>Sistem Informasi, Institut Teknologi Nasional (Itenas) Bandung</strong>, bekerja sama dengan Pemerintah Kelurahan Gempolsari."
+    },
+    "supportedBy": "Didukung oleh",
     "footer": "© {year} Kelurahan Gempolsari. Gempolin — Sistem Informasi Pengelolaan Sampah.",
     "articles": {
       "title": "Aktivitas Publik",

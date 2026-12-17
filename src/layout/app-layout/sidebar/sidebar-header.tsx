@@ -2,8 +2,8 @@
 
 import { SidebarHeader } from "@/components/ui/sidebar";
 import { Link } from "@/i18n/navigation";
-import { TrashBinIcon } from "@/icons";
 import { cn } from "@/utils";
+import Image from "next/image";
 
 interface AppSidebarHeaderProps {
   showContent: boolean;
@@ -12,6 +12,8 @@ interface AppSidebarHeaderProps {
 export default function AppSidebarHeader({
   showContent,
 }: AppSidebarHeaderProps) {
+  const logoSizeClass = showContent ? "h-7 w-20" : "h-4 w-11";
+
   return (
     <SidebarHeader className="px-5 py-6">
       <Link
@@ -21,11 +23,26 @@ export default function AppSidebarHeader({
           !showContent ? "justify-center" : "justify-start",
         )}
       >
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 transition-colors group-hover:bg-brand-100 dark:bg-brand-950/60 dark:text-brand-400 dark:group-hover:bg-brand-900/60">
-          <TrashBinIcon className="size-5" />
+        <div className={cn("relative shrink-0", logoSizeClass)}>
+          <Image
+            src="/images/logo/itenas-resik-light.png"
+            alt="Logo Itenas Resik"
+            width={160}
+            height={56}
+            className={cn(logoSizeClass, "object-contain dark:hidden")}
+            loading="eager"
+          />
+          <Image
+            src="/images/logo/itenas-resik-dark.png"
+            alt="Logo Itenas Resik"
+            width={160}
+            height={56}
+            className={cn(logoSizeClass, "hidden object-contain dark:block")}
+            loading="eager"
+          />
         </div>
         {showContent && (
-          <div className="flex flex-col">
+          <div className="flex flex-col border-s border-gray-200 ps-3 dark:border-gray-700">
             <span className="text-base font-bold leading-tight text-gray-900 dark:text-white">
               Gempolin
             </span>
