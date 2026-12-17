@@ -45,21 +45,20 @@ const totals = (t: ApiTotals): GempolinTotals => ({
   missingProcessedCount: t.missing_processed_request_count,
 });
 
-// Beberapa waste_type bisa satu kategori → satu baris per jenis. Persentasenya berpenyebut sama, jadi boleh dijumlah.
+// Beberapa waste_type bisa satu kategori → satu baris per jenis; dibulatkan hanya setelah dijumlah.
 function composition(items: NonNullable<ApiTotals["composition"]>): GempolinKomposisiSummary[] {
-  const round = (v: number) => Math.round(v * 1000) / 1000;
-  const byJenis = new Map<JenisSampah, GempolinKomposisiSummary>();
+  const byJenis = new Map<JenisSampah, { label: string; kg: number }>();
   for (const c of items) {
     const { jenis, label } = JENIS[c.category] ?? { jenis: "residu" as const, label: "Residu" };
-    const prev = byJenis.get(jenis);
-    byJenis.set(jenis, {
-      jenis,
-      label,
-      totalTerolah: round((prev?.totalTerolah ?? 0) + c.processed_weight_kg),
-      persentase: round((prev?.persentase ?? 0) + (c.processed_weight_percent ?? 0)),
-    });
+    byJenis.set(jenis, { label, kg: (byJenis.get(jenis)?.kg ?? 0) + c.processed_weight_kg });
   }
-  return [...byJenis.values()];
+  const totalKg = items.reduce((sum, c) => sum + c.processed_weight_kg, 0);
+  return Array.from(byJenis, ([jenis, { label, kg }]) => ({
+    jenis,
+    label,
+    totalTerolah: Number(kg.toFixed(6)), // hanya membuang derau float
+    persentase: totalKg > 0 ? Number(((kg / totalKg) * 100).toFixed(2)) : null, // BR-07
+  }));
 }
 
 const shortMonth = new Intl.DateTimeFormat("id-ID", { month: "short", year: "2-digit", timeZone: "UTC" });

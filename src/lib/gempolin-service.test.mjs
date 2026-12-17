@@ -107,9 +107,10 @@ test("parseGempolinParams validates months", () => {
   assert.deepEqual(svc.parseGempolinParams({ bandingkan: "2026-10" }), { periode: null, bandingkan: null });
 });
 
-test("composition merges waste types sharing a category", () => {
-  const item = (waste_type, category, kg, percent) => ({
-    waste_type,
+const compose = (rows) => {
+  const raw = fx("public-gempolin-summary.json");
+  raw.data.composition = rows.map(([category, kg, percent], i) => ({
+    waste_type: `jenis-${i}`,
     category,
     request_count: 1,
     processed_request_count: 1,
@@ -119,21 +120,40 @@ test("composition merges waste types sharing a category", () => {
     verified_weight_percent: percent,
     processed_weight_percent: percent,
     request_percent: null,
-  });
-  const raw = fx("public-gempolin-summary.json");
-  raw.data.composition = [
-    item("Plastik", "non_organik", "0.100", 10),
-    item("Sisa makanan", "organik", "0.700", 70),
-    item("Kertas", "non_organik", "0.200", 20),
-  ];
-  const ds = svc.buildGempolinDataset(
-    { ...input(), summary: s.gempolinSummaryResponseSchema.parse(raw) },
-    null,
-    null,
+  }));
+  const summary = s.gempolinSummaryResponseSchema.parse(raw);
+  return svc.buildGempolinDataset({ ...input(), summary }, null, null).composition;
+};
+
+test("composition merges waste types sharing a category", () => {
+  assert.deepEqual(
+    compose([
+      ["non_organik", "0.100", 10],
+      ["organik", "0.700", 70],
+      ["non_organik", "0.200", 20],
+    ]),
+    [
+      { jenis: "anorganik", label: "Anorganik", totalTerolah: 0.3, persentase: 30 },
+      { jenis: "organik", label: "Organik", totalTerolah: 0.7, persentase: 70 },
+    ],
   );
-  assert.deepEqual(ds.composition, [
-    { jenis: "anorganik", label: "Anorganik", totalTerolah: 0.3, persentase: 30 },
-    { jenis: "organik", label: "Organik", totalTerolah: 0.7, persentase: 70 },
+});
+
+test("three rows of 33.33% in one category make 100%", () => {
+  const [row] = compose(Array(3).fill(["organik", "10.000", 33.33]));
+  assert.equal(row.totalTerolah, 30);
+  assert.equal(row.persentase, 100);
+});
+
+test("tiny weights are not lost to per-row rounding", () => {
+  const [row] = compose(Array(3).fill(["organik", "0.0004", 33.33]));
+  assert.equal(row.totalTerolah, 0.0012);
+  assert.equal(row.persentase, 100);
+});
+
+test("zero total weight gives null percentage, real zero stays 0 kg (BR-07)", () => {
+  assert.deepEqual(compose([["organik", "0.000", null]]), [
+    { jenis: "organik", label: "Organik", totalTerolah: 0, persentase: null },
   ]);
 });
 
