@@ -15,11 +15,12 @@ import {
   LayoutGridIcon,
   MapIcon,
   PageIcon,
-  TrashBinIcon,
+  UsersIcon,
 } from "@/icons";
 import ThemeToggleButton from "@/layout/header/theme-toggler";
 import { cn } from "@/utils";
 import { useTranslations } from "next-intl";
+import Image from "next/image";
 import PublicTranslateToggle from "./public-translate-toggle";
 
 export default function PublicHeader() {
@@ -53,12 +54,27 @@ export default function PublicHeader() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-gray-200 bg-white/95 backdrop-blur-sm dark:border-gray-800 dark:bg-gray-900/95">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 lg:px-8">
-        {/* Sisi Kiri: Branding Kelurahan */}
+        {/* Sisi Kiri: Branding Kelurahan & Logo Itenas Resik */}
         <Link href="/" className="group flex items-center gap-3 shrink-0">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 transition-colors group-hover:bg-brand-100 dark:bg-brand-950/60 dark:text-brand-400 dark:group-hover:bg-brand-900/60">
-            <TrashBinIcon className="size-5" />
+          <div className="relative h-7 w-20 shrink-0">
+            <Image
+              src="/images/logo/itenas-resik-light.png"
+              alt="Logo Itenas Resik"
+              width={160}
+              height={56}
+              className="h-7 w-20 object-contain dark:hidden"
+              priority
+            />
+            <Image
+              src="/images/logo/itenas-resik-dark.png"
+              alt="Logo Itenas Resik"
+              width={160}
+              height={56}
+              className="hidden h-7 w-20 object-contain dark:block"
+              priority
+            />
           </div>
-          <div className="flex flex-col">
+          <div className="flex flex-col border-s border-gray-200 ps-3 dark:border-gray-700">
             <span className="text-sm font-bold leading-tight text-gray-900 sm:text-base dark:text-white">
               Gempolin
             </span>
@@ -90,8 +106,66 @@ export default function PublicHeader() {
           })}
         </nav>
 
-        {/* Sisi Kanan: Bantuan Istilah/Rumus & Theme Toggler (STRICT: Tanpa Link Login Admin) */}
+        {/* Sisi Kanan: Tentang, Bantuan Istilah/Rumus, Bahasa & Theme Toggler (STRICT: Tanpa Link Login Admin) */}
         <div className="flex items-center gap-2 shrink-0">
+          <Dialog>
+            <DialogTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 text-gray-700 dark:text-gray-300"
+                >
+                  <UsersIcon className="size-4 text-brand-600 dark:text-brand-400" />
+                  <span className="hidden md:inline">Tentang</span>
+                </Button>
+              }
+            />
+            <DialogContent className="max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Tentang Aplikasi &amp; Pengembang</DialogTitle>
+                <DialogDescription>
+                  Informasi sistem pengelolaan sampah Kelurahan Gempolsari dan tim
+                  pengembang.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 pt-2 text-sm text-gray-600 dark:text-gray-300">
+                <div className="flex items-center justify-center rounded-xl border border-gray-200 bg-gray-50/60 p-4 dark:border-gray-800 dark:bg-gray-900/60">
+                  <Image
+                    src="/images/logo/itenas-resik-light.png"
+                    alt="Itenas Resik"
+                    width={240}
+                    height={84}
+                    className="h-16 w-auto object-contain dark:hidden"
+                  />
+                  <Image
+                    src="/images/logo/itenas-resik-dark.png"
+                    alt="Itenas Resik"
+                    width={240}
+                    height={84}
+                    className="hidden h-16 w-auto object-contain dark:block"
+                  />
+                </div>
+                <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3.5 dark:border-gray-800 dark:bg-gray-900/60">
+                  <h4 className="font-semibold text-gray-900 dark:text-white">
+                    Tim Pengembang
+                  </h4>
+                  <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
+                    Dikembangkan oleh{" "}
+                    <span className="font-semibold text-gray-800 dark:text-gray-200">
+                      Tim KKN Tematik Itenas Resik
+                    </span>{" "}
+                    — Program Studi{" "}
+                    <span className="font-semibold text-gray-800 dark:text-gray-200">
+                      Sistem Informasi, Institut Teknologi Nasional (Itenas) Bandung
+                    </span>
+                    , bekerja sama dengan Pemerintah Kelurahan Gempolsari.
+                  </p>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+
           <Dialog>
             <DialogTrigger
               render={
