@@ -882,9 +882,17 @@
   "public": {
     "brandSubtitle": "Gempolsari Sub-district",
     "nav": {
+      "label": "Main navigation",
+      "home": "Gempolin home",
+      "skipToContent": "Skip to main content",
       "dashboard": "Dashboard",
       "participationMap": "Participation Map",
       "activities": "Activities"
+    },
+    "controls": {
+      "language": "Choose language",
+      "lightTheme": "Switch to light theme",
+      "darkTheme": "Switch to dark theme"
     },
     "help": {
       "button": "Help & Formulas",

@@ -883,9 +883,17 @@
   "public": {
     "brandSubtitle": "Kelurahan Gempolsari",
     "nav": {
+      "label": "Navigasi utama",
+      "home": "Beranda Gempolin",
+      "skipToContent": "Lewati ke konten utama",
       "dashboard": "Dashboard",
       "participationMap": "Peta Partisipasi",
       "activities": "Aktivitas"
+    },
+    "controls": {
+      "language": "Pilih bahasa",
+      "lightTheme": "Gunakan tema terang",
+      "darkTheme": "Gunakan tema gelap"
     },
     "help": {
       "button": "Bantuan & Rumus",
