@@ -18,7 +18,7 @@ export default async function PublicLayout({ children }: Props) {
       <footer className="border-t border-gray-200 bg-white py-5 dark:border-gray-800 dark:bg-gray-900">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 text-center text-xs text-gray-500 sm:flex-row sm:px-6 sm:text-start lg:px-8 dark:text-gray-400">
           <p>{t("footer", { year: new Date().getFullYear() })}</p>
-          <ItenasResikBadge />
+          <ItenasResikBadge label={t("supportedBy")} />
         </div>
       </footer>
     </div>

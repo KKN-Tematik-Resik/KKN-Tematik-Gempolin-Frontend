@@ -63,7 +63,7 @@ export default function PublicHeader() {
               width={160}
               height={56}
               className="h-7 w-20 object-contain dark:hidden"
-              priority
+              loading="eager"
             />
             <Image
               src="/images/logo/itenas-resik-dark.png"
@@ -71,7 +71,7 @@ export default function PublicHeader() {
               width={160}
               height={56}
               className="hidden h-7 w-20 object-contain dark:block"
-              priority
+              loading="eager"
             />
           </div>
           <div className="flex flex-col border-s border-gray-200 ps-3 dark:border-gray-700">
@@ -117,16 +117,15 @@ export default function PublicHeader() {
                   className="gap-2 text-gray-700 dark:text-gray-300"
                 >
                   <UsersIcon className="size-4 text-brand-600 dark:text-brand-400" />
-                  <span className="hidden md:inline">Tentang</span>
+                  <span className="hidden md:inline">{t("about.button")}</span>
                 </Button>
               }
             />
             <DialogContent className="max-w-lg">
               <DialogHeader>
-                <DialogTitle>Tentang Aplikasi &amp; Pengembang</DialogTitle>
+                <DialogTitle>{t("about.title")}</DialogTitle>
                 <DialogDescription>
-                  Informasi sistem pengelolaan sampah Kelurahan Gempolsari dan tim
-                  pengembang.
+                  {t("about.description")}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 pt-2 text-sm text-gray-600 dark:text-gray-300">
@@ -148,18 +147,16 @@ export default function PublicHeader() {
                 </div>
                 <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-3.5 dark:border-gray-800 dark:bg-gray-900/60">
                   <h4 className="font-semibold text-gray-900 dark:text-white">
-                    Tim Pengembang
+                    {t("about.teamTitle")}
                   </h4>
                   <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
-                    Dikembangkan oleh{" "}
-                    <span className="font-semibold text-gray-800 dark:text-gray-200">
-                      Tim KKN Tematik Itenas Resik
-                    </span>{" "}
-                    — Program Studi{" "}
-                    <span className="font-semibold text-gray-800 dark:text-gray-200">
-                      Sistem Informasi, Institut Teknologi Nasional (Itenas) Bandung
-                    </span>
-                    , bekerja sama dengan Pemerintah Kelurahan Gempolsari.
+                    {t.rich("about.teamDesc", {
+                      strong: (chunks) => (
+                        <span className="font-semibold text-gray-800 dark:text-gray-200">
+                          {chunks}
+                        </span>
+                      ),
+                    })}
                   </p>
                 </div>
               </div>

@@ -139,7 +139,8 @@
     },
     "widget": {
       "title": "Kelurahan Gempolsari",
-      "description": "Waste Management Information System v1.0"
+      "description": "Waste Management Information System v1.0",
+      "credit": "Itenas Information Systems · KKN Itenas Resik"
     }
   },
   "header": {
@@ -900,6 +901,14 @@
         "gempolinDesc": "Presents waste processing recaps via Gempolin facilities based on processing date (WIB)."
       }
     },
+    "about": {
+      "button": "About",
+      "title": "About the App & Developers",
+      "description": "Information about the Gempolsari Sub-district waste management system and its development team.",
+      "teamTitle": "Development Team",
+      "teamDesc": "Developed by <strong>KKN Tematik Itenas Resik Team</strong> — <strong>Information Systems Study Program, Institut Teknologi Nasional (Itenas) Bandung</strong>, in collaboration with the Gempolsari Sub-district Government."
+    },
+    "supportedBy": "Supported by",
     "footer": "© {year} Gempolsari Sub-district. Gempolin — Waste Management Information System.",
     "articles": {
       "title": "Public Activities",

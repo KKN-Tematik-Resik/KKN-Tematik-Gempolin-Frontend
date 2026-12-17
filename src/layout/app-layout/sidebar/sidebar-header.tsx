@@ -12,8 +12,7 @@ interface AppSidebarHeaderProps {
 export default function AppSidebarHeader({
   showContent,
 }: AppSidebarHeaderProps) {
-  const boxSizeClass = showContent ? "h-7 w-20" : "h-4 w-11";
-  const imgSizeClass = showContent ? "h-7 w-20" : "h-4 w-11";
+  const logoSizeClass = showContent ? "h-7 w-20" : "h-4 w-11";
 
   return (
     <SidebarHeader className="px-5 py-6">
@@ -24,22 +23,22 @@ export default function AppSidebarHeader({
           !showContent ? "justify-center" : "justify-start",
         )}
       >
-        <div className={cn("relative shrink-0", boxSizeClass)}>
+        <div className={cn("relative shrink-0", logoSizeClass)}>
           <Image
             src="/images/logo/itenas-resik-light.png"
             alt="Logo Itenas Resik"
             width={160}
             height={56}
-            className={cn(imgSizeClass, "object-contain dark:hidden")}
-            priority
+            className={cn(logoSizeClass, "object-contain dark:hidden")}
+            loading="eager"
           />
           <Image
             src="/images/logo/itenas-resik-dark.png"
             alt="Logo Itenas Resik"
             width={160}
             height={56}
-            className={cn(imgSizeClass, "hidden object-contain dark:block")}
-            priority
+            className={cn(logoSizeClass, "hidden object-contain dark:block")}
+            loading="eager"
           />
         </div>
         {showContent && (

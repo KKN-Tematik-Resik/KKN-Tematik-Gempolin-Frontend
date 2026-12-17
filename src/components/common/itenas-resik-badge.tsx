@@ -22,7 +22,7 @@ export default function ItenasResikBadge({
         className,
       )}
     >
-      <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+      <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
         {label}
       </span>
       <div className={cn("relative shrink-0", boxClass)}>

@@ -61,7 +61,7 @@ export default function LoginForm({ expired }: LoginFormProps) {
             width={224}
             height={78}
             className="h-9 w-28 object-contain dark:hidden"
-            priority
+            loading="eager"
           />
           <Image
             src="/images/logo/itenas-resik-dark.png"
@@ -69,7 +69,7 @@ export default function LoginForm({ expired }: LoginFormProps) {
             width={224}
             height={78}
             className="hidden h-9 w-28 object-contain dark:block"
-            priority
+            loading="eager"
           />
         </div>
         <h1 className="text-title-sm font-bold text-gray-900 dark:text-white sm:text-title-md">
