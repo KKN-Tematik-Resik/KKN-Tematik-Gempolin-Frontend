@@ -1,30 +1,52 @@
 "use client";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
+import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useRouter } from "@/i18n/navigation";
-import { EyeCloseIcon, EyeIcon, TrashBinIcon } from "@/icons";
-import { useRef, useState } from "react";
+import { AlertIcon, EyeCloseIcon, EyeIcon, TrashBinIcon } from "@/icons";
+import { loginSchema, type LoginFormData } from "@/lib/auth/schemas";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import { login } from "./actions";
 
-export default function LoginForm() {
-  const router = useRouter();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+interface LoginFormProps {
+  expired: boolean;
+}
+
+export default function LoginForm({ expired }: LoginFormProps) {
   const [showPassword, setShowPassword] = useState(false);
-  const passwordInputRef = useRef<HTMLInputElement>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const {
+    register,
+    handleSubmit,
+    setFocus,
+    resetField,
+    formState: { errors },
+  } = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { username: "", password: "" },
+  });
 
   const handleUsernameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      passwordInputRef.current?.focus();
+      setFocus("password");
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    router.push("/admin");
+  const onSubmit = (values: LoginFormData) => {
+    setFormError(null);
+    startTransition(async () => {
+      // Sukses → server me-redirect; yang kembali ke sini hanya kegagalan.
+      const result = await login(values);
+      setFormError(result.message);
+      resetField("password");
+    });
   };
 
   return (
@@ -41,34 +63,50 @@ export default function LoginForm() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4 sm:space-y-5">
+      {expired && !formError ? (
+        <Alert variant="warning" className="mt-6">
+          <AlertIcon />
+          <AlertDescription>Sesi Anda telah berakhir. Silakan masuk kembali.</AlertDescription>
+        </Alert>
+      ) : null}
+
+      {formError ? (
+        <Alert variant="destructive" role="alert" className="mt-6">
+          <AlertIcon />
+          <AlertDescription>{formError}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        className="mt-6 space-y-4 sm:space-y-5"
+      >
         <Field>
           <Label htmlFor="username">Username</Label>
           <Input
             id="username"
-            name="username"
             type="text"
             autoComplete="username"
             placeholder="Masukkan Username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            aria-invalid={errors.username ? "true" : undefined}
             onKeyDown={handleUsernameKeyDown}
+            {...register("username")}
           />
+          <FieldError errors={[errors.username]} />
         </Field>
 
         <Field>
           <Label htmlFor="password">Kata Sandi</Label>
           <div className="relative">
             <Input
-              ref={passwordInputRef}
               id="password"
-              name="password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Masukkan kata sandi"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={errors.password ? "true" : undefined}
               className="pe-11"
+              {...register("password")}
             />
             <button
               type="button"
@@ -85,10 +123,11 @@ export default function LoginForm() {
               )}
             </button>
           </div>
+          <FieldError errors={[errors.password]} />
         </Field>
 
-        <Button type="submit" className="w-full" size="lg">
-          Masuk
+        <Button type="submit" className="w-full" size="lg" disabled={isPending}>
+          {isPending ? "Memproses…" : "Masuk"}
         </Button>
       </form>
     </div>

@@ -17,7 +17,7 @@ import {
   TrashBinIcon,
   UserIcon,
 } from "@/icons";
-import type { AdminStatus, AdminUser } from "@/types/super-admin";
+import type { AdminUser } from "@/types/super-admin";
 import { useMemo, useState } from "react";
 
 interface AdminTableProps {
@@ -27,7 +27,8 @@ interface AdminTableProps {
   onDelete: (admin: AdminUser) => void;
 }
 
-function formatDate(isoString: string): string {
+function formatDate(isoString: string | null): string {
+  if (!isoString) return "-";
   try {
     const d = new Date(isoString);
     return new Intl.DateTimeFormat("id-ID", {
@@ -40,24 +41,20 @@ function formatDate(isoString: string): string {
   }
 }
 
-function formatDateTime(isoString: string | null): string {
-  if (!isoString) return "Belum pernah login";
-  try {
-    const d = new Date(isoString);
-    const datePart = new Intl.DateTimeFormat("id-ID", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }).format(d);
-    const timePart = new Intl.DateTimeFormat("id-ID", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).format(d);
-    return `${datePart}, ${timePart} WIB`;
-  } catch {
-    return isoString;
-  }
+function formatDateTime(isoString: string | null | undefined): string {
+  if (!isoString) return "—";
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return "—";
+  const text = new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  }).format(d);
+  return `${text} WIB`;
 }
 
 export default function AdminTable({
@@ -67,17 +64,18 @@ export default function AdminTable({
   onDelete,
 }: AdminTableProps) {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | AdminStatus>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "aktif" | "nonaktif">("all");
 
   const filteredAdmins = useMemo(() => {
     return admins.filter((admin) => {
+      const q = search.toLowerCase();
       const matchSearch =
-        admin.namaLengkap.toLowerCase().includes(search.toLowerCase()) ||
-        admin.username.toLowerCase().includes(search.toLowerCase()) ||
-        admin.kelurahan.toLowerCase().includes(search.toLowerCase());
+        admin.name.toLowerCase().includes(q) ||
+        admin.username.toLowerCase().includes(q) ||
+        (admin.email ?? "").toLowerCase().includes(q);
 
       const matchStatus =
-        statusFilter === "all" ? true : admin.status === statusFilter;
+        statusFilter === "all" ? true : admin.is_active === (statusFilter === "aktif");
 
       return matchSearch && matchStatus;
     });
@@ -169,6 +167,9 @@ export default function AdminTable({
                 Username
               </TableCell>
               <TableCell isHeader className="py-3.5 px-3 text-start text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400">
+                Email
+              </TableCell>
+              <TableCell isHeader className="py-3.5 px-3 text-start text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400">
                 Kelurahan
               </TableCell>
               <TableCell isHeader className="py-3.5 px-3 text-start text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400">
@@ -189,7 +190,7 @@ export default function AdminTable({
             {filteredAdmins.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={8}
                   className="py-12 text-center text-sm text-gray-500 dark:text-gray-400"
                 >
                   <div className="flex flex-col items-center justify-center gap-2">
@@ -213,7 +214,7 @@ export default function AdminTable({
                   <TableCell className="py-3.5 ps-4 pe-3">
                     <div className="flex items-center gap-3">
                       <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-400">
-                        {admin.namaLengkap
+                        {admin.name
                           .split(" ")
                           .map((n) => n[0])
                           .slice(0, 2)
@@ -221,7 +222,7 @@ export default function AdminTable({
                           .toUpperCase()}
                       </div>
                       <span className="font-medium text-gray-900 dark:text-white">
-                        {admin.namaLengkap}
+                        {admin.name}
                       </span>
                     </div>
                   </TableCell>
@@ -233,16 +234,23 @@ export default function AdminTable({
                     </span>
                   </TableCell>
 
+                  {/* Email */}
+                  <TableCell className="py-3.5 px-3">
+                    <span className="text-sm text-gray-700 dark:text-gray-300">
+                      {admin.email ?? "-"}
+                    </span>
+                  </TableCell>
+
                   {/* Kelurahan */}
                   <TableCell className="py-3.5 px-3">
                     <span className="text-sm text-gray-700 dark:text-gray-300">
-                      {admin.kelurahan}
+                      {admin.kelurahan ?? "—"}
                     </span>
                   </TableCell>
 
                   {/* Status */}
                   <TableCell className="py-3.5 px-3">
-                    {admin.status === "aktif" ? (
+                    {admin.is_active ? (
                       <Badge variant="light" color="success" size="sm">
                         Aktif
                       </Badge>
@@ -256,20 +264,14 @@ export default function AdminTable({
                   {/* Tanggal Dibuat */}
                   <TableCell className="py-3.5 px-3">
                     <span className="text-xs tabular-nums text-gray-600 dark:text-gray-400">
-                      {formatDate(admin.tanggalDibuat)}
+                      {formatDate(admin.created_at)}
                     </span>
                   </TableCell>
 
                   {/* Terakhir Login */}
                   <TableCell className="py-3.5 px-3">
-                    <span
-                      className={`text-xs tabular-nums ${
-                        admin.terakhirLogin
-                          ? "text-gray-600 dark:text-gray-400"
-                          : "italic text-gray-400 dark:text-gray-500"
-                      }`}
-                    >
-                      {formatDateTime(admin.terakhirLogin)}
+                    <span className="text-xs tabular-nums text-gray-600 dark:text-gray-400">
+                      {formatDateTime(admin.last_login_at)}
                     </span>
                   </TableCell>
 

@@ -5,7 +5,8 @@ import { AlertIcon, ChevronDownIcon, ClockIcon, RegenerateIcon } from "@/icons";
 import {
   DEFAULT_PUBLIC_FILTER,
   validatePublicDateRange,
-} from "@/lib/public-dashboard-service";
+} from "@/lib/filters/public-filter";
+import { defaultsForMode } from "@/lib/public-dashboard-service";
 import type {
   ActivityFilterType,
   GroupFreshnessMeta,
@@ -27,6 +28,7 @@ interface PublicFilterPanelProps {
 }
 
 const PERIOD_MODE_LABELS: Record<PeriodGranularity, string> = {
+  semua: "Seluruh Periode",
   bulanan: "Bulanan",
   mingguan: "Mingguan",
   harian: "Harian",
@@ -48,11 +50,12 @@ export default function PublicFilterPanel({
 
   const handlePeriodModeChange = (periodMode: PeriodGranularity) => {
     setDateError(null);
+    const next = defaultsForMode(filter, periodMode, options);
     if (periodMode === "kustom") {
-      setDraftStartDate(filter.startDate);
-      setDraftEndDate(filter.endDate);
+      setDraftStartDate(next.startDate);
+      setDraftEndDate(next.endDate);
     }
-    onChangeFilter({ ...filter, periodMode });
+    onChangeFilter(next);
   };
 
   const handleCustomDateChange = (nextStart: string, nextEnd: string) => {
@@ -141,7 +144,7 @@ export default function PublicFilterPanel({
                 }
                 className={selectClass}
               >
-                {(["bulanan", "mingguan", "harian", "kustom"] as const).map(
+                {(["semua", "bulanan", "mingguan", "harian", "kustom"] as const).map(
                   (mode) => (
                     <option key={mode} value={mode}>
                       {PERIOD_MODE_LABELS[mode]}
@@ -153,6 +156,12 @@ export default function PublicFilterPanel({
                 <ChevronDownIcon className="size-4" />
               </span>
             </div>
+
+            {filter.periodMode === "semua" && (
+              <div className="flex items-center px-1 text-xs font-medium text-gray-500 dark:text-gray-400">
+                Semua data tersedia
+              </div>
+            )}
 
             {filter.periodMode === "bulanan" && (
               <div className="relative">
@@ -167,9 +176,9 @@ export default function PublicFilterPanel({
                   }
                   className={selectClass}
                 >
-                  {options.availableMonths.map((month) => (
-                    <option key={month.key} value={month.key}>
-                      {month.label}
+                  {options.availableMonths.map((item) => (
+                    <option key={item.key} value={item.key}>
+                      {item.label}
                     </option>
                   ))}
                 </select>
@@ -192,9 +201,9 @@ export default function PublicFilterPanel({
                   }
                   className={selectClass}
                 >
-                  {options.availableWeeks.map((week) => (
-                    <option key={week.key} value={week.key}>
-                      {week.label}
+                  {options.availableWeeks.map((item) => (
+                    <option key={item.key} value={item.key}>
+                      {item.label}
                     </option>
                   ))}
                 </select>
@@ -255,7 +264,7 @@ export default function PublicFilterPanel({
                 <option value="all">Semua RW</option>
                 {options.availableRws.map((rw) => (
                   <option key={rw} value={rw}>
-                    {rw}
+                    RW {rw}
                   </option>
                 ))}
               </select>
@@ -280,7 +289,7 @@ export default function PublicFilterPanel({
                 <option value="all">Semua RT</option>
                 {availableRts.map((rt) => (
                   <option key={rt} value={rt}>
-                    {rt}
+                    RT {rt}
                   </option>
                 ))}
               </select>

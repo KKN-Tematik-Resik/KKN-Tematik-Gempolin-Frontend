@@ -38,6 +38,7 @@ import {
   SearchIcon,
 } from "@/icons";
 import type { RtMonitoringRow } from "@/types/admin-dashboard";
+import { formatPeriodeLabel } from "@/utils/formatters";
 import {
   compareRows,
   getRowSearchText,
@@ -94,6 +95,12 @@ export default function RtMonitoringSection({
     wilayah: string;
     text: string;
   } | null>(null);
+
+  // Snapshot demografi tidak berperiode → hanya "Semua Periode" bila tak ada periode di data.
+  const periodeOptions = useMemo(
+    () => Array.from(new Set(initialData.map((d) => d.periode).filter(Boolean))).sort().reverse(),
+    [initialData],
+  );
 
   const rwOptions = useMemo(() => {
     return Array.from(new Set(initialData.map((d) => d.rw))).sort((a, b) =>
@@ -297,8 +304,11 @@ export default function RtMonitoringSection({
               className="w-full rounded-lg border border-gray-300 bg-white py-2 ps-3 pe-9 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             >
               <option value="all">Semua Periode</option>
-              <option value="2026-11">November 2026</option>
-              <option value="2026-10">Oktober 2026</option>
+              {periodeOptions.map((p) => (
+                <option key={p} value={p}>
+                  {formatPeriodeLabel(p)}
+                </option>
+              ))}
             </select>
           </div>
 

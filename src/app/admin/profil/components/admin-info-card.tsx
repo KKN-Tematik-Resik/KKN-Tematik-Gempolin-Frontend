@@ -69,7 +69,7 @@ export default function AdminInfoCard({ initialData }: AdminInfoCardProps) {
             Deskripsi Tugas
           </p>
           <p className="text-sm font-medium text-gray-800 sm:text-base dark:text-white/90">
-            {initialData.bio}
+            {initialData.bio || "-"}
           </p>
         </div>
 
@@ -78,7 +78,7 @@ export default function AdminInfoCard({ initialData }: AdminInfoCardProps) {
             Alamat Email Dinas
           </p>
           <p className="text-sm font-medium text-gray-800 sm:text-base dark:text-white/90">
-            {initialData.email}
+            {initialData.email || "-"}
           </p>
         </div>
 
@@ -87,7 +87,7 @@ export default function AdminInfoCard({ initialData }: AdminInfoCardProps) {
             Nomor Telepon Kantor
           </p>
           <p className="text-sm font-medium tabular-nums text-gray-800 sm:text-base dark:text-white/90">
-            {initialData.phone}
+            {initialData.phone || "-"}
           </p>
         </div>
       </div>

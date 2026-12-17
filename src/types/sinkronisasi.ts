@@ -13,17 +13,15 @@ export interface SourceStatusItem {
   href?: string;
 }
 
-export type AuditStatusType = "sukses" | "rollback";
-
 export interface SyncAuditLogItem {
   id: string;
   waktuImpor: string;
-  namaBerkas: string;
+  namaBerkas: string | null; // null: belum dikirim API, tampil "—"
   sumberData: string;
   adminPelaksana: string;
   barisBerhasil: number;
   barisDitolak: number;
-  status: AuditStatusType;
+  status: string; // status batch API, dirender lewat importStatusLabel
   catatan: string;
 }
 

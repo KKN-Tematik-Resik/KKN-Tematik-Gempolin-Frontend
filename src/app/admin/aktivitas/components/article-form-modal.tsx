@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field } from "@/components/ui/field";
+import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,8 +19,11 @@ import type {
   ArticleRecord,
 } from "@/types/article";
 import { cn } from "@/utils";
+import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { articleFormSchema, type ArticleFormData } from "./article-schema";
 
 interface ArticleFormModalProps {
   mode: "create" | "edit";
@@ -37,15 +40,6 @@ const CATEGORIES: ArticleCategory[] = [
 ];
 
 const DEMO_COVER_IMAGE = "/images/cards/card-01.png";
-
-interface FormErrors {
-  title?: string;
-  subtitle?: string;
-  location?: string;
-  excerpt?: string;
-  content?: string;
-  coverImage?: string;
-}
 
 function readImageAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -70,63 +64,52 @@ export default function ArticleFormModal({
 }: ArticleFormModalProps) {
   const isEdit = mode === "edit";
 
-  const [title, setTitle] = useState("");
-  const [subtitle, setSubtitle] = useState("");
-  const [category, setCategory] = useState<ArticleCategory>("Kegiatan Warga");
-  const [location, setLocation] = useState("");
-  const [excerpt, setExcerpt] = useState("");
-  const [contentText, setContentText] = useState("");
-  const [coverImage, setCoverImage] = useState("");
-  const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [isDraggingCover, setIsDraggingCover] = useState(false);
   const [isDraggingGallery, setIsDraggingGallery] = useState(false);
-  const [errors, setErrors] = useState<FormErrors>({});
 
-  useEffect(() => {
-    if (isEdit && articleData) {
-      setTitle(articleData.title);
-      setSubtitle(articleData.subtitle);
-      setCategory(articleData.category);
-      setLocation(articleData.location);
-      setExcerpt(articleData.excerpt);
-      setContentText(articleData.content.join("\n\n"));
-      setCoverImage(articleData.coverImage);
-      setGalleryImages(articleData.galleryImages ?? []);
-    } else {
-      setTitle("");
-      setSubtitle("");
-      setCategory("Kegiatan Warga");
-      setLocation("Kelurahan Gempolsari");
-      setExcerpt("");
-      setContentText("");
-      setCoverImage("");
-      setGalleryImages([]);
-    }
-    setIsDraggingCover(false);
-    setIsDraggingGallery(false);
-    setErrors({});
-  }, [isEdit, articleData]);
+  // Modal dipasang ulang setiap dibuka, jadi defaultValues cukup dihitung sekali.
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    getValues,
+    control,
+    formState: { errors },
+  } = useForm<ArticleFormData>({
+    resolver: zodResolver(articleFormSchema),
+    defaultValues:
+      isEdit && articleData
+        ? {
+            title: articleData.title,
+            subtitle: articleData.subtitle,
+            category: articleData.category,
+            location: articleData.location,
+            excerpt: articleData.excerpt,
+            content: articleData.content.join("\n\n"),
+            coverImage: articleData.coverImage,
+            galleryImages: articleData.galleryImages ?? [],
+          }
+        : {
+            title: "",
+            subtitle: "",
+            category: "Kegiatan Warga",
+            location: "Kelurahan Gempolsari",
+            excerpt: "",
+            content: "",
+            coverImage: "",
+            galleryImages: [],
+          },
+  });
+  const coverImage = useWatch({ control, name: "coverImage" });
+  const galleryImages = useWatch({ control, name: "galleryImages" });
 
-  function validate(): boolean {
-    const nextErrors: FormErrors = {};
-    if (!title.trim()) nextErrors.title = "Judul aktivitas wajib diisi.";
-    if (!subtitle.trim())
-      nextErrors.subtitle = "Sub judul aktivitas wajib diisi.";
-    if (!location.trim()) nextErrors.location = "Lokasi aktivitas wajib diisi.";
-    if (!excerpt.trim()) nextErrors.excerpt = "Ringkasan singkat wajib diisi.";
-    if (!contentText.trim()) nextErrors.content = "Isi aktivitas wajib diisi.";
-    if (!coverImage.trim()) {
-      nextErrors.coverImage = "Gambar sampul utama wajib diunggah.";
-    }
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  }
+  const setCoverImage = (value: string) =>
+    setValue("coverImage", value, { shouldValidate: value !== "" });
 
   async function handleCoverFile(file: File | undefined) {
     if (!file || !file.type.startsWith("image/")) return;
     const dataUrl = await readImageAsDataUrl(file);
     setCoverImage(dataUrl);
-    setErrors((prev) => ({ ...prev, coverImage: undefined }));
   }
 
   async function handleGalleryFiles(fileList: FileList | null) {
@@ -136,41 +119,33 @@ export default function ArticleFormModal({
     );
     if (imageFiles.length === 0) return;
     const urls = await Promise.all(imageFiles.map(readImageAsDataUrl));
-    setGalleryImages((prev) => {
-      const merged = [...prev];
-      for (const u of urls) {
-        if (!merged.includes(u)) merged.push(u);
-      }
-      return merged;
-    });
+    // getValues: daftar terbaru setelah await, bukan snapshot render.
+    const merged = [...getValues("galleryImages")];
+    for (const u of urls) {
+      if (!merged.includes(u)) merged.push(u);
+    }
+    setValue("galleryImages", merged);
   }
 
   function handleRemoveGalleryImage(targetPath: string) {
-    setGalleryImages((prev) => prev.filter((item) => item !== targetPath));
+    setValue(
+      "galleryImages",
+      getValues("galleryImages").filter((item) => item !== targetPath),
+    );
   }
 
-  function handleSubmit() {
-    if (!validate()) return;
-    const paragraphs = contentText
+  const onSubmit = handleSubmit((values) => {
+    const paragraphs = values.content
       .split(/\n+/)
       .map((p) => p.trim())
       .filter((p) => p.length > 0);
 
     onSave(
-      {
-        title,
-        subtitle,
-        category,
-        location,
-        excerpt,
-        content: paragraphs,
-        coverImage,
-        galleryImages,
-      },
+      { ...values, content: paragraphs },
       isEdit && articleData ? articleData.id : undefined,
     );
     onClose();
-  }
+  });
 
   return (
     <Dialog
@@ -198,30 +173,20 @@ export default function ArticleFormModal({
             <Label htmlFor="aktivitas-title">Judul</Label>
             <Input
               id="aktivitas-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              {...register("title")}
               placeholder="Contoh: Kerja Bakti Pemilahan Sampah RW 04"
             />
-            {errors.title && (
-              <p className="text-xs text-red-600 dark:text-red-400">
-                {errors.title}
-              </p>
-            )}
+            <FieldError errors={[errors.title]} />
           </Field>
 
           <Field>
             <Label htmlFor="aktivitas-subtitle">Sub Judul</Label>
             <Input
               id="aktivitas-subtitle"
-              value={subtitle}
-              onChange={(e) => setSubtitle(e.target.value)}
+              {...register("subtitle")}
               placeholder="Contoh: Kolaborasi warga memilah sampah organik dan non-organik"
             />
-            {errors.subtitle && (
-              <p className="text-xs text-red-600 dark:text-red-400">
-                {errors.subtitle}
-              </p>
-            )}
+            <FieldError errors={[errors.subtitle]} />
           </Field>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -229,8 +194,7 @@ export default function ArticleFormModal({
               <Label htmlFor="aktivitas-category">Kategori</Label>
               <select
                 id="aktivitas-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as ArticleCategory)}
+                {...register("category")}
                 className="h-10.5 w-full rounded-[10px] border border-gray-300 bg-white ps-3 pe-9 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
               >
                 {CATEGORIES.map((cat) => (
@@ -245,15 +209,10 @@ export default function ArticleFormModal({
               <Label htmlFor="aktivitas-location">Lokasi</Label>
               <Input
                 id="aktivitas-location"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
+                {...register("location")}
                 placeholder="Contoh: RW 04 · Kelurahan Gempolsari"
               />
-              {errors.location && (
-                <p className="text-xs text-red-600 dark:text-red-400">
-                  {errors.location}
-                </p>
-              )}
+              <FieldError errors={[errors.location]} />
             </Field>
           </div>
 
@@ -262,15 +221,10 @@ export default function ArticleFormModal({
             <Textarea
               id="aktivitas-excerpt"
               rows={2}
-              value={excerpt}
-              onChange={(e) => setExcerpt(e.target.value)}
+              {...register("excerpt")}
               placeholder="Ringkasan singkat yang muncul pada daftar aktivitas publik..."
             />
-            {errors.excerpt && (
-              <p className="text-xs text-red-600 dark:text-red-400">
-                {errors.excerpt}
-              </p>
-            )}
+            <FieldError errors={[errors.excerpt]} />
           </Field>
 
           <Field>
@@ -278,15 +232,10 @@ export default function ArticleFormModal({
             <Textarea
               id="aktivitas-content"
               rows={4}
-              value={contentText}
-              onChange={(e) => setContentText(e.target.value)}
+              {...register("content")}
               placeholder="Tulis isi lengkap aktivitas. Pisahkan paragraf dengan Enter."
             />
-            {errors.content && (
-              <p className="text-xs text-red-600 dark:text-red-400">
-                {errors.content}
-              </p>
-            )}
+            <FieldError errors={[errors.content]} />
           </Field>
 
           {/* Dropzone Upload Gambar Sampul Utama */}
@@ -370,7 +319,6 @@ export default function ArticleFormModal({
                   onClick={(e) => {
                     e.preventDefault();
                     setCoverImage(DEMO_COVER_IMAGE);
-                    setErrors((prev) => ({ ...prev, coverImage: undefined }));
                   }}
                   className="mt-2.5 text-xs font-medium text-brand-600 underline hover:text-brand-700 dark:text-brand-400"
                 >
@@ -378,11 +326,11 @@ export default function ArticleFormModal({
                 </button>
               </label>
             )}
-            {errors.coverImage && (
+            {errors.coverImage ? (
               <p className="text-xs text-red-600 dark:text-red-400">
-                {errors.coverImage}
+                {errors.coverImage.message}
               </p>
-            )}
+            ) : null}
           </div>
 
           {/* Dropzone Upload Gambar Dokumentasi Tambahan */}
@@ -466,7 +414,7 @@ export default function ArticleFormModal({
           <Button type="button" variant="outline" onClick={onClose}>
             Batal
           </Button>
-          <Button type="button" onClick={handleSubmit}>
+          <Button type="button" onClick={() => void onSubmit()}>
             {isEdit ? "Simpan Perubahan" : "Simpan & Publikasikan"}
           </Button>
         </div>
