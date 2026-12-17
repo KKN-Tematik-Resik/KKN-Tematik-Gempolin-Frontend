@@ -1,7 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "@/i18n/navigation";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/i18n/navigation";
 import type { ParticipationIndicatorKey, RtParticipationRecord } from "@/types/spatial";
 import {
   getRwList,
@@ -9,6 +8,7 @@ import {
   type RtFeatureCollection,
 } from "@/lib/spatial-service";
 import React, { useCallback, useMemo, useState, useTransition } from "react";
+import { z } from "zod";
 import SpatialFilterBar from "./spatial-filter-bar";
 import SpatialLegend from "./spatial-legend";
 import SpatialMapCanvas from "./spatial-map-canvas";
@@ -24,6 +24,9 @@ const VALID_INDICATORS: ParticipationIndicatorKey[] = [
   "warga_memilah",
   "warga_mengolah",
 ];
+
+const ALL_CLASSES = [1, 2, 3, 4, 5];
+const legendClassesSchema = z.string().regex(/^[1-5](?:,[1-5]){0,4}$/).catch("");
 
 interface SpatialPageClientProps {
   records: RtParticipationRecord[];
@@ -50,8 +53,12 @@ export default function SpatialPageClient({ records, geojson }: SpatialPageClien
   const view: "map" | "table" =
     !geojson || searchParams.get("view") === "table" ? "table" : "map";
 
-  // State lokal untuk filter kelas interaktif pada legenda
-  const [activeClasses, setActiveClasses] = useState<number[]>([1, 2, 3, 4, 5]);
+  const rawClasses = searchParams.get("kelas");
+  const activeClasses = useMemo(() => {
+    const selected = legendClassesSchema.parse(rawClasses).split(",").map(Number);
+    const classes = ALL_CLASSES.filter((classNumber) => selected.includes(classNumber));
+    return classes.length > 0 ? classes : ALL_CLASSES;
+  }, [rawClasses]);
 
   // State pop-up wilayah RT terpilih
   const [selectedRt, setSelectedRt] = useState<SelectedRtInfo | null>(null);
@@ -70,8 +77,9 @@ export default function SpatialPageClient({ records, geojson }: SpatialPageClien
         }
       });
 
+      const query = params.toString().replaceAll("%2C", ",");
       startTransition(() => {
-        router.push(`${pathname}?${params.toString()}`, { scroll: false });
+        router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
       });
     },
     [pathname, router, searchParams],
@@ -96,7 +104,6 @@ export default function SpatialPageClient({ records, geojson }: SpatialPageClien
   };
 
   const handleReset = () => {
-    setActiveClasses([1, 2, 3, 4, 5]);
     setSelectedRt(null);
     startTransition(() => {
       router.push(pathname, { scroll: false });
@@ -105,14 +112,12 @@ export default function SpatialPageClient({ records, geojson }: SpatialPageClien
 
   // Toggle kelas pada legenda
   const handleToggleClass = (classNum: number) => {
-    setActiveClasses((prev) => {
-      if (prev.includes(classNum)) {
-        // Jika hanya tersisa satu kelas, jangan kosongkan semua
-        if (prev.length === 1) return [1, 2, 3, 4, 5];
-        return prev.filter((c) => c !== classNum);
-      }
-      return [...prev, classNum];
-    });
+    const nextClasses = activeClasses.includes(classNum)
+      ? activeClasses.filter((entry) => entry !== classNum)
+      : [...activeClasses, classNum].sort((a, b) => a - b);
+    // Melepas kelas terakhir mengembalikan semua kelas ke kondisi aktif.
+    const hasCustomClasses = nextClasses.length > 0 && nextClasses.length < ALL_CLASSES.length;
+    updateQuery({ kelas: hasCustomClasses ? nextClasses.join(",") : null });
   };
 
   // Seluruh 67 data RT untuk indikator aktif

@@ -352,7 +352,7 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
           if (!open) setDetailBulan(null);
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+        <DialogContent className="max-h-9/10 overflow-y-auto sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
               <CalendarIcon className="size-5 text-brand-600 dark:text-brand-400" />
@@ -368,7 +368,7 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
               {/* Ringkasan Cepat Bulan Terpilih */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="rounded-xl border border-gray-100 bg-gray-50/70 p-3 dark:border-gray-800 dark:bg-gray-900/40">
-                  <span className="text-[11px] font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                  <span className="text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400">
                     Total Permintaan
                   </span>
                   <p className="mt-1 text-base font-bold text-gray-900 tabular-nums dark:text-white">
@@ -376,7 +376,7 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
                   </p>
                 </div>
                 <div className="rounded-xl border border-gray-100 bg-gray-50/70 p-3 dark:border-gray-800 dark:bg-gray-900/40">
-                  <span className="text-[11px] font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                  <span className="text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400">
                     Total Terolah
                   </span>
                   <p className="mt-1 text-base font-bold text-gray-900 tabular-nums dark:text-white">
@@ -384,7 +384,7 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
                   </p>
                 </div>
                 <div className="rounded-xl border border-gray-100 bg-gray-50/70 p-3 dark:border-gray-800 dark:bg-gray-900/40">
-                  <span className="text-[11px] font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                  <span className="text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400">
                     Berat Verifikasi
                   </span>
                   <p className="mt-1 text-base font-bold text-gray-900 tabular-nums dark:text-white">
