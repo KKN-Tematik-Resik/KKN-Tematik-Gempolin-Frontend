@@ -3,6 +3,7 @@ import { z } from "zod";
 import type {
   GempolinByRegionResponse,
   GempolinCompareResponse,
+  GempolinOptionsResponse,
   GempolinSummaryResponse,
   GempolinTotals as ApiTotals,
   GempolinTrendResponse,
@@ -16,14 +17,29 @@ import type {
 import { formatPeriodeLabel, formatWibDate } from "@/utils/formatters";
 
 const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).nullable().catch(null);
-const paramsSchema = z.object({ periode: month, bandingkan: month });
+const wasteTypeParam = z
+  .string()
+  .trim()
+  .min(1)
+  .transform((v) => (v === "all" ? null : v))
+  .nullable()
+  .catch(null);
+const paramsSchema = z.object({ periode: month, bandingkan: month, jenis: wasteTypeParam });
 
 export function parseGempolinParams(
   sp: Record<string, string | string[] | undefined>,
-): { periode: string | null; bandingkan: string | null } {
+): { periode: string | null; bandingkan: string | null; jenis: string | null } {
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
-  const p = paramsSchema.parse({ periode: first(sp.periode), bandingkan: first(sp.bandingkan) });
-  return { periode: p.periode, bandingkan: p.periode && p.bandingkan !== p.periode ? p.bandingkan : null };
+  const p = paramsSchema.parse({
+    periode: first(sp.periode),
+    bandingkan: first(sp.bandingkan),
+    jenis: first(sp.jenis),
+  });
+  return {
+    periode: p.periode,
+    bandingkan: p.periode && p.bandingkan !== p.periode ? p.bandingkan : null,
+    jenis: p.jenis,
+  };
 }
 
 /** Rentang tanggal satu bulan "YYYY-MM" → { from, to }. */
@@ -69,12 +85,14 @@ export interface GempolinInput {
   daily: GempolinTrendResponse;
   byRegion: GempolinByRegionResponse;
   compare: GempolinCompareResponse | null;
+  options?: GempolinOptionsResponse | null;
 }
 
 export function buildGempolinDataset(
-  { summary, monthly, daily, byRegion, compare }: GempolinInput,
+  { summary, monthly, daily, byRegion, compare, options }: GempolinInput,
   periode: string | null,
   bandingkan: string | null,
+  jenis: string | null = null,
 ): GempolinDataset {
   const empty: ApiTotals = {
     request_count: 0,
@@ -85,6 +103,7 @@ export function buildGempolinDataset(
   };
   const sum = summary.data ?? empty;
   const { period_start: start, period_end: end } = summary.meta.source;
+  const opt = options?.data;
 
   return {
     periode,
@@ -93,6 +112,9 @@ export function buildGempolinDataset(
       : start && end
         ? `Seluruh periode (${formatWibDate(start)} – ${formatWibDate(end)})`
         : "Seluruh periode",
+    jenisSampah: jenis,
+    wasteTypeOptions: opt?.filters.waste_types ?? [],
+    wasteTypeFilterAvailable: opt?.capabilities.waste_type_filter.available ?? false,
     totals: totals(sum),
     monthly: (monthly.data?.series ?? []).map((p) => ({
       periode: p.period,

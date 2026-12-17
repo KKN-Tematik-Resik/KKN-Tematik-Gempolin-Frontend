@@ -185,6 +185,28 @@ export const gempolinCompareResponseSchema = envelope(
   z.unknown(),
 );
 
+export const gempolinOptionsResponseSchema = envelope(
+  z.object({
+    filters: z.object({
+      waste_types: z.array(z.string()),
+    }),
+    capabilities: z.object({
+      waste_type_filter: z.object({ available: z.boolean() }),
+      processing_methods: z.object({
+        available: z.boolean(),
+        items: z.array(z.string()),
+        reason: z.string(),
+      }),
+      request_statuses: z.object({
+        available: z.boolean(),
+        items: z.array(z.string()),
+        reason: z.string(),
+      }),
+    }),
+  }),
+  z.unknown(),
+);
+
 export const freshnessResponseSchema = envelope(
   z.object({ sources: z.record(z.string(), sourceMetaSchema) }),
   z.unknown(),
@@ -228,6 +250,7 @@ export type GempolinSummaryResponse = z.infer<typeof gempolinSummaryResponseSche
 export type GempolinTrendResponse = z.infer<typeof gempolinTrendResponseSchema>;
 export type GempolinByRegionResponse = z.infer<typeof gempolinByRegionResponseSchema>;
 export type GempolinCompareResponse = z.infer<typeof gempolinCompareResponseSchema>;
+export type GempolinOptionsResponse = z.infer<typeof gempolinOptionsResponseSchema>;
 export type FreshnessResponse = z.infer<typeof freshnessResponseSchema>;
 export type BankSampahResponse = z.infer<typeof bankSampahResponseSchema>;
 export type SourcesStatusResponse = z.infer<typeof sourcesStatusResponseSchema>;

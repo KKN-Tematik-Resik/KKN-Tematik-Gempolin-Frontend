@@ -3,6 +3,7 @@ import ImportActionBar from "@/components/sinkronisasi/import-action-bar";
 import {
   getGempolinByRegion,
   getGempolinCompare,
+  getGempolinOptions,
   getGempolinSummary,
   getGempolinTrend,
 } from "@/lib/api/report";
@@ -24,15 +25,16 @@ export default async function GempolinPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [token, sp] = await Promise.all([requireToken(), searchParams]);
-  const { periode, bandingkan } = parseGempolinParams(sp);
+  const { periode, bandingkan, jenis } = parseGempolinParams(sp);
   const range = periode ? monthRange(periode) : {};
+  const wasteFilter = jenis ? { waste_type: jenis } : {};
 
   // Satu Promise.all tanpa waterfall; tren bulanan & harian selalu seluruh riwayat (kecil, dipakai tabel & modal).
-  const [summary, monthly, daily, byRegion, compare] = await Promise.all([
-    withAuthRedirect(getGempolinSummary(range, token)),
-    withAuthRedirect(getGempolinTrend({ grain: "monthly" }, token)),
-    withAuthRedirect(getGempolinTrend({ grain: "daily" }, token)),
-    withAuthRedirect(getGempolinByRegion({ level: "rt", ...range }, token)),
+  const [summary, monthly, daily, byRegion, compare, options] = await Promise.all([
+    withAuthRedirect(getGempolinSummary({ ...range, ...wasteFilter }, token)),
+    withAuthRedirect(getGempolinTrend({ grain: "monthly", ...wasteFilter }, token)),
+    withAuthRedirect(getGempolinTrend({ grain: "daily", ...wasteFilter }, token)),
+    withAuthRedirect(getGempolinByRegion({ level: "rt", ...range, ...wasteFilter }, token)),
     periode && bandingkan
       ? withAuthRedirect(
           getGempolinCompare(
@@ -40,13 +42,21 @@ export default async function GempolinPage({
               ...range,
               compare_from: monthRange(bandingkan).from,
               compare_to: monthRange(bandingkan).to,
+              ...wasteFilter,
+              ...(jenis ? { compare_waste_type: jenis } : {}),
             },
             token,
           ),
         )
       : null,
+    withAuthRedirect(getGempolinOptions(token)),
   ]);
-  const dataset = buildGempolinDataset({ summary, monthly, daily, byRegion, compare }, periode, bandingkan);
+  const dataset = buildGempolinDataset(
+    { summary, monthly, daily, byRegion, compare, options },
+    periode,
+    bandingkan,
+    jenis,
+  );
 
   const gempolinSource: SourceStatusItem = {
     id: "gempolin",
