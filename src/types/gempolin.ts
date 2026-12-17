@@ -34,7 +34,7 @@ export interface GempolinKomposisiSummary {
   jenis: JenisSampah;
   label: string;
   totalTerolah: number; // kg
-  persentase: number;
+  persentase: number | null;
 }
 
 export interface GempolinTotals {

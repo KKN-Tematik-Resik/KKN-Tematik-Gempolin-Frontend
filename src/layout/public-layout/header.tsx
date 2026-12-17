@@ -102,7 +102,6 @@ export default function PublicHeader() {
             <Link
               key={href}
               href={href}
-              aria-label={label}
               aria-current={isActive ? "page" : undefined}
               className={cn(
                 "flex min-h-11 touch-manipulation flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-center text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-600 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm dark:focus-visible:outline-brand-400",

@@ -130,14 +130,16 @@ export default function GempolinOperationalBreakdown({
                   <span className="font-semibold text-gray-900 tabular-nums dark:text-white">
                     {formatWeightKg(item.totalTerolah)}{" "}
                     <span className="font-normal text-gray-500 dark:text-gray-400">
-                      ({item.persentase}%)
+                      {item.persentase === null ? "Data tidak tersedia" : `(${item.persentase}%)`}
                     </span>
                   </span>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
                   <div
                     className={`h-full rounded-full transition-all ${JENIS_BAR_COLOR[item.jenis]}`}
-                    style={{ width: `${Math.min(item.persentase, 100)}%` }}
+                    style={{
+                      width: item.persentase === null ? "0%" : `${Math.min(item.persentase, 100)}%`,
+                    }}
                   />
                 </div>
               </div>

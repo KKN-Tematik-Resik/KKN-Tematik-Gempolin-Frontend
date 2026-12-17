@@ -77,7 +77,7 @@ export default function SpatialPageClient({ records, geojson }: SpatialPageClien
         }
       });
 
-      const query = params.toString();
+      const query = params.toString().replaceAll("%2C", ",");
       startTransition(() => {
         router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
       });
