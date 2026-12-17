@@ -12,8 +12,13 @@ export type SuperadminDashboard = z.infer<typeof superadminDashboardResponseSche
 export type Session = z.infer<typeof sessionsResponseSchema>["data"]["sessions"][number];
 
 // A4: tanpa `page`, backend mengembalikan semua admin (jumlahnya kecil).
-export async function getAdmins(token: string): Promise<AdminUser[]> {
-  const res = await apiFetch({ path: "/v1/superadmin/admins", schema: adminListResponseSchema, token });
+export async function getAdmins(token: string, sort?: string): Promise<AdminUser[]> {
+  const res = await apiFetch({
+    path: "/v1/superadmin/admins",
+    query: sort ? { sort } : undefined,
+    schema: adminListResponseSchema,
+    token,
+  });
   return res.data.admins;
 }
 

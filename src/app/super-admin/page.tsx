@@ -13,5 +13,11 @@ export default async function SuperAdminPage() {
     withAuthRedirect(getSuperadminDashboard(token)),
     withAuthRedirect(getAdmins(token)),
   ]);
-  return <SuperAdminShell admins={admins} summary={dashboard.admin_summary} />;
+  return (
+    <SuperAdminShell
+      admins={admins}
+      summary={dashboard.admin_summary}
+      sessionSummary={dashboard.session_summary}
+    />
+  );
 }
