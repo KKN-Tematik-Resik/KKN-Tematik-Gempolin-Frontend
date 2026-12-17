@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Map as MapLibreMap, MapLayerMouseEvent, LayerSpecification, StyleSpecification } from "maplibre-gl";
 import { getParticipationColor } from "@/utils/calculations";
 import type { SpatialSummaryItem, ParticipationClass } from "@/types/spatial";
+import type { RtFeatureCollection } from "@/lib/spatial-service";
 import { useTheme } from "@/context/theme-context";
 import BasemapSwitcher from "./basemap-switcher";
 import {
@@ -35,6 +36,7 @@ interface HoverTooltipState {
 }
 
 interface SpatialMapInnerProps {
+  geojson: RtFeatureCollection;
   items: SpatialSummaryItem[];
   activeClasses: number[];
   onSelectRt?: (info: SelectedRtInfo) => void;
@@ -42,7 +44,6 @@ interface SpatialMapInnerProps {
 
 const GEMPOLSARI_CENTER: [number, number] = [107.55331, -6.93225];
 const GEMPOLSARI_ZOOM = 14.5;
-const GEOJSON_URL = "/data/gempolsari-rt.geojson";
 const SOURCE_ID = "rt-boundaries";
 const FILL_LAYER_ID = "rt-fill";
 const LINE_LAYER_ID = "rt-line";
@@ -123,6 +124,7 @@ function getCustomLayers(
 /** Menambahkan source GeoJSON + 4 layer peta (isi, garis, hover-fill, hover-garis) ke map */
 function addMapLayers(
   map: MapLibreMap,
+  geojson: RtFeatureCollection,
   isDark: boolean,
   fillColor: unknown[],
   fillOpacity: number,
@@ -131,7 +133,7 @@ function addMapLayers(
   if (!map.getSource(SOURCE_ID)) {
     map.addSource(SOURCE_ID, {
       type: "geojson",
-      data: GEOJSON_URL,
+      data: geojson,
       promoteId: "OBJECTID",
     });
   }
@@ -172,6 +174,7 @@ function buildFillColorExpression(
 }
 
 export default function SpatialMapInner({
+  geojson,
   items,
   activeClasses,
   onSelectRt,
@@ -180,6 +183,9 @@ export default function SpatialMapInner({
   const mapRef = useRef<MapLibreMap | null>(null);
   const itemsRef = useRef(items);
   itemsRef.current = items;
+  // Geometri dari server tetap sama selama halaman hidup; ref cukup untuk efek mount & ganti basemap.
+  const geojsonRef = useRef(geojson);
+  geojsonRef.current = geojson;
 
   const [hoverTooltip, setHoverTooltip] = useState<HoverTooltipState | null>(
     null,
@@ -242,6 +248,7 @@ export default function SpatialMapInner({
         const fillColor = buildFillColorExpression(itemsRef.current, isDark);
         addMapLayers(
           map,
+          geojsonRef.current,
           isDark,
           fillColor,
           getPolygonFillOpacity(basemapRef.current),
@@ -414,6 +421,7 @@ export default function SpatialMapInner({
     const onStyleLoad = () => {
       addMapLayers(
         map,
+        geojsonRef.current,
         isDark,
         getFillColor(),
         fillOpacity,
@@ -432,7 +440,7 @@ export default function SpatialMapInner({
           ...nextStyle.sources,
           [SOURCE_ID]: {
             type: "geojson",
-            data: GEOJSON_URL,
+            data: geojsonRef.current,
             promoteId: "OBJECTID",
           },
         },

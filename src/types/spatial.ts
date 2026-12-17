@@ -22,6 +22,7 @@ export interface RtParticipationRecord {
   rt: string; // e.g. "RT 001"
   rw: string; // e.g. "RW 001"
   indicators: Record<ParticipationIndicatorKey, RtIndicatorData>;
+  totals: { rumah: number; kk: number; warga: number };
 }
 
 export interface RtFeatureProperties {

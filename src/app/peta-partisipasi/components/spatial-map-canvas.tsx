@@ -2,17 +2,19 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import type { RtFeatureCollection } from "@/lib/spatial-service";
 import type { SpatialSummaryItem } from "@/types/spatial";
 import type { SelectedRtInfo } from "./spatial-map-inner";
 
 interface SpatialMapCanvasProps {
+  geojson: RtFeatureCollection;
   items: SpatialSummaryItem[];
   activeClasses: number[];
   onSelectRt?: (info: SelectedRtInfo) => void;
 }
 
 // Skeleton loader berukuran identik — cegah CLS (Cumulative Layout Shift)
-function MapSkeleton() {
+export function MapSkeleton() {
   return (
     <div
       className="h-[520px] w-full animate-pulse rounded-xl bg-gray-100 sm:h-[620px] lg:h-[700px] dark:bg-gray-800"
@@ -28,12 +30,14 @@ const SpatialMapInner = dynamic(() => import("./spatial-map-inner"), {
 });
 
 export default function SpatialMapCanvas({
+  geojson,
   items,
   activeClasses,
   onSelectRt,
 }: SpatialMapCanvasProps) {
   return (
     <SpatialMapInner
+      geojson={geojson}
       items={items}
       activeClasses={activeClasses}
       onSelectRt={onSelectRt}

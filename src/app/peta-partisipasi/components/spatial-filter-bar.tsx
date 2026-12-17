@@ -13,6 +13,7 @@ export interface SpatialFilterBarProps {
   rwList: string[];
   search: string;
   view: "map" | "table";
+  mapDisabled?: boolean;
   onIndicatorChange: (val: ParticipationIndicatorKey) => void;
   onRwChange: (val: string) => void;
   onSearchChange: (val: string) => void;
@@ -38,6 +39,7 @@ export default function SpatialFilterBar({
   rwList,
   search,
   view,
+  mapDisabled = false,
   onIndicatorChange,
   onRwChange,
   onSearchChange,
@@ -129,8 +131,9 @@ export default function SpatialFilterBar({
             <button
               type="button"
               onClick={() => onViewChange("map")}
+              disabled={mapDisabled}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all",
+                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50",
                 view === "map"
                   ? "bg-white text-gray-900 shadow-xs dark:bg-gray-900 dark:text-white"
                   : "text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white",

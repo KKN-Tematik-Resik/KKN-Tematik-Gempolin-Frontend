@@ -1,11 +1,9 @@
 import PublicLayout from "@/layout/public-layout";
-import {
-  DEFAULT_PUBLIC_FILTER,
-  getPublicDashboardOptions,
-  queryPublicDashboardData,
-} from "@/lib/public-dashboard-service";
+import type { SearchParams } from "@/lib/filters/public-filter";
 import type { Metadata } from "next";
-import PublicDashboardClientWrapper from "./components/public-dashboard/public-dashboard-client-wrapper";
+import { Suspense } from "react";
+import PublicDashboardData from "./components/public-dashboard/public-dashboard-data";
+import PublicDashboardSkeleton from "./components/public-dashboard/public-dashboard-skeleton";
 
 export const metadata: Metadata = {
   title: "Dashboard Publik | Gempolin Kelurahan Gempolsari",
@@ -14,16 +12,16 @@ export const metadata: Metadata = {
 };
 
 // Server Component (Pre-Task Checklist #1: page.tsx wajib Server Component)
-export default function PublicDashboardPage() {
-  const initialViewModel = queryPublicDashboardData(DEFAULT_PUBLIC_FILTER);
-  const options = getPublicDashboardOptions();
-
+export default function PublicDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
   return (
     <PublicLayout>
-      <PublicDashboardClientWrapper
-        initialViewModel={initialViewModel}
-        options={options}
-      />
+      <Suspense fallback={<PublicDashboardSkeleton />}>
+        <PublicDashboardData searchParams={searchParams} />
+      </Suspense>
     </PublicLayout>
   );
 }

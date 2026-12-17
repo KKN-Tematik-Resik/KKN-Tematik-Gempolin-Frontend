@@ -1,0 +1,73 @@
+{
+ "success": true,
+ "message": "Data berhasil diperoleh",
+ "data": {
+  "sources": [
+   {
+    "code": "gempolin",
+    "name": "Rekap Pengolahan Gempolin",
+    "integration_mode": "excel_import",
+    "active": {
+     "available": true,
+     "dataset_type": "gempolin_recap",
+     "period_start": "2026-05-20",
+     "period_end": "2026-11-09",
+     "source_updated_at": null,
+     "received_at": "2026-12-09T18:03:55+00:00",
+     "published_at": "2026-12-09T18:05:49+00:00",
+     "source_updated_at_known": false
+    },
+    "latest_attempt": {
+     "batch_id": 12,
+     "status": "published",
+     "received_at": "2026-12-09T18:03:55+00:00",
+     "valid_rows": 849,
+     "flagged_rows": 3,
+     "rejected_rows": 1,
+     "performed_by_username": "admin"
+    }
+   },
+   {
+    "code": "demography",
+    "name": "Demografi & Partisipasi",
+    "integration_mode": "excel_import",
+    "active": {
+     "available": true,
+     "dataset_type": "demography_snapshot",
+     "period_start": "2026-05-20",
+     "period_end": "2026-11-09",
+     "source_updated_at": null,
+     "received_at": "2026-12-09T18:03:55+00:00",
+     "published_at": "2026-12-09T18:05:49+00:00",
+     "source_updated_at_known": false
+    },
+    "latest_attempt": {
+     "batch_id": 11,
+     "status": "published",
+     "received_at": "2026-12-08T10:00:00+00:00",
+     "valid_rows": 67,
+     "flagged_rows": 0,
+     "rejected_rows": 0,
+     "performed_by_username": "admin"
+    }
+   },
+   {
+    "code": "bank_sampah",
+    "name": "Bank Sampah",
+    "integration_mode": "pending",
+    "active": {
+     "available": false,
+     "dataset_type": "bank_sampah",
+     "period_start": null,
+     "period_end": null,
+     "source_updated_at": null,
+     "received_at": null,
+     "published_at": null,
+     "source_updated_at_known": false
+    },
+    "latest_attempt": null
+   }
+  ]
+ },
+ "meta": []
+}

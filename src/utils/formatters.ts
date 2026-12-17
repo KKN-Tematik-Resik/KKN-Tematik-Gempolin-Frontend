@@ -73,3 +73,22 @@ export function formatPeriodeLabel(periode: string): string {
     timeZone: "Asia/Jakarta",
   }).format(date);
 }
+
+/**
+ * Formats an ISO timestamp to Indonesian date-time in WIB ("10 Des 2026, 01.05 WIB").
+ * Returns "—" when missing or invalid.
+ */
+export function formatWibTimestamp(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  const text = new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
+  }).format(date);
+  return `${text} WIB`;
+}

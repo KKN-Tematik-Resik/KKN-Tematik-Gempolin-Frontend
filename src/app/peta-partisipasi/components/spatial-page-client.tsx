@@ -2,11 +2,12 @@
 
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
-import type { ParticipationIndicatorKey } from "@/types/spatial";
+import type { ParticipationIndicatorKey, RtParticipationRecord } from "@/types/spatial";
 import {
   getRwList,
   getSpatialParticipationList,
-} from "@/data/mock/spatial-participation";
+  type RtFeatureCollection,
+} from "@/lib/spatial-service";
 import React, { useCallback, useMemo, useState, useTransition } from "react";
 import SpatialFilterBar from "./spatial-filter-bar";
 import SpatialLegend from "./spatial-legend";
@@ -24,7 +25,12 @@ const VALID_INDICATORS: ParticipationIndicatorKey[] = [
   "warga_mengolah",
 ];
 
-export default function SpatialPageClient() {
+interface SpatialPageClientProps {
+  records: RtParticipationRecord[];
+  geojson: RtFeatureCollection | null;
+}
+
+export default function SpatialPageClient({ records, geojson }: SpatialPageClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -39,10 +45,10 @@ export default function SpatialPageClient() {
     : "rumah_memilah";
 
   const rw = searchParams.get("rw") || "all";
-  const search = searchParams.get("search") || "";
-  const view = (searchParams.get("view") === "table" ? "table" : "map") as
-    | "map"
-    | "table";
+  const search = (searchParams.get("search") || "").trim().slice(0, 50);
+  // Tanpa geometri dari backend, tampilan dipaksa ke tabel.
+  const view: "map" | "table" =
+    !geojson || searchParams.get("view") === "table" ? "table" : "map";
 
   // State lokal untuk filter kelas interaktif pada legenda
   const [activeClasses, setActiveClasses] = useState<number[]>([1, 2, 3, 4, 5]);
@@ -50,7 +56,7 @@ export default function SpatialPageClient() {
   // State pop-up wilayah RT terpilih
   const [selectedRt, setSelectedRt] = useState<SelectedRtInfo | null>(null);
 
-  const rwList = useMemo(() => getRwList(), []);
+  const rwList = useMemo(() => getRwList(records), [records]);
 
   // Update query params secara atomik
   const updateQuery = useCallback(
@@ -111,8 +117,8 @@ export default function SpatialPageClient() {
 
   // Seluruh 67 data RT untuk indikator aktif
   const allIndicatorItems = useMemo(
-    () => getSpatialParticipationList({ indicator, rw: "all" }),
-    [indicator],
+    () => getSpatialParticipationList(records, { indicator, rw: "all" }),
+    [records, indicator],
   );
 
   // Rekap jumlah RT per kelas untuk disuplai ke legenda
@@ -139,13 +145,13 @@ export default function SpatialPageClient() {
   // Data terfilter sesuai parameter aktif
   const filteredItems = useMemo(
     () =>
-      getSpatialParticipationList({
+      getSpatialParticipationList(records, {
         indicator,
         rw,
         search,
         classes: activeClasses,
       }),
-    [indicator, rw, search, activeClasses],
+    [records, indicator, rw, search, activeClasses],
   );
 
   // Callback saat RT diklik di peta atau tombol tabel
@@ -170,12 +176,12 @@ export default function SpatialPageClient() {
           lngLat: [107.55331, -6.93225],
         });
         // Beralih ke tampilan peta jika pengguna berada di tampilan tabel
-        if (view === "table") {
+        if (view === "table" && geojson) {
           updateQuery({ view: "map" });
         }
       }
     },
-    [allIndicatorItems, view, updateQuery],
+    [allIndicatorItems, view, geojson, updateQuery],
   );
 
   return (
@@ -198,6 +204,7 @@ export default function SpatialPageClient() {
         rwList={rwList}
         search={search}
         view={view}
+        mapDisabled={!geojson}
         onIndicatorChange={handleIndicatorChange}
         onRwChange={handleRwChange}
         onSearchChange={handleSearchChange}
@@ -205,11 +212,21 @@ export default function SpatialPageClient() {
         onReset={handleReset}
       />
 
+      {!geojson ? (
+        <p
+          role="status"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
+        >
+          Peta wilayah belum tersedia. Data ditampilkan dalam bentuk tabel.
+        </p>
+      ) : null}
+
       {/* Konten Utama: Peta atau Tabel */}
-      {view === "map" ? (
+      {view === "map" && geojson ? (
         <div className="relative overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
           {/* Kanvas Peta MapLibre */}
           <SpatialMapCanvas
+            geojson={geojson}
             items={filteredItems}
             activeClasses={activeClasses}
             onSelectRt={handleSelectRtFromMap}
@@ -234,6 +251,7 @@ export default function SpatialPageClient() {
 
       {/* Side Drawer Rapor Lengkap RT (Demografi & 6 Indikator) */}
       <SpatialDrawer
+        records={records}
         rt={selectedRt?.rt ?? null}
         rw={selectedRt?.rw ?? null}
         isOpen={selectedRt !== null}
