@@ -106,3 +106,65 @@ test("parseGempolinParams validates months", () => {
   // bandingkan tanpa periode tidak berarti
   assert.deepEqual(svc.parseGempolinParams({ bandingkan: "2026-10" }), { periode: null, bandingkan: null });
 });
+
+test("composition merges waste types sharing a category", () => {
+  const item = (waste_type, category, kg, percent) => ({
+    waste_type,
+    category,
+    request_count: 1,
+    processed_request_count: 1,
+    verified_weight_kg: kg,
+    processed_weight_kg: kg,
+    missing_processed_request_count: 0,
+    verified_weight_percent: percent,
+    processed_weight_percent: percent,
+    request_percent: null,
+  });
+  const raw = fx("public-gempolin-summary.json");
+  raw.data.composition = [
+    item("Plastik", "non_organik", "0.100", 10),
+    item("Sisa makanan", "organik", "0.700", 70),
+    item("Kertas", "non_organik", "0.200", 20),
+  ];
+  const ds = svc.buildGempolinDataset(
+    { ...input(), summary: s.gempolinSummaryResponseSchema.parse(raw) },
+    null,
+    null,
+  );
+  assert.deepEqual(ds.composition, [
+    { jenis: "anorganik", label: "Anorganik", totalTerolah: 0.3, persentase: 30 },
+    { jenis: "organik", label: "Organik", totalTerolah: 0.7, persentase: 70 },
+  ]);
+});
+
+test("empty API data does not crash and yields empty lists", () => {
+  const empty = (res) => ({ ...res, data: null });
+  const base = input();
+  const ds = svc.buildGempolinDataset(
+    {
+      summary: empty(base.summary),
+      monthly: empty(base.monthly),
+      daily: empty(base.daily),
+      byRegion: empty(base.byRegion),
+      compare: empty(s.gempolinCompareResponseSchema.parse(fx("admin-gempolin-compare.json"))),
+    },
+    "2026-11",
+    "2026-10",
+  );
+  assert.deepEqual([ds.monthly, ds.daily, ds.perRt, ds.composition], [[], [], [], []]);
+  assert.equal(ds.comparison, null);
+});
+
+test("personal fields from the API never reach the dataset (BR-01)", () => {
+  const raw = fx("public-gempolin-by-region-level-rt.json");
+  Object.assign(raw.data.regions[0], { resident_name: "RAHASIA-NAMA", address: "RAHASIA-ALAMAT" });
+  raw.data.regions[0].region.house_number = "RAHASIA-NOMOR";
+  const byRegion = s.gempolinByRegionResponseSchema.parse(raw);
+  const ds = svc.buildGempolinDataset({ ...input(), byRegion }, null, null);
+  assert.ok(!JSON.stringify(ds).includes("RAHASIA"));
+});
+
+test("monthRange ends on the last day, including leap February", () => {
+  assert.deepEqual(svc.monthRange("2028-02"), { from: "2028-02-01", to: "2028-02-29" });
+  assert.deepEqual(svc.monthRange("2026-12"), { from: "2026-12-01", to: "2026-12-31" });
+});

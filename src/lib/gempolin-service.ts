@@ -7,7 +7,12 @@ import type {
   GempolinTotals as ApiTotals,
   GempolinTrendResponse,
 } from "@/lib/api/report-schemas";
-import type { GempolinDataset, GempolinTotals, JenisSampah } from "@/types/gempolin";
+import type {
+  GempolinDataset,
+  GempolinKomposisiSummary,
+  GempolinTotals,
+  JenisSampah,
+} from "@/types/gempolin";
 import { formatPeriodeLabel, formatWibDate } from "@/utils/formatters";
 
 const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).nullable().catch(null);
@@ -39,6 +44,23 @@ const totals = (t: ApiTotals): GempolinTotals => ({
   processedKg: t.processed_weight_kg,
   missingProcessedCount: t.missing_processed_request_count,
 });
+
+// Beberapa waste_type bisa satu kategori → satu baris per jenis. Persentasenya berpenyebut sama, jadi boleh dijumlah.
+function composition(items: NonNullable<ApiTotals["composition"]>): GempolinKomposisiSummary[] {
+  const round = (v: number) => Math.round(v * 1000) / 1000;
+  const byJenis = new Map<JenisSampah, GempolinKomposisiSummary>();
+  for (const c of items) {
+    const { jenis, label } = JENIS[c.category] ?? { jenis: "residu" as const, label: "Residu" };
+    const prev = byJenis.get(jenis);
+    byJenis.set(jenis, {
+      jenis,
+      label,
+      totalTerolah: round((prev?.totalTerolah ?? 0) + c.processed_weight_kg),
+      persentase: round((prev?.persentase ?? 0) + (c.processed_weight_percent ?? 0)),
+    });
+  }
+  return [...byJenis.values()];
+}
 
 const shortMonth = new Intl.DateTimeFormat("id-ID", { month: "short", year: "2-digit", timeZone: "UTC" });
 
@@ -105,11 +127,7 @@ export function buildGempolinDataset(
           ]
         : [],
     ),
-    composition: (sum.composition ?? []).map((c) => ({
-      ...(JENIS[c.category] ?? { jenis: "residu" as const, label: "Residu" }),
-      totalTerolah: c.processed_weight_kg,
-      persentase: c.processed_weight_percent ?? 0,
-    })),
+    composition: composition(sum.composition ?? []),
     comparison:
       compare?.data && bandingkan
         ? { bandingkan, main: totals(compare.data.main), other: totals(compare.data.comparison) }
