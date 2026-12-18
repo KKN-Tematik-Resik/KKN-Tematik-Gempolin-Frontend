@@ -6,6 +6,7 @@ import {
   freshnessResponseSchema,
   gempolinByRegionResponseSchema,
   gempolinCompareResponseSchema,
+  gempolinProcessingMethodsResponseSchema,
   gempolinSummaryResponseSchema,
   gempolinTrendResponseSchema,
   mapResponseSchema,
@@ -66,6 +67,8 @@ export const getGempolinTrend = (q: ReportQuery, token?: string) =>
   report("/gempolin/trend", gempolinTrendResponseSchema, q, token);
 export const getGempolinByRegion = (q: ReportQuery, token?: string) =>
   report("/gempolin/by-region", gempolinByRegionResponseSchema, q, token);
+export const getGempolinProcessingMethods = (q: ReportQuery, token?: string) =>
+  report("/gempolin/processing-methods", gempolinProcessingMethodsResponseSchema, q, token);
 export const getDataFreshness = (token?: string) =>
   report("/data-freshness", freshnessResponseSchema, {}, token);
 export const getBankSampahSummary = (token?: string) =>

@@ -20,7 +20,6 @@ export interface PublicFilterState {
 
 export interface ProcessingMethodMetric {
   method: string;
-  weightKg: number;
   requestCount: number;
 }
 
