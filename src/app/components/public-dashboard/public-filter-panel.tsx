@@ -414,6 +414,11 @@ export default function PublicFilterPanel({
           <span>{dateError}</span>
         </div>
       )}
+
+      <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+        Filter periode hanya berlaku pada data Gempolin; data demografi dan
+        partisipasi bersifat snapshot tetap.
+      </p>
     </section>
   );
 }

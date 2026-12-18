@@ -29,8 +29,8 @@ export default function ProcessingMethodChart({
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
-  const totalWeightKg = methods.reduce((sum, m) => sum + m.weightKg, 0);
-  const maxWeight = methods.reduce((max, m) => Math.max(max, m.weightKg), 0);
+  const totalRequests = methods.reduce((sum, m) => sum + m.requestCount, 0);
+  const maxRequests = methods.reduce((max, m) => Math.max(max, m.requestCount), 0);
 
   const chartOptions: ApexOptions = {
     chart: {
@@ -51,7 +51,7 @@ export default function ProcessingMethodChart({
     dataLabels: {
       enabled: true,
       textAnchor: "start",
-      formatter: (val: number) => `${val.toLocaleString("id-ID")} kg`,
+      formatter: (val: number) => `${val.toLocaleString("id-ID")} request`,
       offsetX: 8,
       style: {
         fontSize: "11px",
@@ -67,9 +67,10 @@ export default function ProcessingMethodChart({
     },
     xaxis: {
       categories: methods.map((m) => m.method),
-      max: maxWeight > 0 ? Math.ceil(maxWeight * 1.28) : undefined,
+      max: maxRequests > 0 ? Math.ceil(maxRequests * 1.28) : undefined,
       labels: {
-        formatter: (val: string) => `${Number(val).toLocaleString("id-ID")} kg`,
+        formatter: (val: string) =>
+          `${Math.round(Number(val)).toLocaleString("id-ID")}`,
         style: {
           colors: isDark ? "#CBD5E1" : "#475569",
           fontSize: "11px",
@@ -90,17 +91,10 @@ export default function ProcessingMethodChart({
     tooltip: {
       theme: isDark ? "dark" : "light",
       y: {
-        formatter: (val: number, opts?: { dataPointIndex?: number }) => {
-          const item =
-            opts?.dataPointIndex !== undefined
-              ? methods[opts.dataPointIndex]
-              : undefined;
+        formatter: (val: number) => {
           const pct =
-            totalWeightKg > 0 ? ((val / totalWeightKg) * 100).toFixed(1) : "0.0";
-          const reqPart = item
-            ? ` · ${item.requestCount.toLocaleString("id-ID")} request`
-            : "";
-          return `${val.toLocaleString("id-ID")} kg (${pct}%)${reqPart}`;
+            totalRequests > 0 ? ((val / totalRequests) * 100).toFixed(1) : "0.0";
+          return `${val.toLocaleString("id-ID")} request (${pct}%)`;
         },
       },
     },
@@ -108,8 +102,8 @@ export default function ProcessingMethodChart({
 
   const chartSeries = [
     {
-      name: "Volume Pengolahan",
-      data: methods.map((m) => m.weightKg),
+      name: "Jumlah Request",
+      data: methods.map((m) => m.requestCount),
     },
   ];
 
@@ -121,7 +115,7 @@ export default function ProcessingMethodChart({
         </h3>
         <IndicatorHelp
           title="Pengolahan per Metode"
-          description="Distribusi agregat volume pengolahan sampah berdasarkan metode pengolahan pada wilayah dan periode terpilih."
+          description="Distribusi agregat jumlah request pengolahan sampah berdasarkan metode pengolahan pada wilayah dan periode terpilih."
         />
       </div>
 
@@ -139,7 +133,7 @@ export default function ProcessingMethodChart({
             options={chartOptions}
             series={chartSeries}
             type="bar"
-            height={250}
+            height={Math.max(250, methods.length * 32)}
           />
         )}
       </div>

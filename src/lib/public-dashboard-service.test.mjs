@@ -77,6 +77,28 @@ test("processing method unavailable when API null", () => {
   assert.deepEqual(vm.gempolin.metodeBreakdown, []);
 });
 
+test("maps processing methods from /gempolin/processing-methods", () => {
+  const processingMethods = s.gempolinProcessingMethodsResponseSchema.parse({
+    success: true,
+    message: "ok",
+    data: {
+      total_method_request_count: 15,
+      unit: "request",
+      methods: [
+        { method: "komposter", label: "Metode: Komposter", request_count: 10, request_percent: 66.7 },
+        { method: "loseda", label: "Metode: Loseda", request_count: 5, request_percent: 33.3 },
+      ],
+    },
+    meta: { source: summary.meta.sources.gempolin },
+  });
+  const vm = svc.buildPublicDashboard({ summary, trend, byRegion, processingMethods }, D);
+  assert.equal(vm.gempolin.processingMethodAvailable, true);
+  assert.deepEqual(vm.gempolin.metodeBreakdown, [
+    { method: "Komposter", requestCount: 10 },
+    { method: "Loseda", requestCount: 5 },
+  ]);
+});
+
 test("trend points come from monthly series", () => {
   const vm = svc.buildPublicDashboard({ summary, trend, byRegion }, D);
   assert.equal(vm.gempolin.trendPoints.length, 7);

@@ -2,6 +2,7 @@
 // Murni (tanpa fetch) agar bisa diuji dengan fixture asli.
 import type {
   GempolinByRegionResponse,
+  GempolinProcessingMethodsResponse,
   GempolinTrendResponse,
   RegionsResponse,
   SourceMeta,
@@ -23,6 +24,7 @@ export interface PublicDashboardInput {
   summary: SummaryResponse | null;
   trend: GempolinTrendResponse | null;
   byRegion: GempolinByRegionResponse | null;
+  processingMethods?: GempolinProcessingMethodsResponse | null;
 }
 
 const indicator = (v: { numerator: number; denominator: number }): AggregatedIndicator => ({
@@ -64,7 +66,7 @@ function scopeLabel(f: PublicFilterState, kelurahan: string): string {
 }
 
 export function buildPublicDashboard(
-  { summary, trend, byRegion }: PublicDashboardInput,
+  { summary, trend, byRegion, processingMethods }: PublicDashboardInput,
   filter: PublicFilterState,
 ): PublicDashboardViewModel {
   const sources = summary?.meta.sources;
@@ -111,9 +113,15 @@ export function buildPublicDashboard(
       processedRequests: gem?.processed_request_count ?? null,
       organikKg,
       nonOrganikKg,
-      // API belum menyediakan dimensi metode pengolahan (meta.sources.processing_by_method).
-      processingMethodAvailable: sources?.processing_by_method?.available ?? false,
-      metodeBreakdown: [],
+      processingMethodAvailable: Boolean(
+        processingMethods
+          ? processingMethods.meta.source.available && processingMethods.data?.methods
+          : sources?.processing_by_method?.available,
+      ),
+      metodeBreakdown: (processingMethods?.data?.methods ?? []).map((m) => ({
+        method: m.label.replace(/^Metode:\s*/i, ""),
+        requestCount: m.request_count,
+      })),
       rtBreakdown: (byRegion?.data?.regions ?? []).flatMap((r) =>
         r.region.rw && r.region.rt
           ? [
