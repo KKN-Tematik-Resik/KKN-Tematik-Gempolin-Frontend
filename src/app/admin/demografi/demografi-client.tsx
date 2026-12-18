@@ -8,9 +8,10 @@ import DemografiFilterBar from "@/components/shared/demografi-filter-bar";
 import DemografiHierarchyTable from "@/components/shared/demografi-hierarchy-table";
 import IndicatorCard from "@/components/shared/indicator-card";
 import MetricCard from "@/components/shared/metric-card";
+import { Badge } from "@/components/ui/badge";
 import { getSpatialParticipationList, type RtFeatureCollection } from "@/lib/spatial-service";
 import { useDashboardFilters } from "@/hooks/use-dashboard-filters";
-import { BoxIcon, UserCircleIcon, UsersIcon } from "@/icons";
+import { AlertIcon, BoxIcon, UserCircleIcon, UsersIcon } from "@/icons";
 import ImportActionBar from "@/components/sinkronisasi/import-action-bar";
 import type { SourceStatusItem } from "@/types/sinkronisasi";
 import type {
@@ -19,13 +20,16 @@ import type {
   ObjekType,
 } from "@/types/demografi";
 import type { ParticipationIndicatorKey, RtParticipationRecord } from "@/types/spatial";
-import { aggregateDemografiMetrics, calculateParticipationRate } from "@/utils";
-import React, { useCallback, useMemo, useState } from "react";
+import { aggregateDemografiMetrics, calculateParticipationRate, formatNumber } from "@/utils";
+import React, { useMemo, useState } from "react";
+import { z } from "zod";
 
 export interface DemografiClientProps {
   initialData: DemografiDataset;
   records: RtParticipationRecord[];
   geojson: RtFeatureCollection | null;
+  demografiSource?: SourceStatusItem;
+  completeness?: { completeCount: number; incompleteCount: number; totalCount: number };
 }
 
 const OBJEK_DISPLAY_NAMES: Record<ObjekType, string> = {
@@ -34,21 +38,51 @@ const OBJEK_DISPLAY_NAMES: Record<ObjekType, string> = {
   warga: "Warga (Jiwa)",
 };
 
-const DEMOGRAFI_SOURCE: SourceStatusItem = {
+const DEMOGRAFI_SOURCE: Omit<SourceStatusItem, "periodeLaporan"> = {
   id: "demografi",
   namaSumber: "Data Demografi & 6 Indikator Partisipasi",
   kategori: "Sensus Warga Kelurahan",
   frekuensi: "Bulanan",
-  periodeLaporan: "November 2026",
   waktuSumber: "-",
   waktuImpor: "-",
   status: "perlu_pembaruan",
   keterangan: "",
 };
 
-export default function DemografiClient({ initialData, records, geojson }: DemografiClientProps) {
-  const { getFilter, setFilters, resetFilters, isPending } =
-    useDashboardFilters();
+const ALL_CLASSES = [1, 2, 3, 4, 5];
+const legendClassesSchema = z.string().regex(/^[1-5](?:,[1-5]){0,4}$/).catch("");
+
+function parseLegendClasses(value: string | null): number[] {
+  const selected = legendClassesSchema.parse(value).split(",").map(Number);
+  const classes = ALL_CLASSES.filter((classNum) => selected.includes(classNum));
+  return classes.length > 0 ? classes : ALL_CLASSES;
+}
+
+function setDemografiFilter(key: string, value: string | null) {
+  const url = new URL(window.location.href);
+  if (!value || value === "all") {
+    url.searchParams.delete(key);
+  } else {
+    url.searchParams.set(key, value);
+  }
+
+  // Pertahankan format koma literal untuk parameter kelas saat filter lain berubah.
+  url.search = url.search.replace(/([?&]kelas=[^&]*)/, (param) =>
+    param.replaceAll("%2C", ","),
+  );
+  if (url.href !== window.location.href) {
+    window.history.pushState(null, "", url);
+  }
+}
+
+export default function DemografiClient({
+  initialData,
+  records,
+  geojson,
+  demografiSource,
+  completeness,
+}: DemografiClientProps) {
+  const { getFilter, resetFilters, isPending } = useDashboardFilters();
 
   // Membaca nilai filter dari URL (Single Source of Truth)
   const rawObjek = getFilter("objek", "rumah");
@@ -64,8 +98,10 @@ export default function DemografiClient({ initialData, records, geojson }: Demog
   const activeAktivitas: AktivitasType =
     rawAktivitas === "mengolah" ? "mengolah" : "memilah";
 
+  const rawClasses = getFilter("kelas");
+  const activeClasses = useMemo(() => parseLegendClasses(rawClasses), [rawClasses]);
+
   // State lokal untuk interaksi peta spasial
-  const [activeClasses, setActiveClasses] = useState<number[]>([1, 2, 3, 4, 5]);
   const [selectedRt, setSelectedRt] = useState<SelectedRtInfo | null>(null);
 
   // Opsi dropdown RW
@@ -153,15 +189,15 @@ export default function DemografiClient({ initialData, records, geojson }: Demog
     });
   }, [records, spatialIndicatorKey, normalizedRwForSpatial, activeClasses]);
 
-  const handleToggleClass = useCallback((classNum: number) => {
-    setActiveClasses((prev) => {
-      if (prev.includes(classNum)) {
-        if (prev.length === 1) return [1, 2, 3, 4, 5];
-        return prev.filter((c) => c !== classNum);
-      }
-      return [...prev, classNum];
-    });
-  }, []);
+  const handleToggleClass = (classNum: number) => {
+    const currentClasses = parseLegendClasses(new URLSearchParams(window.location.search).get("kelas"));
+    const nextClasses = currentClasses.includes(classNum)
+      ? currentClasses.filter((entry) => entry !== classNum)
+      : [...currentClasses, classNum].sort((a, b) => a - b);
+    const hasCustomClasses =
+      nextClasses.length > 0 && nextClasses.length < ALL_CLASSES.length;
+    setDemografiFilter("kelas", hasCustomClasses ? nextClasses.join(",") : null);
+  };
 
   const wilayahLabel =
     selectedRw && selectedRw !== "all"
@@ -169,17 +205,37 @@ export default function DemografiClient({ initialData, records, geojson }: Demog
       : "Seluruh Kelurahan Gempolsari";
 
   const objekName = OBJEK_DISPLAY_NAMES[activeObjek];
+  const source = demografiSource ?? {
+    ...DEMOGRAFI_SOURCE,
+    periodeLaporan: initialData.label,
+  };
+  const sourceStatus = source.status === "mutakhir" ? "Terkini" : "Perlu Diperbarui";
+  const importSubtitle = [
+    `Periode aktif: ${source.periodeLaporan}`,
+    demografiSource ? sourceStatus : null,
+    `Siklus Pembaruan: ${source.frekuensi} (WIB)`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="space-y-6">
       <ImportActionBar
         title="Pembaruan Data Demografi"
-        defaultSubtitle={`Periode aktif: ${initialData.label} · Siklus Pembaruan: Bulanan (WIB)`}
+        defaultSubtitle={importSubtitle}
         buttonLabel="Impor Data Demografi"
         successEntityLabel="Data demografi"
-        source={DEMOGRAFI_SOURCE}
+        source={source}
         datasetType="demography_snapshot"
       />
+
+      {completeness && completeness.incompleteCount > 0 ? (
+        <Badge variant="light" color="warning" size="sm" className="tabular-nums">
+          <AlertIcon aria-hidden="true" />
+          Data belum lengkap di {formatNumber(completeness.incompleteCount)} dari{" "}
+          {formatNumber(completeness.totalCount)} RT
+        </Badge>
+      ) : null}
 
       {/* 3 Kartu Ringkasan Demografi Tingkat Kelurahan */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
@@ -212,9 +268,9 @@ export default function DemografiClient({ initialData, records, geojson }: Demog
         selectedRw={selectedRw}
         rwOptions={rwOptions}
         activeView={activeView}
-        onObjekChange={(objek) => setFilters({ objek })}
-        onRwChange={(rw) => setFilters({ rw })}
-        onViewChange={(view) => setFilters({ view })}
+        onObjekChange={(objek) => setDemografiFilter("objek", objek)}
+        onRwChange={(rw) => setDemografiFilter("rw", rw)}
+        onViewChange={(view) => setDemografiFilter("view", view)}
         onReset={() => resetFilters()}
         isPending={isPending}
       />
@@ -274,7 +330,7 @@ export default function DemografiClient({ initialData, records, geojson }: Demog
               <div className="inline-flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
                 <button
                   type="button"
-                  onClick={() => setFilters({ aktivitas: "memilah" })}
+                  onClick={() => setDemografiFilter("aktivitas", "memilah")}
                   disabled={isPending}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeAktivitas === "memilah"
@@ -286,7 +342,7 @@ export default function DemografiClient({ initialData, records, geojson }: Demog
                 </button>
                 <button
                   type="button"
-                  onClick={() => setFilters({ aktivitas: "mengolah" })}
+                  onClick={() => setDemografiFilter("aktivitas", "mengolah")}
                   disabled={isPending}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeAktivitas === "mengolah"
@@ -317,7 +373,7 @@ export default function DemografiClient({ initialData, records, geojson }: Demog
               )}
 
               {/* Floating Legend Overlay */}
-              <div className="pointer-events-auto absolute bottom-4 left-4 z-10 max-w-xs">
+              <div className="pointer-events-auto absolute bottom-4 start-4 z-10 max-w-xs">
                 <SpatialLegend
                   activeClasses={activeClasses}
                   onToggleClass={handleToggleClass}
@@ -327,7 +383,7 @@ export default function DemografiClient({ initialData, records, geojson }: Demog
             </div>
           </div>
 
-          Footer Card
+          {/* Footer Card */}
           <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800 dark:text-gray-400">
             <span className="tabular-nums">
               Menampilkan {filteredSpatialItems.length} poligon RT ({wilayahLabel})
