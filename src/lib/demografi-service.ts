@@ -1,8 +1,10 @@
 // Region RT dari /participation/map → hierarki Kelurahan > RW > RT untuk A-04.
-import type { ParticipationRegion, SourceMeta } from "@/lib/api/report-schemas";
+import type { ParticipationRegion, SourceMeta, SourcesStatusResponse } from "@/lib/api/report-schemas";
+import { importStatusLabel } from "@/lib/import/schemas";
 import type { DemografiDataset, DemografiRtData, DemografiRwData } from "@/types/demografi";
+import type { SourceStatusItem } from "@/types/sinkronisasi";
 import { aggregateDemografiMetrics } from "@/utils/calculations";
-import { formatWibDate } from "@/utils/formatters";
+import { formatNumber, formatWibDate, formatWibTimestamp } from "@/utils/formatters";
 
 // Tanggal kalender WIB (UTC+7) dari timestamp ISO (BR-04).
 const wibDay = (iso: string) => new Date(Date.parse(iso) + 7 * 3_600_000).toISOString().slice(0, 10);
@@ -47,4 +49,44 @@ export function buildDemografiDataset(rtRegions: ParticipationRegion[], source: 
     },
     daftarRw,
   };
+}
+
+/** Item demography_snapshot dari /admin/sources/status; tetap aman bila sumbernya belum ada di respons. */
+export function buildDemografiSourceStatus(sources: SourcesStatusResponse): SourceStatusItem {
+  const item = sources.data?.sources.find((s) => s.active.dataset_type === "demography_snapshot");
+  const active = item?.active;
+  const attempt = item?.latest_attempt;
+  const available = active?.available ?? false;
+
+  return {
+    id: "demography",
+    namaSumber: item?.name ?? "Demografi & Partisipasi",
+    kategori: "Survei Rumah Tangga & Pilah-Olah",
+    frekuensi: "Bulanan",
+    periodeLaporan: !available
+      ? "-"
+      : active?.period_start && active.period_end
+        ? `${formatWibDate(active.period_start)} – ${formatWibDate(active.period_end)}`
+        : "Snapshot terbaru",
+    waktuSumber: active?.source_updated_at ? formatWibTimestamp(active.source_updated_at) : "Tidak diketahui",
+    waktuImpor: formatWibTimestamp(active?.received_at),
+    status: available ? "mutakhir" : "perlu_pembaruan",
+    keterangan: attempt
+      ? `Impor terakhir: ${importStatusLabel(attempt.status)} · ${formatNumber(attempt.valid_rows)} baris valid.`
+      : available
+        ? "Data aktif dan tampil di dashboard."
+        : "Belum ada data aktif dari sumber ini.",
+    href: "/admin/demografi",
+  };
+}
+
+/** Kelengkapan data per RT; region tingkat RW/kelurahan tidak ikut dihitung. */
+export function buildDemografiCompleteness(regions: ParticipationRegion[]): {
+  completeCount: number;
+  incompleteCount: number;
+  totalCount: number;
+} {
+  const rts = regions.filter((r) => r.region.level === "rt");
+  const completeCount = rts.filter((r) => r.complete).length;
+  return { completeCount, incompleteCount: rts.length - completeCount, totalCount: rts.length };
 }

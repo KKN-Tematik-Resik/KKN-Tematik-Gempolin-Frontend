@@ -80,3 +80,72 @@ test("participation pct uses BR-05", () => {
   const row = svc.buildAdminDashboard(input()).rows[0];
   assert.equal(row.partisipasiMemilahPct, (row.rumahMemilah / row.totalRumah) * 100);
 });
+
+test("import_quality is the primary source of flagged/rejected counts", () => {
+  const raw = fx("public-summary.json");
+  raw.data.import_quality = {
+    scope: "latest_attempt",
+    flagged_rows_latest_attempt_total: 0,
+    rejected_rows_latest_attempt_total: 7,
+    failed_batches_latest_attempt_total: 1,
+    rejected_batches_latest_attempt_total: 2,
+    by_source: [{ code: "gempolin", flagged_rows: 0 }],
+  };
+  const { metrics } = svc.buildAdminDashboard({ ...input(), summary: s.summaryResponseSchema.parse(raw) });
+  assert.equal(metrics.flaggedRowsCount, 0); // 0 nyata tidak jatuh ke fallback (3)
+  assert.equal(metrics.rejectedRowsCount, 7);
+});
+
+test("null or malformed import_quality falls back to latest attempts", () => {
+  for (const quality of [null, { flagged_rows_latest_attempt_total: "banyak" }]) {
+    const raw = fx("public-summary.json");
+    raw.data.import_quality = quality;
+    const { metrics } = svc.buildAdminDashboard({ ...input(), summary: s.summaryResponseSchema.parse(raw) });
+    assert.equal(metrics.flaggedRowsCount, 3);
+    assert.equal(metrics.rejectedRowsCount, 1);
+  }
+});
+
+test("RT only present in gempolin is kept with null demography", () => {
+  const i = input();
+  const [removed] = i.demographyRt.data.regions.splice(0, 1);
+  i.gempolinRt.meta.source.received_at = "2026-12-10T18:00:00+00:00";
+  const id = `${removed.region.rw}-${removed.region.rt}`;
+  const g = i.gempolinRt.data.regions.find((r) => `${r.region.rw}-${r.region.rt}` === id);
+  const { rows } = svc.buildAdminDashboard(i);
+  assert.equal(rows.length, 67);
+  assert.equal(new Set(rows.map((r) => r.id)).size, 67);
+  const row = rows.find((r) => r.id === id);
+  assert.equal(row.rw, `RW ${removed.region.rw}`);
+  assert.equal(row.rt, `RT ${removed.region.rt}`);
+  for (const key of [
+    "totalRumah",
+    "totalKk",
+    "totalWarga",
+    "rumahMemilah",
+    "rumahMengolah",
+    "partisipasiMemilahPct",
+    "partisipasiMengolahPct",
+  ]) {
+    assert.equal(row[key], null, key);
+  }
+  assert.equal(row.gempolinRequests, g.request_count);
+  assert.equal(row.gempolinProcessedKg, g.processed_weight_kg);
+  assert.equal(row.statusKualitas, "kosong");
+  assert.match(row.terakhirDiperbarui, /^11 Des 2026.*01\.00 WIB$/); // 18:00Z = 01:00 WIB esoknya (BR-04)
+});
+
+test("BR-07: real zero stays 0, in joined and gempolin-only rows", () => {
+  const i = input();
+  // RT 01 RW 02 di fixture: 0 permintaan, "0.000" kg
+  const find = (rows) => rows.find((r) => r.id === "02-01");
+  const joined = find(svc.buildAdminDashboard(i).rows);
+  assert.equal(joined.gempolinRequests, 0);
+  assert.equal(joined.gempolinProcessedKg, 0);
+  i.demographyRt.data.regions = i.demographyRt.data.regions.filter(
+    (r) => !(r.region.rw === "02" && r.region.rt === "01"),
+  );
+  const only = find(svc.buildAdminDashboard(i).rows);
+  assert.equal(only.gempolinRequests, 0);
+  assert.equal(only.gempolinProcessedKg, 0);
+});

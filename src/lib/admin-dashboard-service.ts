@@ -40,6 +40,7 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
     .sort()
     .at(-1);
   const gem = summary.data?.gempolin;
+  const quality = summary.data?.import_quality;
 
   const statuses = list.flatMap((s): DataSourceStatus[] => {
     const type = s.active.dataset_type ? SOURCE_TYPES[s.active.dataset_type] : undefined;
@@ -66,7 +67,7 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
   );
   const updated = formatWibTimestamp(demographyRt.meta.source.received_at);
 
-  const rows = (demographyRt.data?.regions ?? []).flatMap(({ region, counts, complete }): RtMonitoringRow[] => {
+  const demographyRows = (demographyRt.data?.regions ?? []).flatMap(({ region, counts, complete }): RtMonitoringRow[] => {
     if (!region.rw || !region.rt) return [];
     const g = gemByRt.get(`${region.rw}-${region.rt}`);
     return [
@@ -91,16 +92,45 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
     ];
   });
 
+  // RT yang hanya ada di Gempolin tetap tampil; demografinya null, bukan 0 (BR-07).
+  const demographyIds = new Set(demographyRows.map((r) => r.id));
+  const gempolinUpdated = formatWibTimestamp(gempolinRt.meta.source.received_at);
+  const gempolinOnlyRows = [...gemByRt].flatMap(([id, g]): RtMonitoringRow[] => {
+    if (!g.region.rw || !g.region.rt || demographyIds.has(id)) return [];
+    return [
+      {
+        id,
+        rw: `RW ${g.region.rw}`,
+        rt: `RT ${g.region.rt}`,
+        kodeWilayah: "",
+        periode: "",
+        totalRumah: null,
+        totalKk: null,
+        totalWarga: null,
+        rumahMemilah: null,
+        rumahMengolah: null,
+        partisipasiMemilahPct: null,
+        partisipasiMengolahPct: null,
+        gempolinRequests: g.request_count,
+        gempolinProcessedKg: g.processed_weight_kg,
+        statusKualitas: "kosong",
+        terakhirDiperbarui: gempolinUpdated,
+      },
+    ];
+  });
+
   return {
     metrics: {
       totalRequests: gem?.request_count ?? 0,
       totalProcessedWeightKg: gem?.processed_weight_kg ?? 0,
       verifiedWeightKg: gem?.verified_weight_kg ?? 0,
-      flaggedRowsCount: attempts.reduce((n, a) => n + a.flagged_rows, 0),
-      rejectedRowsCount: attempts.reduce((n, a) => n + a.rejected_rows, 0),
+      flaggedRowsCount:
+        quality?.flagged_rows_latest_attempt_total ?? attempts.reduce((n, a) => n + a.flagged_rows, 0),
+      rejectedRowsCount:
+        quality?.rejected_rows_latest_attempt_total ?? attempts.reduce((n, a) => n + a.rejected_rows, 0),
       lastImportDate: lastReceived ? formatWibTimestamp(lastReceived) : "-",
     },
     statuses,
-    rows,
+    rows: [...demographyRows, ...gempolinOnlyRows],
   };
 }
