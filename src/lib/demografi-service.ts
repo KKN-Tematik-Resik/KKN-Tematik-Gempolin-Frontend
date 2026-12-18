@@ -79,7 +79,7 @@ export function buildDemografiSourceStatus(
     kategori: "Survei Rumah Tangga & Pilah-Olah",
     frekuensi: "Bulanan",
     periodeLaporan: !available
-      ? "-"
+      ? "Data tidak tersedia"
       : active?.period_start && active.period_end
         ? `${formatWibDate(active.period_start)} – ${formatWibDate(active.period_end)}`
         : "Snapshot terbaru",

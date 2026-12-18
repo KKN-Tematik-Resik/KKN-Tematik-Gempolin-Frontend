@@ -120,7 +120,7 @@ export const regionsResponseSchema = envelope(
   z.unknown(),
 );
 
-// Dipakai juga oleh dashboard publik: bentuk tak terduga jadi null (fallback latest_attempt), bukan halaman galat.
+// Dipakai juga oleh dashboard publik: bentuk tak terduga jadi null, bukan halaman galat.
 const importQualitySchema = z.object({
   flagged_rows_latest_attempt_total: z.number().nullish(),
   rejected_rows_latest_attempt_total: z.number().nullish(),

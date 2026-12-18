@@ -85,7 +85,7 @@ test("source status: snapshot without period, unknown source time, unavailable",
   payload.data.sources[1].active.available = false;
   const inactive = sourceStatus(payload);
   assert.equal(inactive.status, "perlu_pembaruan");
-  assert.equal(inactive.periodeLaporan, "-");
+  assert.equal(inactive.periodeLaporan, "Data tidak tersedia");
 });
 
 test("source status falls back when demography is missing", () => {
@@ -95,7 +95,7 @@ test("source status falls back when demography is missing", () => {
     const item = sourceStatus(p);
     assert.equal(item.id, "demography");
     assert.equal(item.status, "perlu_pembaruan");
-    assert.equal(item.periodeLaporan, "-");
+    assert.equal(item.periodeLaporan, "Data tidak tersedia");
     assert.equal(item.waktuSumber, "Tidak diketahui");
     assert.equal(item.waktuImpor, "—");
     assert.equal(item.keterangan, "Belum ada data aktif dari sumber ini.");

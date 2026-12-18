@@ -81,7 +81,7 @@ test("participation pct uses BR-05", () => {
   assert.equal(row.partisipasiMemilahPct, (row.rumahMemilah / row.totalRumah) * 100);
 });
 
-test("import_quality is the primary source of flagged/rejected counts", () => {
+test("import_quality is only used when no sources are listed", () => {
   const raw = fx("public-summary.json");
   raw.data.import_quality = {
     scope: "latest_attempt",
@@ -91,12 +91,20 @@ test("import_quality is the primary source of flagged/rejected counts", () => {
     rejected_batches_latest_attempt_total: 2,
     by_source: [{ code: "gempolin", flagged_rows: 0 }],
   };
-  const { metrics } = svc.buildAdminDashboard({ ...input(), summary: s.summaryResponseSchema.parse(raw) });
-  assert.equal(metrics.flaggedRowsCount, 0); // 0 nyata tidak jatuh ke fallback (3)
-  assert.equal(metrics.rejectedRowsCount, 7);
+  const i = { ...input(), summary: s.summaryResponseSchema.parse(raw) };
+  i.sources.data.sources = [];
+  for (const data of [i.sources.data, null]) {
+    const { metrics } = svc.buildAdminDashboard({ ...i, sources: { ...i.sources, data } });
+    assert.equal(metrics.flaggedRowsCount, 0);
+    assert.equal(metrics.rejectedRowsCount, 7);
+  }
+
+  // Hanya bank sampah yang terdaftar → totalnya bisa milik bank sampah, jadi tidak dipakai
+  i.sources.data.sources = input().sources.data.sources.filter((x) => x.code === "bank_sampah");
+  assert.equal(svc.buildAdminDashboard(i).metrics.rejectedRowsCount, 0);
 });
 
-test("null or malformed import_quality falls back to latest attempts", () => {
+test("null or malformed import_quality does not break the dashboard", () => {
   for (const quality of [null, { flagged_rows_latest_attempt_total: "banyak" }]) {
     const raw = fx("public-summary.json");
     raw.data.import_quality = quality;
@@ -161,21 +169,20 @@ test("bank sampah never reaches KPI counts or lastImportDate", () => {
     rejected_rows: 50,
     performed_by_username: "admin",
   };
-  const fallback = svc.buildAdminDashboard(i).metrics;
-  assert.equal(fallback.flaggedRowsCount, 3);
-  assert.equal(fallback.rejectedRowsCount, 1);
-  assert.match(fallback.lastImportDate, /^10 Des 2026/);
+  assert.match(svc.buildAdminDashboard(i).metrics.lastImportDate, /^10 Des 2026/);
 
-  // Total backend = jumlah latest_attempt semua sumber, termasuk bank sampah.
-  const raw = fx("public-summary.json");
-  raw.data.import_quality = {
-    scope: "latest_attempt_per_source",
-    flagged_rows_latest_attempt_total: 43,
-    rejected_rows_latest_attempt_total: 51,
-  };
-  const { metrics } = svc.buildAdminDashboard({ ...i, summary: s.summaryResponseSchema.parse(raw) });
-  assert.equal(metrics.flaggedRowsCount, 3);
-  assert.equal(metrics.rejectedRowsCount, 1);
+  // /summary bisa diambil sebelum atau sesudah impor bank sampah tercatat di /sources/status.
+  for (const [flagged, rejected] of [[43, 51], [3, 1], [0, 0]]) {
+    const raw = fx("public-summary.json");
+    raw.data.import_quality = {
+      scope: "latest_attempt_per_source",
+      flagged_rows_latest_attempt_total: flagged,
+      rejected_rows_latest_attempt_total: rejected,
+    };
+    const { metrics } = svc.buildAdminDashboard({ ...i, summary: s.summaryResponseSchema.parse(raw) });
+    assert.equal(metrics.flaggedRowsCount, 3);
+    assert.equal(metrics.rejectedRowsCount, 1);
+  }
 });
 
 test("union rows are sorted numerically by RW then RT", () => {
