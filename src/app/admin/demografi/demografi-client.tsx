@@ -38,12 +38,11 @@ const OBJEK_DISPLAY_NAMES: Record<ObjekType, string> = {
   warga: "Warga (Jiwa)",
 };
 
-const DEMOGRAFI_SOURCE: SourceStatusItem = {
+const DEMOGRAFI_SOURCE: Omit<SourceStatusItem, "periodeLaporan"> = {
   id: "demografi",
   namaSumber: "Data Demografi & 6 Indikator Partisipasi",
   kategori: "Sensus Warga Kelurahan",
   frekuensi: "Bulanan",
-  periodeLaporan: "November 2026",
   waktuSumber: "-",
   waktuImpor: "-",
   status: "perlu_pembaruan",
@@ -206,15 +205,27 @@ export default function DemografiClient({
       : "Seluruh Kelurahan Gempolsari";
 
   const objekName = OBJEK_DISPLAY_NAMES[activeObjek];
+  const source = demografiSource ?? {
+    ...DEMOGRAFI_SOURCE,
+    periodeLaporan: initialData.label,
+  };
+  const sourceStatus = source.status === "mutakhir" ? "Terkini" : "Perlu Diperbarui";
+  const importSubtitle = [
+    `Periode aktif: ${source.periodeLaporan}`,
+    demografiSource ? sourceStatus : null,
+    `Siklus Pembaruan: ${source.frekuensi} (WIB)`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="space-y-6">
       <ImportActionBar
         title="Pembaruan Data Demografi"
-        defaultSubtitle={`Periode aktif: ${initialData.label} · Siklus Pembaruan: Bulanan (WIB)`}
+        defaultSubtitle={importSubtitle}
         buttonLabel="Impor Data Demografi"
         successEntityLabel="Data demografi"
-        source={demografiSource ?? DEMOGRAFI_SOURCE}
+        source={source}
         datasetType="demography_snapshot"
       />
 

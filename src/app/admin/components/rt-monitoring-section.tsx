@@ -140,10 +140,7 @@ export default function RtMonitoringSection({
       ) {
         return false;
       }
-      if (
-        selectedSource === "demografi" &&
-        (row.totalRumah === null || row.totalRumah === 0)
-      ) {
+      if (selectedSource === "demografi" && row.totalRumah === null) {
         return false;
       }
 
@@ -480,15 +477,23 @@ export default function RtMonitoringSection({
                     </TableCell>
 
                     <TableCell className="px-3 py-3 text-end text-gray-700 tabular-nums dark:text-gray-300">
-                      {row.totalRumah !== null && row.totalRumah > 0
-                        ? row.totalRumah.toLocaleString("id-ID")
-                        : "—"}
+                      {row.totalRumah !== null ? (
+                        row.totalRumah.toLocaleString("id-ID")
+                      ) : (
+                        <Badge variant="light" color="gray" size="sm">
+                          Data tidak tersedia
+                        </Badge>
+                      )}
                     </TableCell>
 
                     <TableCell className="px-3 py-3 text-end text-gray-700 tabular-nums dark:text-gray-300">
-                      {row.totalKk !== null && row.totalKk > 0
-                        ? row.totalKk.toLocaleString("id-ID")
-                        : "—"}
+                      {row.totalKk !== null ? (
+                        row.totalKk.toLocaleString("id-ID")
+                      ) : (
+                        <Badge variant="light" color="gray" size="sm">
+                          Data tidak tersedia
+                        </Badge>
+                      )}
                     </TableCell>
 
                     <TableCell className="px-3 py-3 text-end">
@@ -546,7 +551,7 @@ export default function RtMonitoringSection({
                             })
                           }
                           title={row.catatanAnomali}
-                          className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 transition hover:bg-amber-100 hover:text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
+                          className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 transition hover:bg-amber-100 hover:text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
                         >
                           Lihat Catatan
                         </button>
