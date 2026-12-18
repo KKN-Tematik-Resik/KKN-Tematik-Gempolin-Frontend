@@ -135,7 +135,8 @@ export default function RtMonitoringSection({
 
       if (
         selectedSource === "gempolin" &&
-        (row.gempolinRequests === null || row.gempolinRequests === 0)
+        row.gempolinRequests === null &&
+        row.gempolinProcessedKg === null
       ) {
         return false;
       }
@@ -515,17 +516,18 @@ export default function RtMonitoringSection({
                     </TableCell>
 
                     <TableCell className="px-3 py-3 text-end whitespace-nowrap text-gray-700 tabular-nums dark:text-gray-300">
-                      {row.gempolinProcessedKg !== null &&
-                      row.gempolinProcessedKg > 0 ? (
+                      {row.gempolinProcessedKg !== null ? (
                         <span>
                           {row.gempolinProcessedKg.toLocaleString("id-ID")}{" "}
-                          <span className="text-[11px] text-gray-500">kg</span>
-                          <span className="ms-1 text-[11px] text-gray-400">
-                            ({row.gempolinRequests} req)
+                          <span className="text-xs text-gray-500 dark:text-gray-400">kg</span>
+                          <span className="ms-1 text-xs text-gray-500 dark:text-gray-400">
+                            ({row.gempolinRequests ?? 0} req)
                           </span>
                         </span>
                       ) : (
-                        "—"
+                        <Badge variant="light" color="gray" size="sm">
+                          Data tidak tersedia
+                        </Badge>
                       )}
                     </TableCell>
 

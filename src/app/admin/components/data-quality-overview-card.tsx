@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import type { RtMonitoringRow } from "@/types/admin-dashboard";
 import { calculateParticipationRate, formatNumber } from "@/utils";
 
@@ -17,7 +18,8 @@ export default function DataQualityOverviewCard({
   ).length;
   const kosongCount = rows.filter((r) => r.statusKualitas === "kosong").length;
 
-  const pct = (n: number) => (totalRt > 0 ? (n / totalRt) * 100 : 0);
+  const pct = (n: number) => calculateParticipationRate(n, totalRt);
+  const lengkapPct = pct(lengkapCount);
 
   // Agregasi partisipasi murni dari jumlah pembilang dibagi jumlah penyebut
   const totalRumah = rows.reduce((s, r) => s + (r.totalRumah ?? 0), 0);
@@ -44,29 +46,35 @@ export default function DataQualityOverviewCard({
             <span className="font-medium text-gray-700 dark:text-gray-300">
               Kelengkapan Data RT
             </span>
-            <span className="font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-              {pct(lengkapCount).toFixed(1)}% Lengkap
-            </span>
+            {lengkapPct !== null ? (
+              <span className="font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                {lengkapPct.toFixed(1)}% Lengkap
+              </span>
+            ) : (
+              <Badge variant="light" color="gray" size="sm">
+                Data tidak tersedia
+              </Badge>
+            )}
           </div>
 
           <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
             <div
               className="bg-emerald-500 transition-all"
-              style={{ width: `${pct(lengkapCount)}%` }}
+              style={{ width: `${lengkapPct ?? 0}%` }}
             />
             <div
               className="bg-amber-400 transition-all"
-              style={{ width: `${pct(ditandaiCount)}%` }}
+              style={{ width: `${pct(ditandaiCount) ?? 0}%` }}
             />
             <div
               className="bg-gray-400 transition-all dark:bg-gray-600"
-              style={{ width: `${pct(kosongCount)}%` }}
+              style={{ width: `${pct(kosongCount) ?? 0}%` }}
             />
           </div>
 
           <div className="grid grid-cols-3 gap-2 pt-1">
             <div className="rounded-xl border border-gray-100 bg-gray-50/70 px-3 py-2 dark:border-gray-800 dark:bg-white/[0.02]">
-              <div className="flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400">
+              <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                 <span className="size-2 rounded-full bg-emerald-500" />
                 <span>Lengkap</span>
               </div>
@@ -77,7 +85,7 @@ export default function DataQualityOverviewCard({
             </div>
 
             <div className="rounded-xl border border-gray-100 bg-gray-50/70 px-3 py-2 dark:border-gray-800 dark:bg-white/[0.02]">
-              <div className="flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400">
+              <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                 <span className="size-2 rounded-full bg-amber-400" />
                 <span>Ditandai</span>
               </div>
@@ -88,7 +96,7 @@ export default function DataQualityOverviewCard({
             </div>
 
             <div className="rounded-xl border border-gray-100 bg-gray-50/70 px-3 py-2 dark:border-gray-800 dark:bg-white/[0.02]">
-              <div className="flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400">
+              <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                 <span className="size-2 rounded-full bg-gray-400 dark:bg-gray-600" />
                 <span>Kosong</span>
               </div>
@@ -114,7 +122,7 @@ export default function DataQualityOverviewCard({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-emerald-50/70 px-3.5 py-2.5 dark:bg-emerald-500/10">
-            <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
               Rumah Memilah
             </span>
             <p className="mt-0.5 text-lg font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
@@ -122,7 +130,7 @@ export default function DataQualityOverviewCard({
             </p>
           </div>
           <div className="rounded-xl bg-brand-50/70 px-3.5 py-2.5 dark:bg-brand-500/10">
-            <span className="text-[11px] font-medium text-brand-700 dark:text-brand-300">
+            <span className="text-xs font-medium text-brand-700 dark:text-brand-300">
               Rumah Mengolah
             </span>
             <p className="mt-0.5 text-lg font-bold text-brand-700 tabular-nums dark:text-brand-300">
