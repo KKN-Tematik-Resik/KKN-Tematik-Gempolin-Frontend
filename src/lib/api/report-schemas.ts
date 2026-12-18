@@ -120,23 +120,12 @@ export const regionsResponseSchema = envelope(
   z.unknown(),
 );
 
-// Dipakai juga oleh dashboard publik: bentuk tak terduga jadi null, bukan halaman galat.
-const importQualitySchema = z.object({
-  flagged_rows_latest_attempt_total: z.number().nullish(),
-  rejected_rows_latest_attempt_total: z.number().nullish(),
-  failed_batches_latest_attempt_total: z.number().nullish(),
-  rejected_batches_latest_attempt_total: z.number().nullish(),
-  scope: z.unknown().optional(),
-  by_source: z.unknown().optional(),
-});
-
 export const summaryResponseSchema = envelope(
   z.object({
     demography_and_participation: z
       .object({ regions: z.array(participationRegionSchema) })
       .nullable(),
     gempolin: gempolinTotalsSchema.nullable(),
-    import_quality: importQualitySchema.nullish().catch(null),
   }),
   z.object({
     sources: z.object({

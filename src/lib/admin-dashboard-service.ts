@@ -32,8 +32,7 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
   statuses: DataSourceStatus[];
   rows: RtMonitoringRow[];
 } {
-  const allSources = sources.data?.sources ?? [];
-  const list = allSources.filter((s) => s.active.dataset_type in SOURCE_TYPES);
+  const list = (sources.data?.sources ?? []).filter((s) => s.active.dataset_type in SOURCE_TYPES);
   const attempts = list.flatMap((s) => (s.latest_attempt ? [s.latest_attempt] : []));
   const lastReceived = attempts
     .map((a) => a.received_at)
@@ -41,8 +40,6 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
     .sort()
     .at(-1);
   const gem = summary.data?.gempolin;
-  // Total import_quality mencakup semua sumber dan berasal dari respons lain, jadi hanya cadangan bila daftar sumber kosong.
-  const quality = allSources.length === 0 ? summary.data?.import_quality : null;
 
   const statuses = list.flatMap((s): DataSourceStatus[] => {
     const type = SOURCE_TYPES[s.active.dataset_type];
@@ -125,10 +122,8 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
       totalRequests: gem?.request_count ?? 0,
       totalProcessedWeightKg: gem?.processed_weight_kg ?? 0,
       verifiedWeightKg: gem?.verified_weight_kg ?? 0,
-      flaggedRowsCount:
-        quality?.flagged_rows_latest_attempt_total ?? attempts.reduce((n, a) => n + a.flagged_rows, 0),
-      rejectedRowsCount:
-        quality?.rejected_rows_latest_attempt_total ?? attempts.reduce((n, a) => n + a.rejected_rows, 0),
+      flaggedRowsCount: attempts.reduce((n, a) => n + a.flagged_rows, 0),
+      rejectedRowsCount: attempts.reduce((n, a) => n + a.rejected_rows, 0),
       lastImportDate: lastReceived ? formatWibTimestamp(lastReceived) : "-",
     },
     statuses,
