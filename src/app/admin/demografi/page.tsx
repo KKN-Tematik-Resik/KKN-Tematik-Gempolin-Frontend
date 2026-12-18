@@ -5,6 +5,7 @@ import {
   buildDemografiCompleteness,
   buildDemografiDataset,
   buildDemografiSourceStatus,
+  nullUnless401,
 } from "@/lib/demografi-service";
 import { toParticipationRecords, toRtFeatureCollection } from "@/lib/spatial-service";
 import type { Metadata } from "next";
@@ -21,7 +22,7 @@ export default async function DemografiPage() {
   const token = await requireToken();
   const [map, sources] = await Promise.all([
     withAuthRedirect(getParticipationMap({ level: "rt" }, token)),
-    withAuthRedirect(getSourcesStatus(token)),
+    withAuthRedirect(nullUnless401(getSourcesStatus(token))),
   ]);
   const regions = map.data?.regions ?? [];
   const geojson =
@@ -30,7 +31,7 @@ export default async function DemografiPage() {
       : null;
   // Di-spread karena prop opsionalnya baru ditambahkan ke DemografiClientProps saat integrasi Sprint 3.
   const sourceProps = {
-    demografiSource: buildDemografiSourceStatus(sources),
+    demografiSource: buildDemografiSourceStatus(sources, map.meta.source),
     completeness: buildDemografiCompleteness(regions),
   };
 

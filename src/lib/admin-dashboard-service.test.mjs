@@ -149,3 +149,50 @@ test("BR-07: real zero stays 0, in joined and gempolin-only rows", () => {
   assert.equal(only.gempolinRequests, 0);
   assert.equal(only.gempolinProcessedKg, 0);
 });
+
+test("bank sampah never reaches KPI counts or lastImportDate", () => {
+  const i = input();
+  i.sources.data.sources.find((x) => x.code === "bank_sampah").latest_attempt = {
+    batch_id: 99,
+    status: "published",
+    received_at: "2026-12-17T05:00:00+00:00", // lebih baru dari semua sumber lain
+    valid_rows: 10,
+    flagged_rows: 40,
+    rejected_rows: 50,
+    performed_by_username: "admin",
+  };
+  const fallback = svc.buildAdminDashboard(i).metrics;
+  assert.equal(fallback.flaggedRowsCount, 3);
+  assert.equal(fallback.rejectedRowsCount, 1);
+  assert.match(fallback.lastImportDate, /^10 Des 2026/);
+
+  // Total backend = jumlah latest_attempt semua sumber, termasuk bank sampah.
+  const raw = fx("public-summary.json");
+  raw.data.import_quality = {
+    scope: "latest_attempt_per_source",
+    flagged_rows_latest_attempt_total: 43,
+    rejected_rows_latest_attempt_total: 51,
+  };
+  const { metrics } = svc.buildAdminDashboard({ ...i, summary: s.summaryResponseSchema.parse(raw) });
+  assert.equal(metrics.flaggedRowsCount, 3);
+  assert.equal(metrics.rejectedRowsCount, 1);
+});
+
+test("union rows are sorted numerically by RW then RT", () => {
+  const i = input();
+  const all = svc.buildAdminDashboard(i).rows.map((r) => r.id);
+  // 01-01 dan 04-10 hanya ada di Gempolin; sisanya dari demografi
+  i.demographyRt.data.regions = i.demographyRt.data.regions.filter(
+    ({ region }) => !["01-01", "04-10"].includes(`${region.rw}-${region.rt}`),
+  );
+  assert.deepEqual(svc.buildAdminDashboard(i).rows.map((r) => r.id), all);
+
+  // Kode tanpa nol di depan: urutan string akan menaruh 10 sebelum 2
+  const [a, b, c, d] = i.demographyRt.data.regions;
+  i.demographyRt.data.regions = [a, b, c, d];
+  [["10", "1"], ["2", "10"], ["2", "9"], ["1", "12"]].forEach(([rw, rt], n) =>
+    Object.assign(i.demographyRt.data.regions[n].region, { rw, rt }),
+  );
+  i.gempolinRt.data.regions = [];
+  assert.deepEqual(svc.buildAdminDashboard(i).rows.map((r) => r.id), ["1-12", "2-9", "2-10", "10-1"]);
+});

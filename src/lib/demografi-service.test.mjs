@@ -22,6 +22,7 @@ const raw = JSON.parse(
 );
 const { mapResponseSchema, sourcesStatusResponseSchema } = await import("@/lib/api/report-schemas");
 const { calculateParticipationRate } = await import("@/utils/calculations");
+const { ApiError } = await import("@/lib/api/client");
 const svc = await import("./demografi-service.ts");
 const map = mapResponseSchema.parse(raw);
 
@@ -113,4 +114,33 @@ test("completeness counts complete RTs only", () => {
     totalCount: 67,
   });
   assert.deepEqual(svc.buildDemografiCompleteness([]), { completeCount: 0, incompleteCount: 0, totalCount: 0 });
+});
+
+test("completeness matches the RT rows of the table", () => {
+  const regions = structuredClone(map.data.regions);
+  delete regions[0].region.rw;
+  regions[1].region.rt = "";
+  const rowCount = svc
+    .buildDemografiDataset(regions, map.meta.source)
+    .daftarRw.reduce((n, rw) => n + rw.daftarRt.length, 0);
+  assert.equal(rowCount, 65);
+  assert.equal(svc.buildDemografiCompleteness(regions).totalCount, rowCount);
+});
+
+test("sources failure becomes null except 401", async (t) => {
+  t.mock.method(console, "error", () => {});
+  for (const error of [new ApiError("http", 503, "x"), new ApiError("timeout", 0, "x")]) {
+    assert.equal(await svc.nullUnless401(Promise.reject(error)), null);
+  }
+  await assert.rejects(svc.nullUnless401(Promise.reject(new ApiError("http", 401, "x"))), { status: 401 });
+  assert.equal(await svc.nullUnless401(Promise.resolve(5)), 5);
+});
+
+test("source status uses map metadata when sources are unavailable", () => {
+  const item = svc.buildDemografiSourceStatus(null, map.meta.source);
+  assert.equal(item.status, "mutakhir");
+  assert.equal(item.periodeLaporan, "Snapshot terbaru");
+  assert.match(item.waktuImpor, /^10 Des 2026.*01\.03 WIB$/);
+  assert.equal(item.keterangan, "Data aktif dan tampil di dashboard.");
+  assert.equal(svc.buildDemografiSourceStatus(null).status, "perlu_pembaruan");
 });

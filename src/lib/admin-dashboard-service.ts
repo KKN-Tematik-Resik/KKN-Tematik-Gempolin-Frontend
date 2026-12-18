@@ -32,7 +32,8 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
   statuses: DataSourceStatus[];
   rows: RtMonitoringRow[];
 } {
-  const list = sources.data?.sources ?? [];
+  const allSources = sources.data?.sources ?? [];
+  const list = allSources.filter((s) => s.active.dataset_type in SOURCE_TYPES);
   const attempts = list.flatMap((s) => (s.latest_attempt ? [s.latest_attempt] : []));
   const lastReceived = attempts
     .map((a) => a.received_at)
@@ -41,10 +42,17 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
     .at(-1);
   const gem = summary.data?.gempolin;
   const quality = summary.data?.import_quality;
+  // Total import_quality menjumlah latest_attempt semua sumber; kurangi porsi sumber di luar SOURCE_TYPES.
+  const countRows = (key: "flagged_rows" | "rejected_rows", total: number | null | undefined) =>
+    total == null
+      ? attempts.reduce((n, a) => n + a[key], 0)
+      : Math.max(
+          0,
+          allSources.reduce((n, s) => (list.includes(s) ? n : n - (s.latest_attempt?.[key] ?? 0)), total),
+        );
 
   const statuses = list.flatMap((s): DataSourceStatus[] => {
-    const type = s.active.dataset_type ? SOURCE_TYPES[s.active.dataset_type] : undefined;
-    if (!type) return [];
+    const type = SOURCE_TYPES[s.active.dataset_type];
     const { period_start: start, period_end: end } = s.active;
     return [
       {
@@ -124,13 +132,13 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
       totalRequests: gem?.request_count ?? 0,
       totalProcessedWeightKg: gem?.processed_weight_kg ?? 0,
       verifiedWeightKg: gem?.verified_weight_kg ?? 0,
-      flaggedRowsCount:
-        quality?.flagged_rows_latest_attempt_total ?? attempts.reduce((n, a) => n + a.flagged_rows, 0),
-      rejectedRowsCount:
-        quality?.rejected_rows_latest_attempt_total ?? attempts.reduce((n, a) => n + a.rejected_rows, 0),
+      flaggedRowsCount: countRows("flagged_rows", quality?.flagged_rows_latest_attempt_total),
+      rejectedRowsCount: countRows("rejected_rows", quality?.rejected_rows_latest_attempt_total),
       lastImportDate: lastReceived ? formatWibTimestamp(lastReceived) : "-",
     },
     statuses,
-    rows: [...demographyRows, ...gempolinOnlyRows],
+    rows: [...demographyRows, ...gempolinOnlyRows].sort((a, b) =>
+      a.id.localeCompare(b.id, "id", { numeric: true }),
+    ),
   };
 }

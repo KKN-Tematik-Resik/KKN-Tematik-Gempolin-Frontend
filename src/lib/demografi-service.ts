@@ -1,4 +1,5 @@
 // Region RT dari /participation/map → hierarki Kelurahan > RW > RT untuk A-04.
+import { ApiError } from "@/lib/api/client";
 import type { ParticipationRegion, SourceMeta, SourcesStatusResponse } from "@/lib/api/report-schemas";
 import { importStatusLabel } from "@/lib/import/schemas";
 import type { DemografiDataset, DemografiRtData, DemografiRwData } from "@/types/demografi";
@@ -51,10 +52,24 @@ export function buildDemografiDataset(rtRegions: ParticipationRegion[], source: 
   };
 }
 
-/** Item demography_snapshot dari /admin/sources/status; tetap aman bila sumbernya belum ada di respons. */
-export function buildDemografiSourceStatus(sources: SourcesStatusResponse): SourceStatusItem {
-  const item = sources.data?.sources.find((s) => s.active.dataset_type === "demography_snapshot");
-  const active = item?.active;
+/** Data pelengkap: galat selain 401 dicatat lalu menjadi null agar halaman utama tetap tampil. */
+export async function nullUnless401<T>(promise: Promise<T>): Promise<T | null> {
+  try {
+    return await promise;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) throw error;
+    console.error("[demografi] status sumber gagal dimuat", error);
+    return null;
+  }
+}
+
+/** Item demography_snapshot dari /admin/sources/status; bila tidak ada, memakai metadata sumber dari peta. */
+export function buildDemografiSourceStatus(
+  sources: SourcesStatusResponse | null,
+  fallback?: SourceMeta,
+): SourceStatusItem {
+  const item = sources?.data?.sources.find((s) => s.active.dataset_type === "demography_snapshot");
+  const active = item?.active ?? fallback;
   const attempt = item?.latest_attempt;
   const available = active?.available ?? false;
 
@@ -80,13 +95,15 @@ export function buildDemografiSourceStatus(sources: SourcesStatusResponse): Sour
   };
 }
 
-/** Kelengkapan data per RT; region tingkat RW/kelurahan tidak ikut dihitung. */
+/** Kelengkapan data per RT; syarat RT harus sama dengan buildDemografiDataset. */
 export function buildDemografiCompleteness(regions: ParticipationRegion[]): {
   completeCount: number;
   incompleteCount: number;
   totalCount: number;
 } {
-  const rts = regions.filter((r) => r.region.level === "rt");
+  const rts = regions.filter(
+    ({ region }) => region.level === "rt" && Boolean(region.rw) && Boolean(region.rt),
+  );
   const completeCount = rts.filter((r) => r.complete).length;
   return { completeCount, incompleteCount: rts.length - completeCount, totalCount: rts.length };
 }
