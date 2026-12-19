@@ -9,6 +9,7 @@ import type {
   SummaryResponse,
 } from "@/lib/api/report-schemas";
 import { isoWeekOf, isoWeekRange, toApiPeriod } from "@/lib/filters/public-filter";
+import type { GempolinBulananSummary, GempolinRtSummary } from "@/types/gempolin";
 import type {
   AggregatedIndicator,
   GroupFreshnessMeta,
@@ -60,8 +61,8 @@ function periodLabel(f: PublicFilterState, gempolin: SourceMeta | undefined): st
   return range(from, to);
 }
 
-function scopeLabel(f: PublicFilterState, kelurahan: string): string {
-  if (f.rw === "all") return kelurahan;
+function scopeLabel(f: PublicFilterState): string {
+  if (f.rw === "all") return "Kelurahan Gempolsari";
   return f.rt === "all" ? `RW ${f.rw}` : `RT ${f.rt} RW ${f.rw}`;
 }
 
@@ -74,6 +75,8 @@ export function buildPublicDashboard(
   const gem = summary?.data?.gempolin ?? null;
   const demoAvailable = Boolean(sources?.demography.available && demo);
   const gemAvailable = Boolean(sources?.gempolin.available && gem);
+  const regions = byRegion?.meta.source.available ? byRegion.data?.regions ?? [] : [];
+  const series = trend?.meta.source.available ? trend.data?.series ?? [] : [];
 
   const composition = gem?.composition;
   const organikKg = composition
@@ -87,7 +90,7 @@ export function buildPublicDashboard(
   const empty = { numerator: 0, denominator: 0 };
 
   return {
-    scopeLabel: scopeLabel(filter, demo?.region.level === "kelurahan" ? demo.region.label : "Kelurahan Gempolsari"),
+    scopeLabel: scopeLabel(filter),
     periodLabel: periodLabel(filter, sources?.gempolin),
     hasAnyData: demoAvailable || gemAvailable,
     demografi: {
@@ -122,28 +125,64 @@ export function buildPublicDashboard(
         method: m.label.replace(/^Metode:\s*/i, ""),
         requestCount: m.request_count,
       })),
-      rtBreakdown: (byRegion?.data?.regions ?? []).flatMap((r) =>
-        r.region.rw && r.region.rt
+      rtBreakdown: regions.flatMap((r) =>
+        r.region.level === "rt" && r.region.rw && r.region.rt &&
+        /^\d{1,3}$/.test(r.region.rw) && /^\d{1,3}$/.test(r.region.rt)
           ? [
               {
                 id: `${r.region.rw}-${r.region.rt}`,
                 rw: `RW ${r.region.rw}`,
                 rt: `RT ${r.region.rt}`,
                 verifiedKg: r.verified_weight_kg,
+                processedKg: r.processed_weight_kg,
                 requestCount: r.request_count,
               },
             ]
           : [],
       ),
-      trendPoints: (trend?.data?.series ?? []).map((p) => ({
+      trendPoints: series.filter((p) => /^\d{4}-(0[1-9]|1[0-2])$/.test(p.period)).map((p) => ({
         key: p.period,
-        label: p.period.length === 7 ? formatPeriodeLabel(p.period) : formatWibDate(p.period),
+        label: formatPeriodeLabel(p.period),
         verifiedKg: p.verified_weight_kg,
+        processedKg: p.processed_weight_kg,
         requestCount: p.request_count,
         processedRequests: p.processed_request_count,
       })),
     },
   };
+}
+
+const shortMonth = new Intl.DateTimeFormat("id-ID", { month: "short", year: "2-digit", timeZone: "Asia/Jakarta" });
+
+// Grafik membandingkan seluruh RT di RW terpilih. Tabel mengikuti filter sampai tingkat RT.
+export function getPublicTableRows(
+  { rtBreakdown, trendPoints }: PublicDashboardViewModel["gempolin"],
+  { rw, rt }: Pick<PublicFilterState, "rw" | "rt">,
+): { perRt: GempolinRtSummary[]; monthly: GempolinBulananSummary[] } {
+  const perRt = rtBreakdown
+    .filter((item) => (rw === "all" || item.rw === `RW ${rw}`) && (rt === "all" || item.rt === `RT ${rt}`))
+    .map((item) => ({
+      rwId: item.rw,
+      rwNama: item.rw,
+      rtId: item.id,
+      rtNama: item.rt,
+      totalRequest: item.requestCount,
+      totalTerolah: item.processedKg,
+      totalVerifikasi: item.verifiedKg,
+      organikKg: null,
+      anorganikKg: null,
+      residuKg: null,
+    }))
+    .sort((a, b) => a.rtId.localeCompare(b.rtId));
+  const monthly = trendPoints.map((point) => ({
+    periode: point.key,
+    label: point.label,
+    singkatan: shortMonth.format(new Date(`${point.key}-01T00:00:00Z`)),
+    totalRequest: point.requestCount,
+    totalTerolah: point.processedKg,
+    totalVerifikasi: point.verifiedKg,
+  })).sort((a, b) => b.periode.localeCompare(a.periode));
+  return { perRt, monthly };
 }
 
 const todayWib = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);

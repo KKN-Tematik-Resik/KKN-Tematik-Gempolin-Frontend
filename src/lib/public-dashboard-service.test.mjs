@@ -114,6 +114,50 @@ test("rt breakdown uses display labels", () => {
   assert.match(first.rt, /^RT \d{2}$/);
 });
 
+test("public tables preserve the two weights, zero and the selected RT without private fields", () => {
+  const source = structuredClone(byRegion);
+  const row = source.data.regions[0];
+  row.region.label = "PRIVATE";
+  row.resident = "PRIVATE";
+  row.processed_weight_kg = 0;
+  const filter = { ...D, rw: row.region.rw, rt: row.region.rt };
+  const vm = svc.buildPublicDashboard({ summary, trend, byRegion: source }, filter);
+  const { perRt, monthly } = svc.getPublicTableRows(vm.gempolin, filter);
+  assert.equal(perRt.length, 1);
+  assert.equal(perRt[0].totalTerolah, 0);
+  assert.equal(perRt[0].totalVerifikasi, 4889.76);
+  assert.equal(perRt[0].totalRequest, 89);
+  assert.equal(perRt[0].organikKg, null);
+  assert.equal(JSON.stringify(perRt).includes("PRIVATE"), false);
+  assert.equal(monthly.length, 7);
+  assert.equal(monthly[0].periode, "2026-11");
+  assert.equal(monthly.at(-1).totalTerolah, 679.2);
+  assert.equal(monthly.at(-1).totalVerifikasi, 679.2);
+  assert.equal(vm.gempolin.trendPoints[0].key, "2026-05");
+});
+
+test("unavailable sources and absent responses have no public table rows", () => {
+  const unavailable = structuredClone(byRegion);
+  unavailable.meta.source.available = false;
+  const vm = svc.buildPublicDashboard({ summary, trend: null, byRegion: unavailable }, D);
+  assert.deepEqual(svc.getPublicTableRows(vm.gempolin, D), { perRt: [], monthly: [] });
+});
+
+test("only valid RT codes and monthly periods reach public tables", () => {
+  const data = structuredClone(summary);
+  data.data.demography_and_participation.regions[0].region.label = "PRIVATE";
+  const source = structuredClone(byRegion);
+  source.data.regions[0].region.rt = "PRIVATE";
+  source.data.regions[1].region.level = "rw";
+  const series = structuredClone(trend);
+  series.data.series[0].period = "PRIVATE";
+  const vm = svc.buildPublicDashboard({ summary: data, trend: series, byRegion: source }, D);
+  const rows = svc.getPublicTableRows(vm.gempolin, D);
+  assert.equal(rows.perRt.length, 65);
+  assert.equal(rows.monthly.length, 6);
+  assert.equal(JSON.stringify(vm).includes("PRIVATE"), false);
+});
+
 test("period label for semua uses data range", () => {
   const vm = svc.buildPublicDashboard({ summary, trend, byRegion }, D);
   assert.equal(vm.periodLabel, "Seluruh periode (20 Mei 2026 – 9 Nov 2026)");

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Map as MapLibreMap, MapLayerMouseEvent, LayerSpecification, StyleSpecification } from "maplibre-gl";
 import { getParticipationColor } from "@/utils/calculations";
-import type { SpatialSummaryItem, ParticipationClass } from "@/types/spatial";
+import type { SpatialSummaryItem } from "@/types/spatial";
 import type { RtFeatureCollection } from "@/lib/spatial-service";
 import { useTheme } from "@/context/theme-context";
 import BasemapSwitcher from "./basemap-switcher";
@@ -26,9 +26,6 @@ export interface SelectedRtInfo {
 interface HoverTooltipState {
   rt: string;
   rw: string;
-  percentage: number | null;
-  statusLabel: string;
-  pClass: ParticipationClass;
   x: number;
   y: number;
   containerWidth: number;
@@ -190,6 +187,9 @@ export default function SpatialMapInner({
   const [hoverTooltip, setHoverTooltip] = useState<HoverTooltipState | null>(
     null,
   );
+  const hoverItem = hoverTooltip && items.find(
+    (item) => item.rt === hoverTooltip.rt && item.rw === hoverTooltip.rw,
+  );
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const isDarkRef = useRef(isDark);
@@ -297,14 +297,14 @@ export default function SpatialMapInner({
               setHoverTooltip({
                 rt: found.rt,
                 rw: found.rw,
-                percentage: found.percentage,
-                statusLabel: found.statusLabel,
-                pClass: found.participationClass,
                 x: e.point.x,
                 y: e.point.y,
                 containerWidth: w,
                 containerHeight: h,
               });
+            } else {
+              map.getCanvas().style.cursor = "";
+              setHoverTooltip(null);
             }
           }
         });
@@ -506,7 +506,7 @@ export default function SpatialMapInner({
       </div>
 
       {/* Floating Micro-Tooltip saat kursor di atas poligon RT */}
-      {hoverTooltip && (
+      {hoverTooltip && hoverItem ? (
         <div
           className="pointer-events-none absolute z-30 w-48 rounded-lg border border-gray-200 bg-white/95 p-2.5 shadow-lg backdrop-blur-md transition-transform duration-75 dark:border-gray-700 dark:bg-gray-900/95"
           style={{
@@ -530,7 +530,7 @@ export default function SpatialMapInner({
               className="inline-block h-2.5 w-2.5 rounded-full"
               style={{
                 backgroundColor: getParticipationColor(
-                  hoverTooltip.pClass,
+                  hoverItem.participationClass,
                   isDark,
                 ),
               }}
@@ -539,19 +539,22 @@ export default function SpatialMapInner({
           </div>
           <div className="mt-1.5 flex items-baseline justify-between">
             <span className="text-[11px] text-gray-500 dark:text-gray-400">
-              {hoverTooltip.statusLabel}
+              {hoverItem.statusLabel}
             </span>
             <span className="font-bold text-gray-900 text-xs tabular-nums dark:text-white">
-              {hoverTooltip.percentage !== null
-                ? `${hoverTooltip.percentage.toFixed(1)}%`
-                : "N/A"}
+              {hoverItem.percentage !== null ? `${hoverItem.percentage.toFixed(1)}%` : null}
             </span>
           </div>
+          {hoverItem.percentage !== null ? (
+            <div className="text-xs text-gray-600 tabular-nums dark:text-gray-300">
+              {hoverItem.numerator} dari {hoverItem.denominator}
+            </div>
+          ) : null}
           <div className="mt-1 border-t border-gray-100 pt-1 text-[10px] text-gray-500 italic dark:border-gray-800 dark:text-gray-400">
             (Klik untuk rapor lengkap)
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

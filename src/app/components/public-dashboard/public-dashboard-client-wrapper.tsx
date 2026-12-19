@@ -1,8 +1,11 @@
 "use client";
 
+import GempolinMonthlyTable from "@/components/shared/gempolin-monthly-table";
+import GempolinRtTable from "@/components/shared/gempolin-rt-table";
 import { useDashboardFilters } from "@/hooks/use-dashboard-filters";
 import { AlertIcon } from "@/icons";
 import { toFilterQuery } from "@/lib/filters/public-filter";
+import { getPublicTableRows } from "@/lib/public-dashboard-service";
 import type {
   PublicDashboardOptions,
   PublicDashboardViewModel,
@@ -13,6 +16,7 @@ import GempolinSummarySection from "./gempolin-summary-section";
 import ParticipationSection from "./participation-section";
 import ProcessingMethodChart from "./processing-method-chart";
 import PublicFilterPanel from "./public-filter-panel";
+import PublicTable from "./public-table";
 import RtWasteBarChart from "./rt-waste-bar-chart";
 import WasteCompositionDonutChart from "./waste-composition-donut-chart";
 
@@ -30,6 +34,8 @@ export default function PublicDashboardClientWrapper({
   options,
 }: PublicDashboardClientWrapperProps) {
   const { setFilters, isPending } = useDashboardFilters();
+  const { perRt, monthly } = getPublicTableRows(viewModel.gempolin, filter);
+  const tableKey = `${viewModel.scopeLabel}-${viewModel.periodLabel}`;
 
   // Filter hidup di URL: server merender ulang dengan data baru, UI lama tetap tampil selama transisi.
   const handleChangeFilter = (next: PublicFilterState) => {
@@ -100,6 +106,31 @@ export default function PublicDashboardClientWrapper({
         available={viewModel.gempolin.available}
         rtItems={viewModel.gempolin.rtBreakdown}
       />
+
+      <PublicTable
+        key={`rt-${tableKey}`}
+        title="Rekap Gempolin per RT"
+        caption={`${viewModel.scopeLabel} · ${viewModel.periodLabel}`}
+        entity="RT"
+        rows={perRt}
+      >
+        {(rows) => <GempolinRtTable data={rows} publicView />}
+      </PublicTable>
+      <PublicTable
+        key={`monthly-${tableKey}`}
+        title="Rekap Bulanan Gempolin"
+        caption={`${viewModel.scopeLabel} · Berdasarkan tanggal diolah (WIB)`}
+        entity="bulan"
+        rows={monthly}
+      >
+        {(rows) => (
+          <GempolinMonthlyTable
+            data={rows}
+            publicView
+            activePeriode={filter.periodMode === "bulanan" ? filter.selectedMonth : undefined}
+          />
+        )}
+      </PublicTable>
     </div>
   );
 }

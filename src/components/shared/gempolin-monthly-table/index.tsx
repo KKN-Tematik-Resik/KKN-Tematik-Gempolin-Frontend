@@ -30,7 +30,15 @@ import React, { useMemo, useState } from "react";
 export interface GempolinMonthlyTableProps {
   data: GempolinBulananSummary[];
   activePeriode?: string;
+  publicView?: false;
   onSelectDetail: (item: GempolinBulananSummary) => void;
+}
+
+interface PublicMonthlyTableProps {
+  data: GempolinBulananSummary[];
+  activePeriode?: string;
+  publicView: true;
+  onSelectDetail?: never;
 }
 
 const ITEMS_PER_PAGE = 6;
@@ -49,21 +57,24 @@ export default function GempolinMonthlyTable({
   data,
   activePeriode,
   onSelectDetail,
-}: GempolinMonthlyTableProps) {
+  publicView,
+}: GempolinMonthlyTableProps | PublicMonthlyTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
 
   // Urutkan dari bulan terbaru ke terlama
   const sortedData = useMemo(() => {
+    if (publicView) return data;
     return [...data].sort((a, b) => b.periode.localeCompare(a.periode));
-  }, [data]);
+  }, [data, publicView]);
 
   const totalPages = Math.max(1, Math.ceil(sortedData.length / ITEMS_PER_PAGE));
   const activePage = Math.min(currentPage, totalPages);
 
   const paginatedData = useMemo(() => {
+    if (publicView) return sortedData;
     const startIndex = (activePage - 1) * ITEMS_PER_PAGE;
     return sortedData.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-  }, [sortedData, activePage]);
+  }, [sortedData, activePage, publicView]);
 
   const handlePageChange = (page: number) => {
     if (page >= 1 && page <= totalPages) {
@@ -74,32 +85,33 @@ export default function GempolinMonthlyTable({
   return (
     <div className="space-y-4">
       {/* Header Info */}
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          Riwayat operasional 1 tahun terakhir. Klik{" "}
-          <span className="font-semibold text-gray-700 dark:text-gray-300">
-            Detail Harian
-          </span>{" "}
-          untuk mengaudit catatan harian per wilayah RT.
-        </p>
-        <div className="text-xs text-gray-500 dark:text-gray-400">
-          Menampilkan{" "}
-          <span className="font-semibold text-gray-900 tabular-nums dark:text-white">
-            {sortedData.length > 0
-              ? `${(activePage - 1) * ITEMS_PER_PAGE + 1}–${Math.min(
-                  activePage * ITEMS_PER_PAGE,
-                  sortedData.length,
-                )}`
-              : "0"}
-          </span>{" "}
-          dari{" "}
-          <span className="font-semibold text-gray-900 tabular-nums dark:text-white">
-            {sortedData.length}
-          </span>{" "}
-          bulan
+      {!publicView ? (
+        <div className="flex items-center justify-between">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            Riwayat operasional 1 tahun terakhir. Klik{" "}
+            <span className="font-semibold text-gray-700 dark:text-gray-300">
+              Detail Harian
+            </span>{" "}
+            untuk mengaudit catatan harian per wilayah RT.
+          </p>
+          <div className="text-xs text-gray-500 dark:text-gray-400">
+            Menampilkan{" "}
+            <span className="font-semibold text-gray-900 tabular-nums dark:text-white">
+              {sortedData.length > 0
+                ? `${(activePage - 1) * ITEMS_PER_PAGE + 1}–${Math.min(
+                    activePage * ITEMS_PER_PAGE,
+                    sortedData.length,
+                  )}`
+                : "0"}
+            </span>{" "}
+            dari{" "}
+            <span className="font-semibold text-gray-900 tabular-nums dark:text-white">
+              {sortedData.length}
+            </span>{" "}
+            bulan
+          </div>
         </div>
-      </div>
-
+      ) : null}
       {/* Tabel Konten */}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
         <div className="max-w-full overflow-x-auto">
@@ -153,14 +165,16 @@ export default function GempolinMonthlyTable({
                   isHeader
                   className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
                 >
-                  Selisih (Residu)
+                  {publicView ? "Selisih" : "Selisih (Residu)"}
                 </TableCell>
-                <TableCell
-                  isHeader
-                  className="py-3 ps-4 pe-5 text-center text-xs font-semibold tracking-wider text-gray-500 uppercase sm:pe-6 dark:text-gray-400"
-                >
-                  Aksi
-                </TableCell>
+                {!publicView ? (
+                  <TableCell
+                    isHeader
+                    className="py-3 ps-4 pe-5 text-center text-xs font-semibold tracking-wider text-gray-500 uppercase sm:pe-6 dark:text-gray-400"
+                  >
+                    Aksi
+                  </TableCell>
+                ) : null}
               </TableRow>
             </TableHeader>
 
@@ -187,7 +201,7 @@ export default function GempolinMonthlyTable({
                     </TableCell>
 
                     <TableCell className="px-4 py-3.5 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
-                      {formatNumber(row.totalRequest)} request
+                      {formatNumber(row.totalRequest)}{publicView ? null : " request"}
                     </TableCell>
 
                     <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-gray-900 tabular-nums dark:text-white">
@@ -208,16 +222,18 @@ export default function GempolinMonthlyTable({
                       </span>
                     </TableCell>
 
-                    <TableCell className="py-3.5 ps-4 pe-5 text-center sm:pe-6">
-                      <button
-                        type="button"
-                        onClick={() => onSelectDetail(row)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-2xs transition-colors hover:border-brand-500 hover:bg-brand-50 hover:text-brand-600 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:border-brand-500 dark:hover:bg-brand-950/40 dark:hover:text-brand-400"
-                      >
-                        <EyeIcon className="size-3.5" />
-                        <span>Detail Harian</span>
-                      </button>
-                    </TableCell>
+                    {!publicView ? (
+                      <TableCell className="py-3.5 ps-4 pe-5 text-center sm:pe-6">
+                        <button
+                          type="button"
+                          onClick={() => onSelectDetail(row)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-2xs transition-colors hover:border-brand-500 hover:bg-brand-50 hover:text-brand-600 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:border-brand-500 dark:hover:bg-brand-950/40 dark:hover:text-brand-400"
+                        >
+                          <EyeIcon className="size-3.5" />
+                          <span>Detail Harian</span>
+                        </button>
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 );
               })}
@@ -227,7 +243,7 @@ export default function GempolinMonthlyTable({
       </div>
 
       {/* Navigasi Paginasi */}
-      {totalPages > 1 ? (
+      {!publicView && totalPages > 1 ? (
         <div className="flex items-center justify-between pt-2">
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Halaman{" "}

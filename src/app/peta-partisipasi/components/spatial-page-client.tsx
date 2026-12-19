@@ -1,14 +1,16 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "@/i18n/navigation";
-import type { ParticipationIndicatorKey, RtParticipationRecord } from "@/types/spatial";
+import { useSearchParams } from "@/i18n/navigation";
+import type { ParticipationIndicatorKey } from "@/types/spatial";
 import {
+  ALL_CLASSES,
   getRwList,
   getSpatialParticipationList,
+  parseSpatialFilters,
   type RtFeatureCollection,
+  type SpatialRecord,
 } from "@/lib/spatial-service";
-import React, { useCallback, useMemo, useState, useTransition } from "react";
-import { z } from "zod";
+import React, { useCallback, useMemo, useState } from "react";
 import SpatialFilterBar from "./spatial-filter-bar";
 import SpatialLegend from "./spatial-legend";
 import SpatialMapCanvas from "./spatial-map-canvas";
@@ -16,74 +18,39 @@ import type { SelectedRtInfo } from "./spatial-map-inner";
 import SpatialDrawer from "./spatial-drawer";
 import SpatialTableView from "./spatial-table-view";
 
-const VALID_INDICATORS: ParticipationIndicatorKey[] = [
-  "rumah_memilah",
-  "rumah_mengolah",
-  "kk_memilah",
-  "kk_mengolah",
-  "warga_memilah",
-  "warga_mengolah",
-];
-
-const ALL_CLASSES = [1, 2, 3, 4, 5];
-const legendClassesSchema = z.string().regex(/^[1-5](?:,[1-5]){0,4}$/).catch("");
-
 interface SpatialPageClientProps {
-  records: RtParticipationRecord[];
+  records: SpatialRecord[];
   geojson: RtFeatureCollection | null;
 }
 
+// Seluruh indikator tersedia di klien. Gunakan URL terbaru saat mengetik atau mengubah beberapa filter.
+function updateQuery(updates: Record<string, string | null>) {
+  const url = new URL(window.location.href);
+  for (const [key, value] of Object.entries(updates)) {
+    if (!value || (key === "rw" && value === "all") ||
+      (key === "indikator" && value === "rumah_memilah") || (key === "view" && value === "map")) {
+      url.searchParams.delete(key);
+    } else {
+      url.searchParams.set(key, value);
+    }
+  }
+  if ("q" in updates) window.history.replaceState(null, "", url);
+  else window.history.pushState(null, "", url);
+}
+
 export default function SpatialPageClient({ records, geojson }: SpatialPageClientProps) {
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [, startTransition] = useTransition();
-
-  // Membaca state dari URL SearchParams
-  const rawIndicator = searchParams.get("indikator");
-  const indicator: ParticipationIndicatorKey = VALID_INDICATORS.includes(
-    rawIndicator as ParticipationIndicatorKey,
-  )
-    ? (rawIndicator as ParticipationIndicatorKey)
-    : "rumah_memilah";
-
-  const rw = searchParams.get("rw") || "all";
-  const search = (searchParams.get("search") || "").trim().slice(0, 50);
+  const { indicator, rw, search, classes: activeClasses } = useMemo(
+    () => parseSpatialFilters(searchParams), [searchParams],
+  );
   // Tanpa geometri dari backend, tampilan dipaksa ke tabel.
   const view: "map" | "table" =
     !geojson || searchParams.get("view") === "table" ? "table" : "map";
-
-  const rawClasses = searchParams.get("kelas");
-  const activeClasses = useMemo(() => {
-    const selected = legendClassesSchema.parse(rawClasses).split(",").map(Number);
-    const classes = ALL_CLASSES.filter((classNumber) => selected.includes(classNumber));
-    return classes.length > 0 ? classes : ALL_CLASSES;
-  }, [rawClasses]);
 
   // State pop-up wilayah RT terpilih
   const [selectedRt, setSelectedRt] = useState<SelectedRtInfo | null>(null);
 
   const rwList = useMemo(() => getRwList(records), [records]);
-
-  // Update query params secara atomik
-  const updateQuery = useCallback(
-    (updates: Record<string, string | null>) => {
-      const params = new URLSearchParams(searchParams.toString());
-      Object.entries(updates).forEach(([key, value]) => {
-        if (!value || value === "all" || (key === "indikator" && value === "rumah_memilah") || (key === "view" && value === "map")) {
-          params.delete(key);
-        } else {
-          params.set(key, value);
-        }
-      });
-
-      const query = params.toString().replaceAll("%2C", ",");
-      startTransition(() => {
-        router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
-      });
-    },
-    [pathname, router, searchParams],
-  );
 
   const handleIndicatorChange = (newInd: ParticipationIndicatorKey) => {
     updateQuery({ indikator: newInd });
@@ -91,12 +58,12 @@ export default function SpatialPageClient({ records, geojson }: SpatialPageClien
   };
 
   const handleRwChange = (newRw: string) => {
-    updateQuery({ rw: newRw });
+    updateQuery({ rw: newRw.replace(/^RW 0?/, "") });
     setSelectedRt(null);
   };
 
   const handleSearchChange = (val: string) => {
-    updateQuery({ search: val || null });
+    updateQuery({ q: val, search: null });
   };
 
   const handleViewChange = (newView: "map" | "table") => {
@@ -105,25 +72,24 @@ export default function SpatialPageClient({ records, geojson }: SpatialPageClien
 
   const handleReset = () => {
     setSelectedRt(null);
-    startTransition(() => {
-      router.push(pathname, { scroll: false });
-    });
+    window.history.pushState(null, "", window.location.pathname);
   };
 
   // Toggle kelas pada legenda
   const handleToggleClass = (classNum: number) => {
-    const nextClasses = activeClasses.includes(classNum)
-      ? activeClasses.filter((entry) => entry !== classNum)
-      : [...activeClasses, classNum].sort((a, b) => a - b);
+    const { classes } = parseSpatialFilters(new URLSearchParams(window.location.search));
+    const nextClasses = classes.includes(classNum)
+      ? classes.filter((entry) => entry !== classNum)
+      : [...classes, classNum].sort((a, b) => a - b);
     // Melepas kelas terakhir mengembalikan semua kelas ke kondisi aktif.
     const hasCustomClasses = nextClasses.length > 0 && nextClasses.length < ALL_CLASSES.length;
     updateQuery({ kelas: hasCustomClasses ? nextClasses.join(",") : null });
   };
 
-  // Seluruh 67 data RT untuk indikator aktif
+  // Hitung legenda dalam cakupan pencarian dan RW sebelum menyaring kelas.
   const allIndicatorItems = useMemo(
-    () => getSpatialParticipationList(records, { indicator, rw: "all" }),
-    [records, indicator],
+    () => getSpatialParticipationList(records, { indicator, rw, search }),
+    [records, indicator, rw, search],
   );
 
   // Rekap jumlah RT per kelas untuk disuplai ke legenda
@@ -149,14 +115,10 @@ export default function SpatialPageClient({ records, geojson }: SpatialPageClien
 
   // Data terfilter sesuai parameter aktif
   const filteredItems = useMemo(
-    () =>
-      getSpatialParticipationList(records, {
-        indicator,
-        rw,
-        search,
-        classes: activeClasses,
-      }),
-    [records, indicator, rw, search, activeClasses],
+    () => allIndicatorItems.filter(({ participationClass }) =>
+      participationClass === null || activeClasses.includes(participationClass),
+    ),
+    [allIndicatorItems, activeClasses],
   );
 
   // Callback saat RT diklik di peta atau tombol tabel
@@ -186,7 +148,7 @@ export default function SpatialPageClient({ records, geojson }: SpatialPageClien
         }
       }
     },
-    [allIndicatorItems, view, geojson, updateQuery],
+    [allIndicatorItems, view, geojson],
   );
 
   return (
@@ -196,9 +158,9 @@ export default function SpatialPageClient({ records, geojson }: SpatialPageClien
         <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl dark:text-white">
           Peta Partisipasi Spasial
         </h1>
-        <p className="text-sm font-medium text-gray-600 sm:text-base dark:text-gray-400">
-          Visualisasi geografis sebaran 5-kelas partisipasi pilah-olah sampah di
-          67 RT Kelurahan Gempolsari.
+        <p className="text-sm font-medium text-pretty text-gray-600 tabular-nums sm:text-base dark:text-gray-400">
+          Partisipasi pemilahan dan pengolahan sampah di Kelurahan Gempolsari.
+          {" "}{filteredItems.length} dari {records.length} RT ditampilkan.
         </p>
       </div>
 
@@ -217,17 +179,18 @@ export default function SpatialPageClient({ records, geojson }: SpatialPageClien
         onReset={handleReset}
       />
 
-      {!geojson ? (
+      {records.length === 0 || !geojson ? (
         <p
           role="status"
           className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
         >
-          Peta wilayah belum tersedia. Data ditampilkan dalam bentuk tabel.
+          {records.length === 0 ? "Data tidak tersedia" :
+            "Peta wilayah belum tersedia. Data ditampilkan dalam bentuk tabel."}
         </p>
       ) : null}
 
       {/* Konten Utama: Peta atau Tabel */}
-      {view === "map" && geojson ? (
+      {records.length === 0 ? null : view === "map" && geojson ? (
         <div className="relative overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
           {/* Kanvas Peta MapLibre */}
           <SpatialMapCanvas
@@ -249,6 +212,7 @@ export default function SpatialPageClient({ records, geojson }: SpatialPageClien
       ) : (
         /* Mode Fallback Tabel Spasial */
         <SpatialTableView
+          key={searchParams.toString()}
           items={filteredItems}
           onSelectRt={handleSelectRtFromTable}
         />

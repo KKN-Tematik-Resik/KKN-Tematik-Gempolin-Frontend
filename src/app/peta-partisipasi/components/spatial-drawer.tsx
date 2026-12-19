@@ -8,12 +8,12 @@ import {
   formatPercentage,
   getParticipationColor,
 } from "@/utils/calculations";
-import { getRtFullReport } from "@/lib/spatial-service";
+import { getRtFullReport, type SpatialRecord } from "@/lib/spatial-service";
 import { useTheme } from "@/context/theme-context";
-import type { ParticipationClass, RtParticipationRecord } from "@/types/spatial";
+import type { ParticipationClass } from "@/types/spatial";
 
 export interface SpatialDrawerProps {
-  records: RtParticipationRecord[];
+  records: SpatialRecord[];
   rt: string | null;
   rw: string | null;
   isOpen: boolean;
@@ -200,7 +200,7 @@ export default function SpatialDrawer({
                         {formatPercentage(ind.percentage)}
                       </span>
                       <span className="text-xs text-gray-500 tabular-nums dark:text-gray-400">
-                        {ind.denominator > 0 ? (
+                        {ind.percentage !== null ? (
                           <>
                             <strong className="text-gray-800 dark:text-gray-200">
                               {ind.numerator.toLocaleString("id-ID")}
@@ -208,9 +208,7 @@ export default function SpatialDrawer({
                             dari {ind.denominator.toLocaleString("id-ID")}{" "}
                             {unitLabel}
                           </>
-                        ) : (
-                          "Belum ada data warga terdaftar"
-                        )}
+                        ) : null}
                       </span>
                     </div>
 
@@ -218,7 +216,7 @@ export default function SpatialDrawer({
                     <div
                       className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
                       role="progressbar"
-                      aria-valuenow={ind.percentage ?? 0}
+                      aria-valuenow={ind.percentage ?? undefined}
                       aria-valuemin={0}
                       aria-valuemax={100}
                     >

@@ -1,8 +1,11 @@
 // Data partisipasi & geometri peta P-02 dari API (/participation/map), diturunkan di klien tanpa fetch ulang.
-import type { IndicatorKey, MapGeoJson, ParticipationRegion } from "@/lib/api/report-schemas";
+import type { MapMeta, MapRegion } from "@/app/peta-partisipasi/map-response";
+import type { IndicatorKey, MapGeoJson } from "@/lib/api/report-schemas";
 import type {
+  ParticipationClass,
   ParticipationIndicatorKey,
   RtFeatureProperties,
+  RtIndicatorData,
   RtFullReport,
   RtParticipationRecord,
   RtReportIndicatorItem,
@@ -24,30 +27,117 @@ export const INDICATOR_TO_API: Record<ParticipationIndicatorKey, IndicatorKey> =
 };
 
 const INDICATOR_KEYS = Object.keys(INDICATOR_TO_API) as ParticipationIndicatorKey[];
+export const ALL_CLASSES = [1, 2, 3, 4, 5];
+const API_CLASSES = new Map<string, ParticipationClass>([
+  ["very_high", 1],
+  ["high", 2],
+  ["medium", 3],
+  ["low", 4],
+  ["very_low", 5],
+]);
+const REGION_CODE = /^\d{1,3}$/;
+
+export function parseIndicator(value?: string | null): ParticipationIndicatorKey {
+  return INDICATOR_KEYS.find((key) => key === value) ?? "rumah_memilah";
+}
+
+export function parseSpatialFilters(params: Pick<URLSearchParams, "get">) {
+  const rawClasses = params.get("kelas") ?? "";
+  const selected = /^[1-5](?:,[1-5]){0,4}$/.test(rawClasses)
+    ? rawClasses.split(",").map(Number)
+    : [];
+  const rw = params
+    .get("rw")
+    ?.trim()
+    .match(/^(?:rw\s*)?(\d{1,3})$/i)?.[1];
+  return {
+    indicator: parseIndicator(params.get("indikator")),
+    rw: rw ? toGeoCode("RW", rw) : "all",
+    search: (params.get("q") ?? params.get("search") ?? "").slice(0, 50),
+    classes: selected.length ? ALL_CLASSES.filter((n) => selected.includes(n)) : ALL_CLASSES,
+  };
+}
 
 /** Kode API ("1"/"01") → kode peta lama ("RT 001") agar pencocokan fitur tidak berubah. */
 export function toGeoCode(prefix: "RT" | "RW", code: string): string {
   return `${prefix} ${code.padStart(3, "0")}`;
 }
 
-export function toParticipationRecords(regions: ParticipationRegion[]): RtParticipationRecord[] {
-  return regions.flatMap(({ region, indicators, counts }) =>
-    region.level === "rt" && region.rt && region.rw
+type SpatialIndicator = RtIndicatorData &
+  Partial<Pick<SpatialSummaryItem, "percentage" | "participationClass">>;
+
+export interface SpatialRecord extends RtParticipationRecord {
+  indicators: Record<ParticipationIndicatorKey, SpatialIndicator>;
+}
+
+function mapIndicator(row: MapRegion, key: IndicatorKey, meta?: MapMeta): SpatialIndicator {
+  if (!meta) {
+    const { numerator, denominator } = row.indicators[key];
+    return { numerator, denominator };
+  }
+  const selected = meta.selected_indicator === key;
+  const value = selected && row.selected_indicator ? row.selected_indicator : row.indicators[key];
+  const classification =
+    selected && meta.classification_status !== "unavailable" ? row.classification : null;
+  const { numerator, denominator } = value;
+  const rate = calculateParticipationRate(numerator, denominator);
+  const unavailable =
+    !value.available ||
+    rate === null ||
+    classification?.available === false ||
+    classification?.code === "unavailable";
+  const percentage = unavailable ? null : (value.percent ?? rate);
+  const participationClass = unavailable
+    ? null
+    : (API_CLASSES.get(classification?.code ?? "") ?? getParticipationClass(rate));
+  return { numerator, denominator, percentage, participationClass };
+}
+
+// Laporan admin tetap dapat memasok pembilang dan penyebut saja. Null dari API berarti data tidak tersedia.
+function summarizeIndicator(indicator: SpatialIndicator) {
+  const { numerator, denominator } = indicator;
+  const percentage =
+    indicator.percentage === undefined
+      ? calculateParticipationRate(numerator, denominator)
+      : indicator.percentage;
+  const participationClass =
+    indicator.participationClass === undefined
+      ? getParticipationClass(percentage)
+      : indicator.participationClass;
+  return {
+    numerator,
+    denominator,
+    percentage,
+    participationClass,
+    statusLabel: getParticipationClassName(participationClass),
+  };
+}
+
+export function toParticipationRecords(regions: MapRegion[], meta?: MapMeta): SpatialRecord[] {
+  if (meta?.stats_available === false || meta?.source.available === false) return [];
+  return regions.flatMap((row) => {
+    const { region, counts } = row;
+    return region.level === "rt" &&
+      region.rt &&
+      region.rw &&
+      REGION_CODE.test(region.rt) &&
+      REGION_CODE.test(region.rw)
       ? [
           {
             rt: toGeoCode("RT", region.rt),
             rw: toGeoCode("RW", region.rw),
             indicators: Object.fromEntries(
-              INDICATOR_KEYS.map((k) => {
-                const { numerator, denominator } = indicators[INDICATOR_TO_API[k]];
-                return [k, { numerator, denominator }];
-              }),
-            ) as RtParticipationRecord["indicators"],
-            totals: { rumah: counts.houses_total, kk: counts.households_total, warga: counts.residents_total },
+              INDICATOR_KEYS.map((k) => [k, mapIndicator(row, INDICATOR_TO_API[k], meta)]),
+            ) as SpatialRecord["indicators"],
+            totals: {
+              rumah: counts.houses_total,
+              kk: counts.households_total,
+              warga: counts.residents_total,
+            },
           },
         ]
-      : [],
-  );
+      : [];
+  });
 }
 
 export interface RtFeatureCollection {
@@ -63,15 +153,19 @@ export interface RtFeatureCollection {
 export function toRtFeatureCollection(geojson: MapGeoJson): RtFeatureCollection {
   return {
     type: "FeatureCollection",
-    features: geojson.features.map((f, i) => ({
-      type: "Feature",
-      properties: {
-        OBJECTID: i + 1,
-        RT: toGeoCode("RT", f.properties.region.rt),
-        RW: toGeoCode("RW", f.properties.region.rw),
-      },
-      geometry: f.geometry,
-    })),
+    features: geojson.features
+      .filter(
+        ({ properties: { region } }) => REGION_CODE.test(region.rt) && REGION_CODE.test(region.rw),
+      )
+      .map((f, i) => ({
+        type: "Feature",
+        properties: {
+          OBJECTID: i + 1,
+          RT: toGeoCode("RT", f.properties.region.rt),
+          RW: toGeoCode("RW", f.properties.region.rw),
+        },
+        geometry: f.geometry,
+      })),
   };
 }
 
@@ -86,59 +180,42 @@ export function getRwList(records: RtParticipationRecord[]): string[] {
  * Query filter dan transformasi data partisipasi spasial
  */
 export function getSpatialParticipationList(
-  records: RtParticipationRecord[],
+  records: SpatialRecord[],
   params: {
-  indicator: ParticipationIndicatorKey;
-  rw?: string;
-  search?: string;
-  classes?: number[];
+    indicator: ParticipationIndicatorKey;
+    rw?: string;
+    search?: string;
+    classes?: number[];
   },
 ): SpatialSummaryItem[] {
   const { indicator, rw, search, classes } = params;
+  const q = search
+    ?.trim()
+    .toUpperCase()
+    .replace(/\s+/g, " ")
+    .replace(/\b(RT|RW)\s*(\d{1,3})\b/g, (_, prefix: "RT" | "RW", code: string) =>
+      toGeoCode(prefix, code),
+    );
 
-  return records.filter((record) => {
-    // Filter RW
-    if (rw && rw !== "all" && record.rw !== rw) {
-      return false;
-    }
-
-    // Filter Pencarian RT
-    if (search && search.trim() !== "") {
-      const q = search.trim().toLowerCase();
-      const matchRt = record.rt.toLowerCase().includes(q);
-      const matchRw = record.rw.toLowerCase().includes(q);
-      if (!matchRt && !matchRw) {
-        return false;
-      }
-    }
-
-    // Filter Kelas
-    if (classes && classes.length > 0) {
-      const ind = record.indicators[indicator];
-      const rate = calculateParticipationRate(ind.numerator, ind.denominator);
-      const pClass = getParticipationClass(rate);
-      if (pClass !== null && !classes.includes(pClass)) {
-        return false;
-      }
-    }
-
-    return true;
-  }).map((record) => {
-    const ind = record.indicators[indicator];
-    const percentage = calculateParticipationRate(ind.numerator, ind.denominator);
-    const participationClass = getParticipationClass(percentage);
-    const statusLabel = getParticipationClassName(participationClass);
-
-    return {
-      rt: record.rt,
-      rw: record.rw,
-      indicatorKey: indicator,
-      numerator: ind.numerator,
-      denominator: ind.denominator,
-      percentage,
-      participationClass,
-      statusLabel,
-    };
+  return records.flatMap((record) => {
+    if (rw && rw !== "all" && record.rw !== rw) return [];
+    if (q && !`${record.rt} ${record.rw}`.includes(q) && !`${record.rw} ${record.rt}`.includes(q))
+      return [];
+    const ind = summarizeIndicator(record.indicators[indicator]);
+    if (
+      classes?.length &&
+      ind.participationClass !== null &&
+      !classes.includes(ind.participationClass)
+    )
+      return [];
+    return [
+      {
+        rt: record.rt,
+        rw: record.rw,
+        indicatorKey: indicator,
+        ...ind,
+      },
+    ];
   });
 }
 
@@ -191,7 +268,7 @@ const REPORT_INDICATORS: Array<{
  * Mematuhi BR-01: Tidak ada nama/identitas warga perorangan
  */
 export function getRtFullReport(
-  records: RtParticipationRecord[],
+  records: SpatialRecord[],
   rt: string,
   rw: string,
 ): RtFullReport | null {
@@ -209,21 +286,9 @@ export function getRtFullReport(
   }
 
   const indicators: RtReportIndicatorItem[] = REPORT_INDICATORS.map((meta) => {
-    const ind = record.indicators[meta.key];
-    const percentage = calculateParticipationRate(ind.numerator, ind.denominator);
-    const participationClass = getParticipationClass(percentage);
-    const statusLabel = getParticipationClassName(participationClass);
-
     return {
-      key: meta.key,
-      label: meta.label,
-      objectType: meta.objectType,
-      activity: meta.activity,
-      numerator: ind.numerator,
-      denominator: ind.denominator,
-      percentage,
-      participationClass,
-      statusLabel,
+      ...meta,
+      ...summarizeIndicator(record.indicators[meta.key]),
     };
   });
 
@@ -238,4 +303,3 @@ export function getRtFullReport(
     indicators,
   };
 }
-

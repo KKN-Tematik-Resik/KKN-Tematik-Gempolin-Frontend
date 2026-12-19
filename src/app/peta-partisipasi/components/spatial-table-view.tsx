@@ -173,13 +173,13 @@ export default function SpatialTableView({
                 </TableCell>
 
                 <TableCell className="px-4 py-3.5 text-end font-mono tabular-nums text-gray-700 dark:text-gray-300">
-                  {item.denominator > 0
+                  {item.percentage !== null
                     ? item.numerator.toLocaleString("id-ID")
                     : "-"}
                 </TableCell>
 
                 <TableCell className="px-4 py-3.5 text-end font-mono tabular-nums text-gray-700 dark:text-gray-300">
-                  {item.denominator > 0
+                  {item.percentage !== null
                     ? item.denominator.toLocaleString("id-ID")
                     : "-"}
                 </TableCell>

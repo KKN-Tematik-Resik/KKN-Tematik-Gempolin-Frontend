@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { FilterIcon, MapIcon, SearchIcon, TableIcon } from "@/icons";
 import type { ParticipationIndicatorKey } from "@/types/spatial";
 import { cn } from "@/utils";
-import React from "react";
+import { useEffect, useRef } from "react";
 
 export interface SpatialFilterBarProps {
   indicator: ParticipationIndicatorKey;
@@ -46,6 +46,14 @@ export default function SpatialFilterBar({
   onViewChange,
   onReset,
 }: SpatialFilterBarProps) {
+  const searchInput = useRef<HTMLInputElement>(null);
+
+  // Reset serta navigasi mundur/maju menyelaraskan input tanpa menunda ketikan sampai URL berubah.
+  useEffect(() => {
+    const input = searchInput.current;
+    if (input && input.value !== search) input.value = search;
+  }, [search]);
+
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs sm:gap-4 sm:p-5 dark:border-gray-800 dark:bg-gray-900">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -106,7 +114,7 @@ export default function SpatialFilterBar({
               htmlFor="filter-search-rt"
               className="text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400"
             >
-              Cari RT
+              Cari RT atau RW
             </label>
             <div className="relative">
               <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-gray-400">
@@ -115,7 +123,9 @@ export default function SpatialFilterBar({
               <Input
                 id="filter-search-rt"
                 type="text"
-                value={search}
+                ref={searchInput}
+                defaultValue={search}
+                maxLength={50}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Contoh: RT 003"
                 className="h-10 ps-9 text-sm rounded-xl"

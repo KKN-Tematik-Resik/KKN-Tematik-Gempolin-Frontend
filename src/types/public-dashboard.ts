@@ -95,6 +95,7 @@ export interface RtWasteBreakdownItem {
   rw: string;
   rt: string;
   verifiedKg: number;
+  processedKg: number;
   requestCount: number;
 }
 
@@ -102,6 +103,7 @@ export interface PublicTrendPoint {
   key: string;
   label: string;
   verifiedKg: number;
+  processedKg: number;
   requestCount: number;
   processedRequests: number;
 }
