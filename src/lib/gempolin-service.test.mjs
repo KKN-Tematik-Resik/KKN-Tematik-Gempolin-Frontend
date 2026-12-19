@@ -155,8 +155,8 @@ test("composition merges waste types sharing a category", () => {
       ["non_organik", "0.200", 20],
     ]),
     [
-      { jenis: "anorganik", label: "Anorganik", totalTerolah: 0.3, persentase: 30 },
-      { jenis: "organik", label: "Organik", totalTerolah: 0.7, persentase: 70 },
+      { jenis: "anorganik", label: "Anorganik (berat terolah)", totalTerolah: 0.3, persentase: 30 },
+      { jenis: "organik", label: "Organik (berat terolah)", totalTerolah: 0.7, persentase: 70 },
     ],
   );
 });
@@ -175,7 +175,7 @@ test("tiny weights are not lost to per-row rounding", () => {
 
 test("zero total weight gives null percentage, real zero stays 0 kg (BR-07)", () => {
   assert.deepEqual(compose([["organik", "0.000", null]]), [
-    { jenis: "organik", label: "Organik", totalTerolah: 0, persentase: null },
+    { jenis: "organik", label: "Organik (berat terolah)", totalTerolah: 0, persentase: null },
   ]);
 });
 
@@ -316,7 +316,12 @@ test("composition falls back to summary when the endpoint has no data", () => {
     const ds = svc.buildGempolinDataset({ ...input(), composition }, null, null);
     assert.deepEqual(ds.composition, expected);
     assert.equal(ds.composition[0].totalTerolah, 23349.945);
+    assert.equal(ds.composition[0].label, "Organik (berat terolah)");
   }
+  const composition = compositionRes([item("Organik", "23357.935", 100)]);
+  const [row] = svc.buildGempolinDataset({ ...input(), composition }, null, null).composition;
+  assert.equal(row.label, "Organik (berat verifikasi)");
+  assert.equal(row.totalTerolah, 23357.935);
 });
 
 test("composition follows the selected waste type even if the backend ignores it", () => {
@@ -352,8 +357,10 @@ test("compare with one side missing gives null comparison, not a crash", () => {
   }
 });
 
-const dailyRes = (series) =>
-  s.gempolinDailyResponseSchema.parse({ success: true, message: "ok", data: { series }, meta: {} });
+// Seperti di halaman: respons yang ditolak skema menjadi null.
+const dailyRes = (series, meta = {}) =>
+  s.gempolinDailyResponseSchema.safeParse({ success: true, message: "ok", data: { series }, meta })
+    .data ?? null;
 const trendRows = () =>
   fx("public-gempolin-trend-grain-daily-from-2026-11-01-to-2026-11-30.json").data.series;
 
@@ -373,4 +380,54 @@ test("missing, truncated or duplicated /daily series falls back to the daily tre
     const ds = svc.buildGempolinDataset({ ...input(), dailyReport }, null, null);
     assert.deepEqual(ds.daily, expected);
   }
+});
+
+// Tren satu tanggal (339,57 kg) vs /daily yang hanya memuat sebagian berat tanggal itu.
+const oneDay = (row, meta) => {
+  const base = input();
+  const [trendRow] = trendRows();
+  const daily = { ...base.daily, data: { ...base.daily.data, series: [base.daily.data.series[0]] } };
+  const partial = { ...trendRow, processed_weight_kg: "1.500", verified_weight_kg: "1.500", ...row };
+  return svc.buildGempolinDataset(
+    { ...base, daily, dailyReport: dailyRes([partial], meta) },
+    null,
+    null,
+  ).daily;
+};
+
+test("per-RT /daily page 1 of 2 on the same date keeps the trend weight", () => {
+  const meta = { current_page: 1, last_page: 2, per_page: 1, total: 2 };
+  const [day, ...rest] = oneDay({ rw: "01", rt: "01" }, meta);
+  assert.equal(day.beratTerolah, 339.57);
+  assert.equal(day.beratVerifikasi, 339.57);
+  assert.equal(rest.length, 0);
+});
+
+test("each sign of a regional or partial /daily response is enough to reject it", () => {
+  const region = { level: "rt", rw: "01", rt: "01", label: "RT 01 RW 01" };
+  for (const row of [{ rw: "01" }, { rt: "01" }, { region }, { region: null }]) {
+    assert.equal(oneDay(row)[0].beratTerolah, 339.57, JSON.stringify(row));
+  }
+  for (const page of [{ last_page: 2 }, { current_page: 2 }, { total: 2 }]) {
+    assert.equal(oneDay({}, page)[0].beratTerolah, 339.57, JSON.stringify(page));
+    assert.equal(oneDay({}, { pagination: page })[0].beratTerolah, 339.57, JSON.stringify(page));
+  }
+});
+
+test("single-page /daily is used, with flat, nested or null pagination", () => {
+  const page = { current_page: 1, last_page: 1, total: 1 };
+  for (const meta of [{}, page, { pagination: page }, { pagination: null }]) {
+    assert.equal(oneDay({}, meta)[0].beratTerolah, 1.5, JSON.stringify(meta));
+  }
+});
+
+test("/daily dates must match a non-empty trend exactly", () => {
+  const rows = trendRows();
+  const extra = dailyRes([...rows, { ...rows[0], period: "2026-11-30" }]);
+  const expected = svc.buildGempolinDataset(input(), null, null).daily;
+  const withExtra = svc.buildGempolinDataset({ ...input(), dailyReport: extra }, null, null);
+  assert.deepEqual(withExtra.daily, expected);
+  const daily = { ...input().daily, data: null };
+  const noTrend = svc.buildGempolinDataset({ ...input(), daily, dailyReport: dailyRes(rows) }, null, null);
+  assert.deepEqual(noTrend.daily, []);
 });

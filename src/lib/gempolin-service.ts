@@ -83,7 +83,7 @@ interface CompositionRow {
 }
 
 // Beberapa waste_type bisa satu kategori → satu baris per jenis; dibulatkan hanya setelah dijumlah.
-function composition(items: CompositionRow[]): GempolinKomposisiSummary[] {
+function composition(items: CompositionRow[], basis: string): GempolinKomposisiSummary[] {
   const byJenis = new Map<JenisSampah, { label: string; kg: number; known: boolean }>();
   for (const c of items) {
     const { jenis, label } = JENIS[c.category] ?? { jenis: "residu" as const, label: "Residu" };
@@ -97,7 +97,7 @@ function composition(items: CompositionRow[]): GempolinKomposisiSummary[] {
   const totalKg = items.reduce((sum, c) => sum + c.kg, 0);
   return Array.from(byJenis, ([jenis, { label, kg, known }]) => ({
     jenis,
-    label,
+    label: `${label} (${basis})`,
     totalTerolah: Number(kg.toFixed(6)), // hanya membuang derau float
     persentase: known && totalKg > 0 ? Number(((kg / totalKg) * 100).toFixed(2)) : null, // BR-07
   }));
@@ -118,6 +118,7 @@ function resolveComposition(
         kg: c.processed_weight_kg,
         percent: c.processed_weight_percent,
       })),
+      "berat terolah",
     );
   }
   // /composition tidak mengirim kategori; ambil dari summary, lalu dari nama jenisnya.
@@ -129,10 +130,11 @@ function resolveComposition(
       kg: c.verified_weight_kg,
       percent: c.percentage,
     })),
-  ).map((row) => ({ ...row, label: `${row.label} (berat verifikasi)` }));
+    "berat verifikasi",
+  );
 }
 
-/** /daily dipakai hanya bila satu baris per tanggal dan memuat semua tanggal tren (endpoint berhalaman). */
+/** /daily dipakai hanya bila satu halaman penuh, satu baris per tanggal, dan tanggalnya persis sama dengan tren. */
 function resolveDailySeries(
   report: GempolinDailyResponse | null | undefined,
   trend: GempolinTrendResponse,
@@ -140,7 +142,17 @@ function resolveDailySeries(
   const series = report?.data?.series ?? [];
   const trendSeries = trend.data?.series ?? [];
   const dates = new Set(series.map((p) => p.period));
-  const usable = dates.size === series.length && trendSeries.every((p) => dates.has(p.period));
+  const partial = [report?.meta, report?.meta.pagination].some(
+    (page) =>
+      (page?.last_page ?? 1) > 1 ||
+      (page?.current_page ?? 1) > 1 ||
+      (page?.total ?? 0) > series.length,
+  );
+  const usable =
+    !partial &&
+    dates.size === series.length &&
+    series.length === trendSeries.length &&
+    trendSeries.every((p) => dates.has(p.period));
   return usable ? series : trendSeries;
 }
 

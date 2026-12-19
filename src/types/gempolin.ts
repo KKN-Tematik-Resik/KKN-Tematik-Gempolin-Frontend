@@ -33,7 +33,7 @@ export interface GempolinBulananSummary {
 export interface GempolinKomposisiSummary {
   jenis: JenisSampah;
   label: string;
-  totalTerolah: number; // kg; berisi berat verifikasi bila label menyebutkannya
+  totalTerolah: number; // kg; terolah atau verifikasi, sesuai keterangan di label
   persentase: number | null;
 }
 
