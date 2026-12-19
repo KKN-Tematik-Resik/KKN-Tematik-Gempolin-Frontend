@@ -1,5 +1,9 @@
 // Respons API Gempolin (admin) → GempolinDataset untuk A-03. Murni, diuji dengan fixture.
 import { z } from "zod";
+import {
+  gempolinDailyPageMetaSchema,
+  gempolinDailySeriesDataSchema,
+} from "@/lib/api/report-schemas";
 import type {
   GempolinByRegionResponse,
   GempolinCompareResponse,
@@ -139,10 +143,14 @@ function resolveDailySeries(
   report: GempolinDailyResponse | null | undefined,
   trend: GempolinTrendResponse,
 ) {
-  const series = report?.data?.series ?? [];
   const trendSeries = trend.data?.series ?? [];
+  const data = gempolinDailySeriesDataSchema.safeParse(report?.data);
+  const meta = gempolinDailyPageMetaSchema.safeParse(report?.meta);
+  if (!data.success || !meta.success) return trendSeries;
+
+  const { series } = data.data;
   const dates = new Set(series.map((p) => p.period));
-  const partial = [report?.meta, report?.meta.pagination].some(
+  const partial = [meta.data, meta.data.pagination].some(
     (page) =>
       (page?.last_page ?? 1) > 1 ||
       (page?.current_page ?? 1) > 1 ||

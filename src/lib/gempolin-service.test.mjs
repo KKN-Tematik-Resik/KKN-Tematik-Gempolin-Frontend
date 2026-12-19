@@ -357,10 +357,9 @@ test("compare with one side missing gives null comparison, not a crash", () => {
   }
 });
 
-// Seperti di halaman: respons yang ditolak skema menjadi null.
-const dailyRes = (series, meta = {}) =>
-  s.gempolinDailyResponseSchema.safeParse({ success: true, message: "ok", data: { series }, meta })
-    .data ?? null;
+const dailyBody = (data, meta = {}) =>
+  s.gempolinDailyResponseSchema.parse({ success: true, message: "ok", data, meta });
+const dailyRes = (series, meta) => dailyBody({ series }, meta);
 const trendRows = () =>
   fx("public-gempolin-trend-grain-daily-from-2026-11-01-to-2026-11-30.json").data.series;
 
@@ -411,6 +410,26 @@ test("each sign of a regional or partial /daily response is enough to reject it"
   for (const page of [{ last_page: 2 }, { current_page: 2 }, { total: 2 }]) {
     assert.equal(oneDay({}, page)[0].beratTerolah, 339.57, JSON.stringify(page));
     assert.equal(oneDay({}, { pagination: page })[0].beratTerolah, 339.57, JSON.stringify(page));
+  }
+});
+
+test("/daily without data.series or with unknown meta keeps the trend weight", () => {
+  const base = input();
+  const daily = { ...base.daily, data: { ...base.daily.data, series: [base.daily.data.series[0]] } };
+  const items = [{ processed_on: "2026-11-02", rw: "01", rt: "01", processed_weight_kg: "1.500" }];
+  const page = { current_page: 1, last_page: 2 };
+  const partial = { ...trendRows()[0], processed_weight_kg: "1.500" };
+  const bodies = [
+    dailyBody({ items }, page),
+    dailyBody(items, page),
+    dailyBody(null, null),
+    dailyRes([partial], null),
+    dailyRes([partial], { last_page: "2" }),
+  ];
+  for (const dailyReport of bodies) {
+    const ds = svc.buildGempolinDataset({ ...base, daily, dailyReport }, null, null);
+    const rows = ds.daily.map((d) => [d.tanggal, d.beratTerolah]);
+    assert.deepEqual(rows, [["2026-11-02", 339.57]], JSON.stringify(dailyReport));
   }
 });
 

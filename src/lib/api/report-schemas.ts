@@ -175,21 +175,22 @@ export const gempolinTrendResponseSchema = envelope(
   sourceOnlyMeta.extend({ grain: z.string().optional() }),
 );
 
-// Kontrak /daily belum mendefinisikan data & meta (any); hanya deret total harian yang diterima.
+// Kontrak /daily belum mendefinisikan data & meta (any), jadi bentuk lain bukan galat.
+// Isinya mentah: hanya boleh dibaca lewat dua skema di bawah (resolveDailySeries).
+export const gempolinDailyResponseSchema = envelope(z.unknown(), z.unknown());
+
 const absent = z.never().optional(); // baris per wilayah bukan total harian → tolak
 const pageSchema = z.object({
   current_page: z.number().optional(),
   last_page: z.number().optional(),
   total: z.number().optional(),
 });
-export const gempolinDailyResponseSchema = envelope(
-  z.object({
-    series: z.array(
-      trendPointSchema.extend({ period: z.iso.date(), rw: absent, rt: absent, region: absent }),
-    ),
-  }),
-  pageSchema.extend({ pagination: pageSchema.nullish() }),
-);
+export const gempolinDailySeriesDataSchema = z.object({
+  series: z.array(
+    trendPointSchema.extend({ period: z.iso.date(), rw: absent, rt: absent, region: absent }),
+  ),
+});
+export const gempolinDailyPageMetaSchema = pageSchema.extend({ pagination: pageSchema.nullish() });
 
 export const gempolinByRegionResponseSchema = envelope(
   z.object({ regions: z.array(byRegionItemSchema) }),

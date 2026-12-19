@@ -107,11 +107,21 @@ test("gempolin composition accepts string or number weights, null percentage and
   assert.equal(s.gempolinCompositionResponseSchema.parse(res(null)).data, null);
 });
 
-test("gempolin daily accepts only a dated series or null data", () => {
-  const ok = fx("public-gempolin-trend-grain-daily-from-2026-11-01-to-2026-11-30.json");
-  const check = (data) => s.gempolinDailyResponseSchema.safeParse({ ...ok, data }).success;
-  assert.equal(check(ok.data), true);
-  assert.equal(check(null), true);
+test("gempolin daily response accepts any data and meta shape", () => {
+  const page = { current_page: 1, last_page: 2 };
+  for (const data of [{ items: [{ processed_on: "2026-11-02" }] }, [{ rw: "01" }], { series: [] }, null]) {
+    for (const meta of [page, [], null]) {
+      const res = { success: true, message: "ok", data, meta };
+      assert.equal(s.gempolinDailyResponseSchema.safeParse(res).success, true, JSON.stringify(res));
+    }
+  }
+});
+
+test("gempolin daily series accepts only dated totals without a region", () => {
+  const { data } = fx("public-gempolin-trend-grain-daily-from-2026-11-01-to-2026-11-30.json");
+  const check = (d) => s.gempolinDailySeriesDataSchema.safeParse(d).success;
+  assert.equal(check(data), true);
   assert.equal(check({ items: [{ processed_on: "2026-11-02", rw: "01", rt: "01" }] }), false);
-  assert.equal(check({ series: [{ ...ok.data.series[0], period: "2026-11" }] }), false);
+  assert.equal(check({ series: [{ ...data.series[0], period: "2026-11" }] }), false);
+  assert.equal(check({ series: [{ ...data.series[0], rt: "01" }] }), false);
 });
