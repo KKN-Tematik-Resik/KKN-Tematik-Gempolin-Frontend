@@ -7,6 +7,7 @@ import {
   gempolinByRegionResponseSchema,
   gempolinCompareResponseSchema,
   gempolinProcessingMethodsResponseSchema,
+  gempolinOptionsResponseSchema,
   gempolinSummaryResponseSchema,
   gempolinTrendResponseSchema,
   mapResponseSchema,
@@ -36,11 +37,18 @@ export interface ReportQuery {
   compare_rt?: string;
   compare_from?: string;
   compare_to?: string;
+  compare_waste_type?: string;
 }
 
 function toQuery(q: ReportQuery): Record<string, string | number | undefined> {
-  const { rw, rt, ...rest } = q;
-  return { ...rest, rw: rw === "all" ? undefined : rw, rt: rt === "all" ? undefined : rt };
+  const { rw, rt, waste_type, compare_waste_type, ...rest } = q;
+  return {
+    ...rest,
+    rw: rw === "all" ? undefined : rw,
+    rt: rt === "all" ? undefined : rt,
+    waste_type: waste_type === "all" ? undefined : waste_type,
+    compare_waste_type: compare_waste_type === "all" ? undefined : compare_waste_type,
+  };
 }
 
 // Token ada → endpoint admin; tanpa token → endpoint publik (ter-cache di apiFetch).
@@ -75,6 +83,8 @@ export const getBankSampahSummary = (token?: string) =>
   report("/bank-sampah/summary", bankSampahResponseSchema, {}, token);
 export const getGempolinCompare = (q: ReportQuery, token: string) =>
   report("/gempolin/compare", gempolinCompareResponseSchema, q, token);
+export const getGempolinOptions = (token: string) =>
+  report("/gempolin/options", gempolinOptionsResponseSchema, {}, token);
 export const getSourcesStatus = (token: string) =>
   report("/sources/status", sourcesStatusResponseSchema, {}, token);
 

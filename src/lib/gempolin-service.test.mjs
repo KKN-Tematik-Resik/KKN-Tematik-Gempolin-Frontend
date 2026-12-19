@@ -94,17 +94,26 @@ test("periode and bandingkan give comparison", () => {
   assert.equal(ds.comparison.main.requestCount, 849);
 });
 
-test("parseGempolinParams validates months", () => {
-  assert.deepEqual(svc.parseGempolinParams({ periode: "2026-11", bandingkan: "2026-10" }), {
-    periode: "2026-11",
-    bandingkan: "2026-10",
-  });
-  assert.deepEqual(svc.parseGempolinParams({ periode: "2026-13", bandingkan: "x" }), {
+test("parseGempolinParams validates months and jenis", () => {
+  assert.deepEqual(
+    svc.parseGempolinParams({ periode: "2026-11", bandingkan: "2026-10", jenis: "Organik" }),
+    {
+      periode: "2026-11",
+      bandingkan: "2026-10",
+      jenis: "Organik",
+    },
+  );
+  assert.deepEqual(svc.parseGempolinParams({ periode: "2026-13", bandingkan: "x", jenis: "all" }), {
     periode: null,
     bandingkan: null,
+    jenis: null,
   });
   // bandingkan tanpa periode tidak berarti
-  assert.deepEqual(svc.parseGempolinParams({ bandingkan: "2026-10" }), { periode: null, bandingkan: null });
+  assert.deepEqual(svc.parseGempolinParams({ bandingkan: "2026-10" }), {
+    periode: null,
+    bandingkan: null,
+    jenis: null,
+  });
 });
 
 const compose = (rows) => {
@@ -187,4 +196,25 @@ test("personal fields from the API never reach the dataset (BR-01)", () => {
 test("monthRange ends on the last day, including leap February", () => {
   assert.deepEqual(svc.monthRange("2028-02"), { from: "2028-02-01", to: "2028-02-29" });
   assert.deepEqual(svc.monthRange("2026-12"), { from: "2026-12-01", to: "2026-12-31" });
+});
+
+test("options response populates wasteTypeOptions and availability", () => {
+  const options = s.gempolinOptionsResponseSchema.parse({
+    success: true,
+    message: "Data berhasil diperoleh",
+    data: {
+      filters: { waste_types: ["Organik", "Anorganik"] },
+      capabilities: {
+        waste_type_filter: { available: true },
+        // kapabilitas yang tidak dipakai UI tidak boleh menggagalkan halaman
+        processing_methods: { available: true, items: [], reason: null },
+        request_statuses: { available: false, items: [], reason: "Belum tersedia" },
+      },
+    },
+    meta: {},
+  });
+  const ds = svc.buildGempolinDataset({ ...input(), options }, null, null, "Organik");
+  assert.equal(ds.jenisSampah, "Organik");
+  assert.deepEqual(ds.wasteTypeOptions, ["Organik", "Anorganik"]);
+  assert.equal(ds.wasteTypeFilterAvailable, true);
 });

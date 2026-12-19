@@ -57,7 +57,20 @@ const pct = (part: number, total: number) => (total > 0 ? Math.round((part / tot
 
 export default function GempolinClient({ dataset }: GempolinClientProps) {
   const { setFilters, resetFilters, isPending } = useDashboardFilters();
-  const { periode, periodeLabel, totals, monthly, daily, perRt, composition, comparison } = dataset;
+  const {
+    periode,
+    periodeLabel,
+    jenisSampah,
+    wasteTypeOptions,
+    wasteTypeFilterAvailable,
+    totals,
+    monthly,
+    daily,
+    perRt,
+    composition,
+    comparison,
+  } = dataset;
+  const canFilterWasteType = wasteTypeFilterAvailable && wasteTypeOptions.length > 0;
 
   // State untuk modal dialog rincian harian per bulan
   const [detailBulan, setDetailBulan] = useState<GempolinBulananSummary | null>(null);
@@ -197,8 +210,11 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
             </div>
           </div>
 
-          {/* Filter Jenis Sampah — nonaktif sampai API menyediakan dimensi ini */}
-          <div className="flex items-center gap-2" title={UNAVAILABLE_FILTER_HINT}>
+          {/* Filter Jenis Sampah — dinamis dari /v1/admin/gempolin/options */}
+          <div
+            className="flex items-center gap-2"
+            title={canFilterWasteType ? undefined : UNAVAILABLE_FILTER_HINT}
+          >
             <label
               htmlFor="filter-jenis-select"
               className="whitespace-nowrap text-xs font-medium text-gray-500 dark:text-gray-400"
@@ -208,17 +224,26 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
             <div className="relative">
               <select
                 id="filter-jenis-select"
-                value="all"
-                disabled
-                aria-describedby="gempolin-filter-unavailable"
+                value={jenisSampah ?? "all"}
+                onChange={(e) =>
+                  setFilters({ jenis: e.target.value === "all" ? null : e.target.value })
+                }
+                disabled={isPending || !canFilterWasteType}
+                aria-describedby={canFilterWasteType ? undefined : "gempolin-filter-unavailable"}
                 className={FILTER_SELECT_CLASS}
               >
                 <option value="all">Semua Jenis</option>
-                {Object.entries(JENIS_SAMPAH_LABELS).map(([key, text]) => (
-                  <option key={key} value={key}>
-                    {text}
-                  </option>
-                ))}
+                {canFilterWasteType
+                  ? wasteTypeOptions.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))
+                  : Object.entries(JENIS_SAMPAH_LABELS).map(([key, text]) => (
+                      <option key={key} value={key}>
+                        {text}
+                      </option>
+                    ))}
               </select>
               <ChevronDownIcon className="pointer-events-none absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
             </div>
@@ -228,7 +253,7 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
           </span>
         </div>
 
-        {periode ? (
+        {periode || jenisSampah ? (
           <button
             type="button"
             onClick={() => resetFilters()}
