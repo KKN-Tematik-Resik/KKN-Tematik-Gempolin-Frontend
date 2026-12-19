@@ -84,3 +84,34 @@ test("invalid kg string is rejected", () => {
   assert.equal(s.kgNumber.safeParse("abc").success, false);
   assert.equal(s.kgNumber.parse("0.000"), 0);
 });
+
+test("gempolin composition accepts string or number weights, null percentage and null data", () => {
+  const res = (data) => ({ success: true, message: "ok", data, meta: {} });
+  const parsed = s.gempolinCompositionResponseSchema.parse(
+    res({
+      total_verified_weight_kg: "10.500",
+      unit: "kg",
+      items: [
+        { waste_type: "Organik", verified_weight_kg: "10.500", percentage: 100, nama_warga: "X" },
+        { waste_type: "Anorganik", verified_weight_kg: 0, percentage: null },
+      ],
+    }),
+  );
+  assert.deepEqual(parsed.data, {
+    total_verified_weight_kg: 10.5,
+    items: [
+      { waste_type: "Organik", verified_weight_kg: 10.5, percentage: 100 },
+      { waste_type: "Anorganik", verified_weight_kg: 0, percentage: null },
+    ],
+  });
+  assert.equal(s.gempolinCompositionResponseSchema.parse(res(null)).data, null);
+});
+
+test("gempolin daily accepts only a dated series or null data", () => {
+  const ok = fx("public-gempolin-trend-grain-daily-from-2026-11-01-to-2026-11-30.json");
+  const check = (data) => s.gempolinDailyResponseSchema.safeParse({ ...ok, data }).success;
+  assert.equal(check(ok.data), true);
+  assert.equal(check(null), true);
+  assert.equal(check({ items: [{ processed_on: "2026-11-02", rw: "01", rt: "01" }] }), false);
+  assert.equal(check({ series: [{ ...ok.data.series[0], period: "2026-11" }] }), false);
+});

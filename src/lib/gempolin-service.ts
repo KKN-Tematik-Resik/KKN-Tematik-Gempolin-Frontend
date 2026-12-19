@@ -3,6 +3,8 @@ import { z } from "zod";
 import type {
   GempolinByRegionResponse,
   GempolinCompareResponse,
+  GempolinCompositionResponse,
+  GempolinDailyResponse,
   GempolinOptionsResponse,
   GempolinSummaryResponse,
   GempolinTotals as ApiTotals,
@@ -63,6 +65,7 @@ export function monthRange(ym: string): { from: string; to: string } {
 const JENIS: Record<string, { jenis: JenisSampah; label: string }> = {
   organik: { jenis: "organik", label: "Organik" },
   non_organik: { jenis: "anorganik", label: "Anorganik" },
+  anorganik: { jenis: "anorganik", label: "Anorganik" },
 };
 
 const totals = (t: ApiTotals): GempolinTotals => ({
@@ -73,20 +76,72 @@ const totals = (t: ApiTotals): GempolinTotals => ({
   missingProcessedCount: t.missing_processed_request_count,
 });
 
+interface CompositionRow {
+  category: string;
+  kg: number;
+  percent: number | null;
+}
+
 // Beberapa waste_type bisa satu kategori → satu baris per jenis; dibulatkan hanya setelah dijumlah.
-function composition(items: NonNullable<ApiTotals["composition"]>): GempolinKomposisiSummary[] {
-  const byJenis = new Map<JenisSampah, { label: string; kg: number }>();
+function composition(items: CompositionRow[]): GempolinKomposisiSummary[] {
+  const byJenis = new Map<JenisSampah, { label: string; kg: number; known: boolean }>();
   for (const c of items) {
     const { jenis, label } = JENIS[c.category] ?? { jenis: "residu" as const, label: "Residu" };
-    byJenis.set(jenis, { label, kg: (byJenis.get(jenis)?.kg ?? 0) + c.processed_weight_kg });
+    const prev = byJenis.get(jenis);
+    byJenis.set(jenis, {
+      label,
+      kg: (prev?.kg ?? 0) + c.kg,
+      known: (prev?.known ?? true) && c.percent !== null,
+    });
   }
-  const totalKg = items.reduce((sum, c) => sum + c.processed_weight_kg, 0);
-  return Array.from(byJenis, ([jenis, { label, kg }]) => ({
+  const totalKg = items.reduce((sum, c) => sum + c.kg, 0);
+  return Array.from(byJenis, ([jenis, { label, kg, known }]) => ({
     jenis,
     label,
     totalTerolah: Number(kg.toFixed(6)), // hanya membuang derau float
-    persentase: totalKg > 0 ? Number(((kg / totalKg) * 100).toFixed(2)) : null, // BR-07
+    persentase: known && totalKg > 0 ? Number(((kg / totalKg) * 100).toFixed(2)) : null, // BR-07
   }));
+}
+
+/** /composition (berat verifikasi) diutamakan; tanpa data → summary.composition (berat terolah). */
+function resolveComposition(
+  res: GempolinCompositionResponse | null | undefined,
+  summaryItems: NonNullable<ApiTotals["composition"]>,
+  wasteType: string | null,
+): GempolinKomposisiSummary[] {
+  // Kontrak /composition tidak mencantumkan waste_type di meta.filters → saring lagi di sini.
+  const items = (res?.data?.items ?? []).filter((c) => !wasteType || c.waste_type === wasteType);
+  if (items.length === 0) {
+    return composition(
+      summaryItems.map((c) => ({
+        category: c.category,
+        kg: c.processed_weight_kg,
+        percent: c.processed_weight_percent,
+      })),
+    );
+  }
+  // /composition tidak mengirim kategori; ambil dari summary, lalu dari nama jenisnya.
+  const categories = new Map(summaryItems.map((c) => [c.waste_type, c.category]));
+  return composition(
+    items.map((c) => ({
+      category:
+        categories.get(c.waste_type) ?? c.waste_type.trim().toLowerCase().replace(/[\s-]+/g, "_"),
+      kg: c.verified_weight_kg,
+      percent: c.percentage,
+    })),
+  ).map((row) => ({ ...row, label: `${row.label} (berat verifikasi)` }));
+}
+
+/** /daily dipakai hanya bila satu baris per tanggal dan memuat semua tanggal tren (endpoint berhalaman). */
+function resolveDailySeries(
+  report: GempolinDailyResponse | null | undefined,
+  trend: GempolinTrendResponse,
+) {
+  const series = report?.data?.series ?? [];
+  const trendSeries = trend.data?.series ?? [];
+  const dates = new Set(series.map((p) => p.period));
+  const usable = dates.size === series.length && trendSeries.every((p) => dates.has(p.period));
+  return usable ? series : trendSeries;
 }
 
 const shortMonth = new Intl.DateTimeFormat("id-ID", { month: "short", year: "2-digit", timeZone: "UTC" });
@@ -95,13 +150,24 @@ export interface GempolinInput {
   summary: GempolinSummaryResponse;
   monthly: GempolinTrendResponse;
   daily: GempolinTrendResponse;
+  dailyReport?: GempolinDailyResponse | null;
   byRegion: GempolinByRegionResponse;
   compare: GempolinCompareResponse | null;
+  composition?: GempolinCompositionResponse | null;
   options?: GempolinOptionsResponse | null;
 }
 
 export function buildGempolinDataset(
-  { summary, monthly, daily, byRegion, compare, options }: GempolinInput,
+  {
+    summary,
+    monthly,
+    daily,
+    dailyReport,
+    byRegion,
+    compare,
+    composition: compositionRes,
+    options,
+  }: GempolinInput,
   periode: string | null,
   bandingkan: string | null,
   jenis: string | null = null,
@@ -142,7 +208,7 @@ export function buildGempolinDataset(
       totalTerolah: p.processed_weight_kg,
       totalVerifikasi: p.verified_weight_kg,
     })),
-    daily: (daily.data?.series ?? []).map((p) => ({
+    daily: resolveDailySeries(dailyReport, daily).map((p) => ({
       tanggal: p.period,
       requestCount: p.request_count,
       beratTerolah: p.processed_weight_kg,
@@ -166,9 +232,9 @@ export function buildGempolinDataset(
           ]
         : [],
     ),
-    composition: composition(sum.composition ?? []),
+    composition: resolveComposition(compositionRes, sum.composition ?? [], jenis),
     comparison:
-      compare?.data && bandingkan
+      compare?.data?.main && compare.data.comparison && bandingkan
         ? { bandingkan, main: totals(compare.data.main), other: totals(compare.data.comparison) }
         : null,
   };

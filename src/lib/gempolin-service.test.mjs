@@ -264,3 +264,113 @@ test("monthOptions keeps the selected months when the filtered trend lacks them"
   assert.equal(ds.monthOptions[2].label, "November 2026");
   assert.equal(ds.monthly.length, 1); // tabel riwayat tidak ikut ditambah
 });
+
+const compositionRes = (items) =>
+  s.gempolinCompositionResponseSchema.parse({
+    success: true,
+    message: "ok",
+    data: items && { total_verified_weight_kg: "0.000", unit: "kg", items },
+    meta: {},
+  });
+const item = (waste_type, verified_weight_kg, percentage) => ({
+  waste_type,
+  verified_weight_kg,
+  percentage,
+});
+
+test("composition endpoint wins, merges shared categories and labels verified weight", () => {
+  const composition = compositionRes([
+    item("Organik", "60.000", 60),
+    item("Anorganik", "25.000", 25),
+    item("non-organik", 5, 5),
+    item("Popok", "10.000", 10),
+  ]);
+  const ds = svc.buildGempolinDataset({ ...input(), composition }, null, null);
+  assert.deepEqual(ds.composition, [
+    { jenis: "organik", label: "Organik (berat verifikasi)", totalTerolah: 60, persentase: 60 },
+    { jenis: "anorganik", label: "Anorganik (berat verifikasi)", totalTerolah: 30, persentase: 30 },
+    { jenis: "residu", label: "Residu (berat verifikasi)", totalTerolah: 10, persentase: 10 },
+  ]);
+});
+
+test("composition takes the category from summary when the name does not tell", () => {
+  const raw = fx("public-gempolin-summary.json");
+  raw.data.composition[0].waste_type = "Sisa Dapur";
+  const summary = s.gempolinSummaryResponseSchema.parse(raw);
+  const composition = compositionRes([item("Sisa Dapur", "5.000", 100)]);
+  const ds = svc.buildGempolinDataset({ ...input(), summary, composition }, null, null);
+  assert.equal(ds.composition[0].jenis, "organik");
+});
+
+test("composition percentage null stays null (BR-07)", () => {
+  const rows = (items) =>
+    svc.buildGempolinDataset({ ...input(), composition: compositionRes(items) }, null, null)
+      .composition;
+  assert.equal(rows([item("Organik", "0.000", null)])[0].persentase, null);
+  assert.equal(rows([item("Organik", "5.000", null)])[0].persentase, null);
+});
+
+test("composition falls back to summary when the endpoint has no data", () => {
+  const expected = svc.buildGempolinDataset(input(), null, null).composition;
+  for (const composition of [null, compositionRes(null), compositionRes([])]) {
+    const ds = svc.buildGempolinDataset({ ...input(), composition }, null, null);
+    assert.deepEqual(ds.composition, expected);
+    assert.equal(ds.composition[0].totalTerolah, 23349.945);
+  }
+});
+
+test("composition follows the selected waste type even if the backend ignores it", () => {
+  const composition = compositionRes([
+    item("Organik", "60.000", 60),
+    item("Anorganik", "40.000", 40),
+  ]);
+  const ds = svc.buildGempolinDataset({ ...input(), composition }, null, null, "Organik");
+  assert.deepEqual(
+    ds.composition.map((c) => [c.jenis, c.totalTerolah, c.persentase]),
+    [["organik", 60, 100]],
+  );
+});
+
+test("UI delta (utama - pembanding) is the inverse of delta_comparison_minus_main", async () => {
+  const { calculateDelta } = await import("@/utils/calculations");
+  const raw = fx("admin-gempolin-compare.json");
+  const compare = s.gempolinCompareResponseSchema.parse(raw);
+  const { main, other } = svc.buildGempolinDataset(input(compare), "2026-11", "2026-10").comparison;
+  assert.equal(
+    calculateDelta(main.requestCount, other.requestCount).absolute,
+    -raw.data.delta_comparison_minus_main.request_count,
+  );
+});
+
+test("compare with one side missing gives null comparison, not a crash", () => {
+  for (const side of ["main", "comparison"]) {
+    const raw = fx("admin-gempolin-compare.json");
+    raw.data[side] = null;
+    const compare = s.gempolinCompareResponseSchema.parse(raw);
+    const ds = svc.buildGempolinDataset(input(compare), "2026-11", "2026-10");
+    assert.equal(ds.comparison, null);
+  }
+});
+
+const dailyRes = (series) =>
+  s.gempolinDailyResponseSchema.parse({ success: true, message: "ok", data: { series }, meta: {} });
+const trendRows = () =>
+  fx("public-gempolin-trend-grain-daily-from-2026-11-01-to-2026-11-30.json").data.series;
+
+test("complete /daily series replaces the daily trend", () => {
+  const rows = trendRows();
+  rows[0].request_count = 99;
+  const ds = svc.buildGempolinDataset({ ...input(), dailyReport: dailyRes(rows) }, null, null);
+  assert.equal(ds.daily[0].requestCount, 99);
+  assert.equal(ds.daily.length, rows.length);
+});
+
+test("missing, truncated or duplicated /daily series falls back to the daily trend", () => {
+  const rows = trendRows();
+  const expected = svc.buildGempolinDataset(input(), null, null).daily;
+  const bad = [null, dailyRes([]), dailyRes(rows.slice(1)), dailyRes([...rows, rows[0]])];
+  for (const dailyReport of bad) {
+    const ds = svc.buildGempolinDataset({ ...input(), dailyReport }, null, null);
+    assert.deepEqual(ds.daily, expected);
+  }
+});

@@ -6,6 +6,8 @@ import {
   freshnessResponseSchema,
   gempolinByRegionResponseSchema,
   gempolinCompareResponseSchema,
+  gempolinCompositionResponseSchema,
+  gempolinDailyResponseSchema,
   gempolinProcessingMethodsResponseSchema,
   gempolinOptionsResponseSchema,
   gempolinSummaryResponseSchema,
@@ -38,6 +40,8 @@ export interface ReportQuery {
   compare_from?: string;
   compare_to?: string;
   compare_waste_type?: string;
+  search?: string;
+  class?: string;
 }
 
 function toQuery(q: ReportQuery): Record<string, string | number | undefined> {
@@ -83,6 +87,10 @@ export const getBankSampahSummary = (token?: string) =>
   report("/bank-sampah/summary", bankSampahResponseSchema, {}, token);
 export const getGempolinCompare = (q: ReportQuery, token: string) =>
   report("/gempolin/compare", gempolinCompareResponseSchema, q, token);
+export const getGempolinDaily = (q: ReportQuery, token: string) =>
+  report("/gempolin/daily", gempolinDailyResponseSchema, q, token);
+export const getGempolinComposition = (q: ReportQuery, token: string) =>
+  report("/gempolin/composition", gempolinCompositionResponseSchema, q, token);
 export const getGempolinOptions = (token: string) =>
   report("/gempolin/options", gempolinOptionsResponseSchema, {}, token);
 export const getSourcesStatus = (token: string) =>

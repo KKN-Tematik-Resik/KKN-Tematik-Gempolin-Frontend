@@ -175,13 +175,34 @@ export const gempolinTrendResponseSchema = envelope(
   sourceOnlyMeta.extend({ grain: z.string().optional() }),
 );
 
+// Kontrak /daily belum mendefinisikan data & meta (any); hanya bentuk deret harian yang diterima.
+export const gempolinDailyResponseSchema = envelope(
+  z.object({ series: z.array(trendPointSchema.extend({ period: z.iso.date() })) }),
+  z.unknown(),
+);
+
 export const gempolinByRegionResponseSchema = envelope(
   z.object({ regions: z.array(byRegionItemSchema) }),
   sourceOnlyMeta.extend({ level: z.string().optional() }),
 );
 
 export const gempolinCompareResponseSchema = envelope(
-  z.object({ main: gempolinTotalsSchema, comparison: gempolinTotalsSchema }),
+  // Salah satu sisi bisa null bila datanya tidak tersedia.
+  z.object({ main: gempolinTotalsSchema.nullable(), comparison: gempolinTotalsSchema.nullable() }),
+  z.unknown(),
+);
+
+export const gempolinCompositionResponseSchema = envelope(
+  z.object({
+    total_verified_weight_kg: kgNumber,
+    items: z.array(
+      z.object({
+        waste_type: z.string(),
+        verified_weight_kg: kgNumber,
+        percentage: z.number().nullable(),
+      }),
+    ),
+  }),
   z.unknown(),
 );
 
@@ -254,8 +275,10 @@ export type DemographyResponse = z.infer<typeof demographyResponseSchema>;
 export type MapResponse = z.infer<typeof mapResponseSchema>;
 export type GempolinSummaryResponse = z.infer<typeof gempolinSummaryResponseSchema>;
 export type GempolinTrendResponse = z.infer<typeof gempolinTrendResponseSchema>;
+export type GempolinDailyResponse = z.infer<typeof gempolinDailyResponseSchema>;
 export type GempolinByRegionResponse = z.infer<typeof gempolinByRegionResponseSchema>;
 export type GempolinCompareResponse = z.infer<typeof gempolinCompareResponseSchema>;
+export type GempolinCompositionResponse = z.infer<typeof gempolinCompositionResponseSchema>;
 export type GempolinProcessingMethodsResponse = z.infer<typeof gempolinProcessingMethodsResponseSchema>;
 export type GempolinOptionsResponse = z.infer<typeof gempolinOptionsResponseSchema>;
 export type FreshnessResponse = z.infer<typeof freshnessResponseSchema>;

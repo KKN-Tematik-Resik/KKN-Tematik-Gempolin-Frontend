@@ -63,6 +63,12 @@ export default function ComparisonCard({
         deltaPercentage={tonaseDelta.percentage}
         deltaLabel="Selisih Tonase"
       />
+
+      {/* Arah selisih UI kebalikan dari delta_comparison_minus_main di API. */}
+      <p className="text-xs text-gray-500 lg:col-span-2 dark:text-gray-400">
+        Selisih = Bulan Utama ({currentLabel}) − Pembanding ({previousLabel}). Tanda + berarti bulan
+        utama lebih tinggi, tanda - berarti lebih rendah.
+      </p>
     </div>
   );
 }
