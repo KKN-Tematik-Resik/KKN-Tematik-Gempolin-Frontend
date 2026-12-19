@@ -4,10 +4,14 @@ export type AdminStatusFilter = "all" | "aktif" | "nonaktif";
 export type AdminSortKey = "created_at" | "name" | "username";
 export type AdminPageToken = number | "ellipsis-start" | "ellipsis-end";
 
+export function parseAdminSort(value: string | string[] | undefined): AdminSortKey {
+  return value === "name" || value === "username" ? value : "created_at";
+}
+
 export interface AdminFilterOptions {
   search: string;
   statusFilter: AdminStatusFilter;
-  sort: AdminSortKey;
+  sort?: AdminSortKey;
 }
 
 function createdAtMs(iso: string | null): number {
@@ -18,6 +22,7 @@ function createdAtMs(iso: string | null): number {
 
 /**
  * Menyaring dan mengurutkan daftar akun admin untuk AdminTable.
+ * - Tanpa sort: pertahankan urutan server.
  * - `created_at`: terbaru di atas (desc)
  * - `name` / `username`: abjad A-Z (id locale)
  */
@@ -43,7 +48,8 @@ export function filterAndSortAdmins(
     return matchSearch && matchStatus;
   });
 
-  return [...filtered].sort((a, b) => {
+  if (!sort) return filtered;
+  return filtered.sort((a, b) => {
     if (sort === "name") {
       return a.name.localeCompare(b.name, "id", { sensitivity: "base" });
     }

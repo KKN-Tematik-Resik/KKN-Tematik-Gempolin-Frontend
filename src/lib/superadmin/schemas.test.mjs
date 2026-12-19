@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import path from "node:path";
 import test from "node:test";
@@ -17,6 +18,7 @@ registerHooks({
 });
 
 const s = await import("./schemas.ts");
+const api = await import("./api.ts");
 const base = {
   name: "Budi Santoso",
   username: "budi",
@@ -89,6 +91,7 @@ test("admin list response membuang field tak dikenal", () => {
     },
   });
   assert.equal(r.data.admins[0].username, "admin");
+  assert.equal(r.meta, undefined);
   assert.equal("password_hash" in r.data.admins[0], false);
 });
 
@@ -109,4 +112,92 @@ test("admin: kelurahan & last_login_at opsional, terbaca bila backend mengirimny
   const dengan = s.adminSchema.parse({ ...base, kelurahan: "Gempolsari", last_login_at: "2026-12-10T03:00:00Z" });
   assert.equal(dengan.kelurahan, "Gempolsari");
   assert.equal(dengan.last_login_at, "2026-12-10T03:00:00Z");
+});
+
+const latestAdmin = {
+  id: 2, name: "Admin", username: "admin", email: null, is_active: true,
+  created_at: "2026-12-01T00:00:00Z", updated_at: null,
+};
+const dashboard = {
+  admin_summary: { total_admins: 1, active_admins: 1, inactive_admins: 0 },
+  session_summary: { active_sessions_count: 1, current_device: null, last_activity_at: null },
+};
+
+test("dashboard hanya memuat Gempolin dan demografi serta admin terbaru tanpa role", () => {
+  const sources = JSON.parse(readFileSync(
+    path.resolve(srcRoot, "../tests/fixtures/api/admin-sources-status.json"), "utf8",
+  )).data.sources;
+  const attempt = {
+    ...sources[0].latest_attempt, coverage_start: "2026-05-20", coverage_end: "2026-11-09",
+    log_reference: "batch-12",
+  };
+  sources[0].latest_attempt = attempt;
+  sources[1].latest_attempt = null;
+  const { data } = s.superadminDashboardResponseSchema.parse({
+    data: {
+      ...dashboard,
+      admin_summary: { ...dashboard.admin_summary, latest_admins: [{ ...latestAdmin, password_hash: "x" }] },
+      data_freshness_and_sources: [
+        ...sources,
+        { ...sources[0], active: { ...sources[0].active, dataset_type: "unknown" } },
+      ],
+    },
+  });
+  assert.deepEqual(data.admin_summary.latest_admins, [latestAdmin]);
+  assert.deepEqual(data.data_freshness_and_sources, sources.slice(0, 2));
+});
+
+test("dashboard lama tetap terbaca saat ringkasan baru belum tersedia", () => {
+  const { data } = s.superadminDashboardResponseSchema.parse({ data: dashboard });
+  assert.deepEqual(data.admin_summary.latest_admins, []);
+  assert.deepEqual(data.data_freshness_and_sources, []);
+});
+
+function mockAdminApi(t, handler) {
+  const previous = process.env.API_BASE_URL;
+  process.env.API_BASE_URL = "https://api.test/api";
+  t.after(() => {
+    if (previous === undefined) delete process.env.API_BASE_URL;
+    else process.env.API_BASE_URL = previous;
+  });
+  return t.mock.method(globalThis, "fetch", handler);
+}
+
+test("direktori memuat semua halaman untuk filter lokal hanya jika ada paginasi", async (t) => {
+  const request = mockAdminApi(t, async (url) => {
+    const params = new URL(url).searchParams;
+    const page = Number(params.get("page") ?? 1);
+    const admin = { ...latestAdmin, role: "admin", id: page };
+    const meta = { current_page: page, last_page: 3, per_page: 1, total: 3 };
+    return Response.json({ data: { admins: [admin] }, meta: params.has("sort") ? meta : undefined });
+  });
+  const directory = await api.getAdminDirectory("token", "name");
+  assert.equal(directory.total, 3);
+  assert.deepEqual(directory.admins.map((admin) => admin.id), [1, 2, 3]);
+  assert.ok(request.mock.calls.every(({ arguments: [url] }) => new URL(url).searchParams.get("sort") === "name"));
+  const legacy = await api.getAdminDirectory("token", "");
+  assert.equal(legacy.total, undefined);
+  assert.equal(legacy.admins.length, 1);
+  assert.equal(request.mock.callCount(), 4);
+});
+
+test("daftar admin meneruskan sort dan membaca total server, detail selalu segar", async (t) => {
+  const admin = { ...latestAdmin, role: "admin" };
+  const meta = { current_page: 2, last_page: 2, per_page: 10, total: 11 };
+  const detail = { ...admin, name: "Nama baru" };
+  const request = mockAdminApi(t, async (url) =>
+    Response.json(url.endsWith("/2")
+      ? { data: { admin: detail } }
+      : { data: { admins: [admin] }, meta }),
+  );
+  assert.deepEqual(await api.getAdmins("token", "username", 2), { admins: [admin], meta });
+  assert.deepEqual(await api.getAdminDetail("token", 2), detail);
+  const calls = request.mock.calls.map((call) => call.arguments);
+  assert.equal(calls[0][0], "https://api.test/api/v1/superadmin/admins?sort=username&page=2");
+  assert.equal(calls[1][0], "https://api.test/api/v1/superadmin/admins/2");
+  for (const [, init] of calls) {
+    assert.equal(init.method, "GET");
+    assert.equal(init.headers.Authorization, "Bearer token");
+    assert.equal(init.cache, "no-store");
+  }
 });

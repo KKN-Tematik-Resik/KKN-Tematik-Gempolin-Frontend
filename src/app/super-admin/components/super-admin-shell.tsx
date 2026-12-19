@@ -15,16 +15,23 @@ import { formatNumber, formatWibTimestamp } from "@/utils";
 import { useState } from "react";
 import AdminFormModal from "./admin-form-modal";
 import AdminTable from "./admin-table";
+import type { AdminSortKey } from "./admin-table-utils";
 import DeleteConfirmModal from "./delete-confirm-modal";
 
 interface SuperAdminShellProps {
   admins: AdminUser[];
-  summary: SuperadminDashboard["admin_summary"];
+  totalAdmins?: number;
+  sort: AdminSortKey;
+  children: React.ReactNode;
+  summary: Omit<SuperadminDashboard["admin_summary"], "latest_admins">;
   sessionSummary: SuperadminDashboard["session_summary"];
 }
 
 export default function SuperAdminShell({
   admins,
+  totalAdmins,
+  sort,
+  children,
   summary,
   sessionSummary,
 }: SuperAdminShellProps) {
@@ -186,9 +193,13 @@ export default function SuperAdminShell({
         </div>
       </div>
 
+      {children}
+
       {/* Tabel Data Admin */}
       <AdminTable
         admins={admins}
+        totalAdmins={totalAdmins}
+        sort={sort}
         onAddNew={handleAddNew}
         onEdit={handleEdit}
         onDelete={handleDeleteRequest}

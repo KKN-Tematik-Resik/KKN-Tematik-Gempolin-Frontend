@@ -1,5 +1,6 @@
 // Skema zod superadmin: form akun admin (nama field = nama field API) + respons API.
 import { z } from "zod";
+import { sourceMetaSchema } from "@/lib/api/report-schemas";
 
 const PASSWORD_MIN = "Kata sandi minimal 8 karakter";
 const PASSWORD_MISMATCH = "Konfirmasi kata sandi tidak cocok";
@@ -78,8 +79,36 @@ export const adminSchema = z.object({
 });
 export type AdminUser = z.infer<typeof adminSchema>;
 
-export const adminListResponseSchema = z.object({ data: z.object({ admins: z.array(adminSchema) }) });
+export const adminListResponseSchema = z.object({
+  data: z.object({ admins: z.array(adminSchema) }),
+  meta: z.object({
+    current_page: z.int().positive(),
+    last_page: z.int().positive(),
+    per_page: z.int().positive(),
+    total: z.int().nonnegative(),
+  }).optional(),
+});
 export const adminResponseSchema = z.object({ data: z.object({ admin: adminSchema }) });
+
+const latestAdminSchema = adminSchema.omit({ role: true, kelurahan: true, last_login_at: true });
+const dashboardSourceSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  integration_mode: z.string(),
+  active: sourceMetaSchema,
+  latest_attempt: z.object({
+    batch_id: z.int(),
+    status: z.string(),
+    received_at: z.string().nullable(),
+    coverage_start: z.string().nullable(),
+    coverage_end: z.string().nullable(),
+    valid_rows: z.int().nonnegative(),
+    flagged_rows: z.int().nonnegative(),
+    rejected_rows: z.int().nonnegative(),
+    log_reference: z.string().nullable(),
+    performed_by_username: z.string().nullable(),
+  }).nullable(),
+});
 
 export const superadminDashboardResponseSchema = z.object({
   data: z.object({
@@ -87,7 +116,13 @@ export const superadminDashboardResponseSchema = z.object({
       total_admins: z.number().int(),
       active_admins: z.number().int(),
       inactive_admins: z.number().int(),
+      latest_admins: z.array(latestAdminSchema).default([]),
     }),
+    data_freshness_and_sources: z.array(dashboardSourceSchema)
+      .transform((sources) => sources.filter(({ active }) =>
+        active.dataset_type === "gempolin_recap" || active.dataset_type === "demography_snapshot",
+      ))
+      .default([]),
     session_summary: z.object({
       active_sessions_count: z.number().int(),
       current_device: z.string().nullable(),
