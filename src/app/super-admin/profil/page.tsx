@@ -2,6 +2,7 @@ import ProfilClient from "@/app/admin/profil/components/profil-client";
 import PageBreadcrumb from "@/components/common/page-breadcrumb";
 import { requireUser, withAuthRedirect } from "@/lib/auth/dal";
 import { toDeviceSession, toPersonalInfo } from "@/lib/profil-service";
+import { changeSuperadminPassword } from "@/lib/superadmin/actions";
 import { getSessions } from "@/lib/superadmin/api";
 import type { Metadata } from "next";
 
@@ -24,7 +25,8 @@ export default async function SuperAdminProfilPage() {
           sessions: sessions.map(toDeviceSession),
           sessionTimeoutMinutes: 30,
         }}
-        canManageSecurity
+        changePasswordAction={changeSuperadminPassword}
+        canManageSessions
       />
     </div>
   );

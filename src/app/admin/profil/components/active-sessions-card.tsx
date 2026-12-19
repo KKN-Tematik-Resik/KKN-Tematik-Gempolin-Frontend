@@ -18,6 +18,8 @@ export interface ActiveSessionsCardProps {
   sessions: DeviceSession[];
   sessionTimeoutMinutes: number;
   isPending: boolean;
+  /** false: tidak ada endpoint untuk mengakhiri sesi tertentu → tombol diganti petunjuk. */
+  canManageSessions: boolean;
   onRevokeSession: (sessionId: string) => void;
   onRevokeAllOtherSessions: () => void;
 }
@@ -26,6 +28,7 @@ export default function ActiveSessionsCard({
   sessions,
   sessionTimeoutMinutes,
   isPending,
+  canManageSessions,
   onRevokeSession,
   onRevokeAllOtherSessions,
 }: ActiveSessionsCardProps) {
@@ -45,8 +48,9 @@ export default function ActiveSessionsCard({
           Sesi Aktif &amp; Perangkat Login
         </h3>
         <p className="mt-0.5 text-xs text-gray-500 sm:text-sm dark:text-gray-400">
-          Kelola sesi login bersamaan di beberapa perangkat dan akhiri akses per
-          perangkat yang sudah tidak digunakan.
+          {canManageSessions
+            ? "Kelola sesi login bersamaan di beberapa perangkat dan akhiri akses per perangkat yang sudah tidak digunakan."
+            : "Daftar perangkat yang sedang masuk dengan akun ini."}
         </p>
       </div>
 
@@ -126,7 +130,7 @@ export default function ActiveSessionsCard({
                 <span className="text-xs font-medium text-brand-600 dark:text-brand-400">
                   Sesi sedang dipakai
                 </span>
-              ) : (
+              ) : canManageSessions ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -138,7 +142,7 @@ export default function ActiveSessionsCard({
                   <LogOutIcon className="size-3.5 rtl:rotate-180" />
                   <span>Akhiri Sesi</span>
                 </Button>
-              )}
+              ) : null}
             </div>
           </li>
         ))}
@@ -146,17 +150,24 @@ export default function ActiveSessionsCard({
 
       {/* Aksi Sesi: Keluar Semua Perangkat Lain & Keluar Perangkat Ini */}
       <div className="mt-5 flex flex-col justify-between gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center dark:border-gray-800">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={otherSessionsCount === 0 || isPending}
-          onClick={onRevokeAllOtherSessions}
-          className="gap-2"
-        >
-          <LogOutIcon className="size-4 rtl:rotate-180" />
-          <span>Keluar dari Semua Perangkat Lain</span>
-        </Button>
+        {canManageSessions ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={otherSessionsCount === 0 || isPending}
+            onClick={onRevokeAllOtherSessions}
+            className="gap-2"
+          >
+            <LogOutIcon className="size-4 rtl:rotate-180" />
+            <span>Keluar dari Semua Perangkat Lain</span>
+          </Button>
+        ) : (
+          <p className="text-xs text-gray-500 sm:text-sm dark:text-gray-400">
+            Untuk mengakhiri sesi di perangkat lain, ganti kata sandi dengan opsi
+            &quot;Akhiri seluruh sesi di perangkat lain&quot; tetap dicentang.
+          </p>
+        )}
 
         <Button
           type="button"

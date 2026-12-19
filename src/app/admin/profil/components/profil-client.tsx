@@ -11,15 +11,20 @@ import { useState, useTransition } from "react";
 import ActiveSessionsCard from "./active-sessions-card";
 import AdminAddressCard from "./admin-address-card";
 import AdminInfoCard from "./admin-info-card";
-import ChangePasswordCard from "./change-password-card";
+import ChangePasswordCard, { type ChangePasswordAction } from "./change-password-card";
 
 export interface ProfilClientProps {
   initialData: ProfilDataset;
-  /** A5: hanya Superadmin yang punya endpoint ganti sandi & sesi. */
-  canManageSecurity: boolean;
+  changePasswordAction: ChangePasswordAction;
+  /** A5: hanya Superadmin yang punya endpoint untuk mengakhiri sesi tertentu. */
+  canManageSessions: boolean;
 }
 
-export default function ProfilClient({ initialData, canManageSecurity }: ProfilClientProps) {
+export default function ProfilClient({
+  initialData,
+  changePasswordAction,
+  canManageSessions,
+}: ProfilClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
@@ -58,12 +63,12 @@ export default function ProfilClient({ initialData, canManageSecurity }: ProfilC
       <AdminInfoCard initialData={initialData.account} />
 
       {/* 2. Alamat Kantor Kelurahan (khusus Admin Kelurahan; data menunggu backend) */}
-      {canManageSecurity ? null : <AdminAddressCard initialData={initialData.address} />}
+      {initialData.account.role === "admin" ? <AdminAddressCard initialData={initialData.address} /> : null}
 
-      {/* 3. Keamanan & Ganti Kata Sandi Sendiri (FS-09 & TBD-13) — admin: nonaktif sampai endpoint tersedia */}
+      {/* 3. Keamanan & Ganti Kata Sandi Sendiri (FS-09 & TBD-13) */}
       <ChangePasswordCard
         otherSessionsCount={countOtherSessions(initialData.sessions)}
-        disabled={!canManageSecurity}
+        changePasswordAction={changePasswordAction}
       />
 
       {/* 4. Sesi Aktif Multi-Perangkat & Timeout 30 Menit (FS-02 & FS-09) */}
@@ -71,6 +76,7 @@ export default function ProfilClient({ initialData, canManageSecurity }: ProfilC
         sessions={initialData.sessions}
         sessionTimeoutMinutes={initialData.sessionTimeoutMinutes}
         isPending={isPending}
+        canManageSessions={canManageSessions}
         onRevokeSession={(id) => runSessionAction(() => revokeSession(Number(id)))}
         onRevokeAllOtherSessions={() => runSessionAction(revokeOtherSessions)}
       />

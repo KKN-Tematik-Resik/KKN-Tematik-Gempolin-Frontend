@@ -13,16 +13,18 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "@/i18n/navigation";
 import { AlertIcon, CheckCircleIcon, EyeCloseIcon, EyeIcon, LockIcon } from "@/icons";
-import { changeSuperadminPassword } from "@/lib/superadmin/actions";
+import type { ActionResult } from "@/lib/api/action-result";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { changePasswordSchema, type ChangePasswordFormData } from "./schema";
 
+export type ChangePasswordAction = (values: ChangePasswordFormData) => Promise<ActionResult<unknown>>;
+
 export interface ChangePasswordCardProps {
   otherSessionsCount: number;
-  /** Endpoint ganti sandi Admin Kelurahan belum tersedia → form tampil nonaktif. */
-  disabled?: boolean;
+  /** Server Action sesuai peran: endpoint Admin Kelurahan dan Superadmin berbeda. */
+  changePasswordAction: ChangePasswordAction;
 }
 
 const FIELDS = ["current_password", "new_password", "new_password_confirmation", "revoke_other_sessions"] as const;
@@ -31,7 +33,7 @@ const isFormField = (key: string): key is (typeof FIELDS)[number] =>
 
 export default function ChangePasswordCard({
   otherSessionsCount,
-  disabled = false,
+  changePasswordAction,
 }: ChangePasswordCardProps) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
@@ -61,7 +63,7 @@ export default function ChangePasswordCard({
   const onSubmit = async (values: ChangePasswordFormData) => {
     setSuccessMessage(null);
     setFormError(null);
-    const result = await changeSuperadminPassword(values);
+    const result = await changePasswordAction(values);
     if (!result.ok) {
       for (const [field, message] of Object.entries(result.fieldErrors ?? {})) {
         if (isFormField(field)) setError(field, { message });
@@ -122,23 +124,11 @@ export default function ChangePasswordCard({
           </div>
         ) : null}
 
-        {disabled ? (
-          <div className="mt-4">
-            <Alert variant="warning" className="p-3.5">
-              <AlertIcon className="size-4" />
-              <AlertDescription className="text-xs sm:text-sm">
-                Penggantian kata sandi Admin Kelurahan belum tersedia. Untuk sementara hubungi Superadmin.
-              </AlertDescription>
-            </Alert>
-          </div>
-        ) : null}
-
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="mt-5"
+          className="mt-5 space-y-4"
           noValidate
         >
-          <fieldset disabled={disabled} className="space-y-4 disabled:opacity-60">
           {/* Kata Sandi Saat Ini */}
           <Field
             data-invalid={Boolean(errors.current_password)}
@@ -300,7 +290,6 @@ export default function ChangePasswordCard({
               {isSubmitting ? "Menyimpan Perubahan..." : "Simpan Kata Sandi"}
             </Button>
           </div>
-          </fieldset>
         </form>
       </div>
     </Card>

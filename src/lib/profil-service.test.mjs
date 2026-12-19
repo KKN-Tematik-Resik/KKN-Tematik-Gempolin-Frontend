@@ -89,3 +89,92 @@ test("waktu sesi diformat WIB (18:03 UTC = 10 Des WIB), null jadi tanda strip", 
   assert.ok(d.loginAtWib.endsWith(" WIB"));
   assert.equal(d.lastActiveWib, "—");
 });
+
+const api = await import("./profil-api.ts");
+
+const adminSessionsJson = (over) => ({
+  success: true,
+  message: "ok",
+  data: {
+    sessions: [
+      {
+        id: 12,
+        device_label: "Chrome di Android",
+        created_at: "2026-12-09T18:03:55+00:00",
+        last_used_at: null,
+        expires_at: null,
+        current: true,
+        ...over,
+      },
+    ],
+  },
+  meta: { idle_timeout_minutes: 45 },
+});
+
+/** Jalankan fn dengan fetch tiruan; kembalikan hasilnya beserta request yang terkirim. */
+async function withFetch(json, fn, status = 200) {
+  const original = { fetch: globalThis.fetch, base: process.env.API_BASE_URL };
+  const calls = [];
+  process.env.API_BASE_URL = "https://api.test/api";
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url, method: init.method, body: init.body && JSON.parse(init.body), auth: init.headers.Authorization });
+    return new Response(JSON.stringify(json), { status });
+  };
+  try {
+    return { result: await fn(), calls };
+  } finally {
+    globalThis.fetch = original.fetch;
+    if (original.base === undefined) delete process.env.API_BASE_URL;
+    else process.env.API_BASE_URL = original.base;
+  }
+}
+
+test("admin/profile: email null diterima, nama & email menimpa data sesi login", async () => {
+  const { result, calls } = await withFetch(
+    { success: true, message: "ok", data: { id: 3, name: "Admin Baru", email: null } },
+    () => api.getAdminProfile("tok"),
+  );
+  assert.deepEqual(calls[0], { url: "https://api.test/api/v1/admin/profile", method: "GET", body: undefined, auth: "Bearer tok" });
+  const user = { id: 3, name: "Lama", username: "admin", email: "lama@contoh.id", role: "admin", is_active: true };
+  const p = svc.toPersonalInfo({ ...user, ...result });
+  assert.equal(p.fullName, "Admin Baru");
+  assert.equal(p.email, "");
+  assert.equal(p.username, "admin");
+  assert.equal(p.roleLabel, "Admin Kelurahan");
+});
+
+test("admin/profile/sessions dipetakan ke DeviceSession dan batas waktu diam", async () => {
+  const { result } = await withFetch(adminSessionsJson(), () => api.getAdminSessions("tok"));
+  assert.equal(result.idleTimeoutMinutes, 45);
+  const d = svc.toAdminDeviceSession(result.sessions[0]);
+  assert.equal(d.id, "12");
+  assert.equal(d.deviceName, "Chrome di Android");
+  assert.equal(d.deviceType, "mobile");
+  assert.equal(d.isCurrent, true);
+  assert.ok(d.loginAtWib.startsWith("10 Des 2026"));
+  assert.equal(d.lastActiveWib, "—");
+});
+
+test("admin/profile/sessions: label perangkat null diberi nama umum, bentuk salah ditolak", () => {
+  const { sessions } = api.adminSessionsResponseSchema.parse(adminSessionsJson({ device_label: null })).data;
+  assert.equal(svc.toAdminDeviceSession(sessions[0]).deviceName, "Perangkat tidak dikenal");
+  assert.equal(api.adminSessionsResponseSchema.safeParse(adminSessionsJson({ current: "ya" })).success, false);
+  assert.equal(api.adminSessionsResponseSchema.safeParse({ ...adminSessionsJson(), meta: {} }).success, false);
+  assert.equal(api.adminProfileResponseSchema.safeParse({ data: { id: 3, name: "A" } }).success, false);
+});
+
+test("ganti sandi admin memakai end_other_sessions, bukan revoke_other_sessions", async () => {
+  const { result, calls } = await withFetch(
+    { success: true, message: "ok", data: { other_sessions_terminated: true } },
+    () => api.putAdminPassword(pw, "tok"),
+  );
+  assert.equal(result.other_sessions_terminated, true);
+  assert.equal(calls[0].url, "https://api.test/api/v1/admin/profile/password");
+  assert.equal(calls[0].method, "PUT");
+  assert.deepEqual(calls[0].body, {
+    current_password: "LamaSekali1",
+    new_password: "BaruSekali2",
+    new_password_confirmation: "BaruSekali2",
+    end_other_sessions: true,
+  });
+});
