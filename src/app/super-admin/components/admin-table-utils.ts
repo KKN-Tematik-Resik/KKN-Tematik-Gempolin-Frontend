@@ -11,7 +11,7 @@ export function parseAdminSort(value: string | string[] | undefined): AdminSortK
 export interface AdminFilterOptions {
   search: string;
   statusFilter: AdminStatusFilter;
-  sort?: AdminSortKey;
+  sort: AdminSortKey;
 }
 
 function createdAtMs(iso: string | null): number {
@@ -22,7 +22,6 @@ function createdAtMs(iso: string | null): number {
 
 /**
  * Menyaring dan mengurutkan daftar akun admin untuk AdminTable.
- * - Tanpa sort: pertahankan urutan server.
  * - `created_at`: terbaru di atas (desc)
  * - `name` / `username`: abjad A-Z (id locale)
  */
@@ -48,7 +47,6 @@ export function filterAndSortAdmins(
     return matchSearch && matchStatus;
   });
 
-  if (!sort) return filtered;
   return filtered.sort((a, b) => {
     if (sort === "name") {
       return a.name.localeCompare(b.name, "id", { sensitivity: "base" });

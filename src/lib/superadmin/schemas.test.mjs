@@ -127,11 +127,6 @@ test("dashboard hanya memuat Gempolin dan demografi serta admin terbaru tanpa ro
   const sources = JSON.parse(readFileSync(
     path.resolve(srcRoot, "../tests/fixtures/api/admin-sources-status.json"), "utf8",
   )).data.sources;
-  const attempt = {
-    ...sources[0].latest_attempt, coverage_start: "2026-05-20", coverage_end: "2026-11-09",
-    log_reference: "batch-12",
-  };
-  sources[0].latest_attempt = attempt;
   sources[1].latest_attempt = null;
   const { data } = s.superadminDashboardResponseSchema.parse({
     data: {
@@ -144,7 +139,47 @@ test("dashboard hanya memuat Gempolin dan demografi serta admin terbaru tanpa ro
     },
   });
   assert.deepEqual(data.admin_summary.latest_admins, [latestAdmin]);
-  assert.deepEqual(data.data_freshness_and_sources, sources.slice(0, 2));
+  assert.deepEqual(data.data_freshness_and_sources, sources.slice(0, 2).map(({ code, name, active, latest_attempt }) => ({
+    code,
+    name,
+    active: { available: active.available, published_at: active.published_at },
+    latest_attempt: latest_attempt && { status: latest_attempt.status, received_at: latest_attempt.received_at },
+  })));
+});
+
+test("dashboard mengabaikan bank sampah dengan active tidak lengkap atau null sebelum validasi", () => {
+  const source = {
+    code: "gempolin",
+    name: "Gempolin",
+    active: { available: false, dataset_type: "gempolin_recap" },
+    latest_attempt: { status: "failed", received_at: null },
+  };
+  const { data } = s.superadminDashboardResponseSchema.parse({
+    data: {
+      ...dashboard,
+      data_freshness_and_sources: [
+        { code: "bank_sampah", active: { available: false } },
+        source,
+        { code: "bank_sampah", active: null },
+      ],
+    },
+  });
+  assert.deepEqual(data.data_freshness_and_sources, [{ ...source, active: { available: false } }]);
+});
+
+test("dashboard tetap menolak tipe field tampilan yang salah pada sumber terpilih", () => {
+  const result = s.superadminDashboardResponseSchema.safeParse({
+    data: {
+      ...dashboard,
+      data_freshness_and_sources: [{
+        code: "demography",
+        name: "Demografi",
+        active: { available: "ya", dataset_type: "demography_snapshot" },
+        latest_attempt: null,
+      }],
+    },
+  });
+  assert.equal(result.success, false);
 });
 
 test("dashboard lama tetap terbaca saat ringkasan baru belum tersedia", () => {

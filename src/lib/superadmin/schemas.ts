@@ -1,6 +1,5 @@
 // Skema zod superadmin: form akun admin (nama field = nama field API) + respons API.
 import { z } from "zod";
-import { sourceMetaSchema } from "@/lib/api/report-schemas";
 
 const PASSWORD_MIN = "Kata sandi minimal 8 karakter";
 const PASSWORD_MISMATCH = "Konfirmasi kata sandi tidak cocok";
@@ -91,22 +90,19 @@ export const adminListResponseSchema = z.object({
 export const adminResponseSchema = z.object({ data: z.object({ admin: adminSchema }) });
 
 const latestAdminSchema = adminSchema.omit({ role: true, kelurahan: true, last_login_at: true });
+const dashboardDatasetSchema = z.object({
+  dataset_type: z.enum(["gempolin_recap", "demography_snapshot"]),
+});
 const dashboardSourceSchema = z.object({
   code: z.string(),
   name: z.string(),
-  integration_mode: z.string(),
-  active: sourceMetaSchema,
+  active: z.object({
+    available: z.boolean(),
+    published_at: z.string().nullish(),
+  }),
   latest_attempt: z.object({
-    batch_id: z.int(),
     status: z.string(),
     received_at: z.string().nullable(),
-    coverage_start: z.string().nullable(),
-    coverage_end: z.string().nullable(),
-    valid_rows: z.int().nonnegative(),
-    flagged_rows: z.int().nonnegative(),
-    rejected_rows: z.int().nonnegative(),
-    log_reference: z.string().nullable(),
-    performed_by_username: z.string().nullable(),
   }).nullable(),
 });
 
@@ -118,10 +114,11 @@ export const superadminDashboardResponseSchema = z.object({
       inactive_admins: z.number().int(),
       latest_admins: z.array(latestAdminSchema).default([]),
     }),
-    data_freshness_and_sources: z.array(dashboardSourceSchema)
-      .transform((sources) => sources.filter(({ active }) =>
-        active.dataset_type === "gempolin_recap" || active.dataset_type === "demography_snapshot",
+    data_freshness_and_sources: z.array(z.looseObject({ code: z.string(), active: z.unknown().optional() }))
+      .transform((sources) => sources.filter(({ code, active }) =>
+        code !== "bank_sampah" && dashboardDatasetSchema.safeParse(active).success,
       ))
+      .pipe(z.array(dashboardSourceSchema))
       .default([]),
     session_summary: z.object({
       active_sessions_count: z.number().int(),

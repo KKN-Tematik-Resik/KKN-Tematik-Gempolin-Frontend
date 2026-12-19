@@ -30,10 +30,14 @@ const makeAdmin = (overrides) => ({
   ...overrides,
 });
 
-test("filter lokal mempertahankan urutan server jika sort sudah diterapkan", () => {
-  const admins = [makeAdmin({ id: 1 }), makeAdmin({ id: 3, is_active: false }), makeAdmin({ id: 2 })];
-  const rows = filterAndSortAdmins(admins, { search: "budi", statusFilter: "aktif" });
-  assert.deepEqual(rows.map((admin) => admin.id), [1, 2]);
+test("Terbaru Dibuat membalik urutan tanggal naik dari server setelah filter", () => {
+  const admins = [
+    makeAdmin({ id: 1, created_at: "2026-12-01T08:00:00Z" }),
+    makeAdmin({ id: 2, created_at: "2026-12-02T08:00:00Z" }),
+    makeAdmin({ id: 3, created_at: "2026-12-03T08:00:00Z", is_active: false }),
+  ];
+  const rows = filterAndSortAdmins(admins, { search: "budi", statusFilter: "aktif", sort: "created_at" });
+  assert.deepEqual(rows.map((admin) => admin.id), [2, 1]);
 });
 
 test("filterAndSortAdmins menyaring pencarian, status, dan mengurutkan sesuai sort", () => {

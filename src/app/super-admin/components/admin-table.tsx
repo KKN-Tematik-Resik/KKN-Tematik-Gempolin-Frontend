@@ -37,6 +37,7 @@ import {
 import { fetchAdminDetail } from "@/lib/superadmin/actions";
 import type { AdminUser } from "@/types/super-admin";
 import { cn, formatNumber } from "@/utils";
+import { unstable_rethrow } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import {
   clampAdminPage,
@@ -118,12 +119,8 @@ export default function AdminTable({
   const [requestedPage, setRequestedPage] = useState(1);
 
   const filteredAdmins = useMemo(
-    () => filterAndSortAdmins(admins, {
-      search,
-      statusFilter,
-      sort: totalAdmins === undefined ? sort : undefined,
-    }),
-    [admins, search, statusFilter, sort, totalAdmins],
+    () => filterAndSortAdmins(admins, { search, statusFilter, sort }),
+    [admins, search, statusFilter, sort],
   );
 
   const totalItems = search.trim() || statusFilter !== "all"
@@ -170,6 +167,9 @@ export default function AdminTable({
       const result = await fetchAdminDetail(id);
       if (result.ok) onEdit(result.data);
       else setDetailError(result.message);
+    } catch (error) {
+      unstable_rethrow(error);
+      setDetailError("Detail akun gagal dimuat. Periksa koneksi Anda dan coba lagi.");
     } finally {
       setLoadingId(null);
     }
@@ -272,6 +272,9 @@ export default function AdminTable({
         </div>
       </div>
 
+      <span role="status" className="sr-only">
+        {loadingId !== null ? "Memuat detail akun admin…" : null}
+      </span>
       {detailError ? (
         <p role="alert" className="mb-3 text-sm text-pretty text-red-700 dark:text-red-400">
           {detailError}
@@ -435,12 +438,14 @@ export default function AdminTable({
                         size="sm"
                         onClick={() => handleEdit(admin.id)}
                         disabled={loadingId !== null}
-                        aria-label={`Edit akun ${admin.username}`}
+                        aria-label={loadingId === admin.id
+                          ? `Memuat detail akun ${admin.username}`
+                          : `Edit akun ${admin.username}`}
                         className="text-gray-600 hover:text-brand-600 dark:text-gray-400 dark:hover:text-brand-400"
                         title="Edit Akun"
                       >
                         {loadingId === admin.id ? (
-                          <span role="status">Memuat…</span>
+                          <span>Memuat…</span>
                         ) : (
                           <PencilIcon className="size-4" />
                         )}
@@ -456,7 +461,6 @@ export default function AdminTable({
                         title="Hapus Akun"
                       >
                         <TrashBinIcon className="size-4" />
-                        <span className="sr-only">Hapus</span>
                       </Button>
                     </div>
                   </TableCell>
