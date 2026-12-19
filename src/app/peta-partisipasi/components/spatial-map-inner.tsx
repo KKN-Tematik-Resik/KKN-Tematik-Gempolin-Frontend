@@ -214,10 +214,13 @@ export default function SpatialMapInner({
     // Import maplibre-gl secara dinamis di dalam useEffect agar aman SSR
     let maplibre: typeof import("maplibre-gl");
     let map: MapLibreMap;
+    let cancelled = false;
 
     const init = async () => {
       maplibre = await import("maplibre-gl");
       await import("maplibre-gl/dist/maplibre-gl.css");
+      // Efek sudah dibersihkan selama impor (mis. StrictMode): tanpa ini tercipta peta yang tak pernah di-remove
+      if (cancelled) return;
 
       // Mengatasi error Web Worker MapLibre v6 pada bundler Next.js (Webpack/Turbopack)
       if (typeof window !== "undefined") {
@@ -363,6 +366,7 @@ export default function SpatialMapInner({
     void init();
 
     return () => {
+      cancelled = true;
       if (map) map.remove();
       mapRef.current = null;
     };

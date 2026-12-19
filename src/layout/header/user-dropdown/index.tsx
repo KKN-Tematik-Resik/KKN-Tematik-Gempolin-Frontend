@@ -35,7 +35,7 @@ export default function UserDropdown({ user }: { user: ShellUser }) {
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger className="dropdown-toggle flex items-center text-gray-700 dark:text-gray-400">
         <Avatar className="me-3 size-10 shrink-0 rounded-lg">
-          <AvatarFallback className="rounded-lg bg-brand-600 text-xs font-bold text-white dark:bg-brand-500">
+          <AvatarFallback className="rounded-lg bg-brand-600 text-xs font-bold text-white dark:bg-brand-500 dark:text-white">
             {initials}
           </AvatarFallback>
         </Avatar>

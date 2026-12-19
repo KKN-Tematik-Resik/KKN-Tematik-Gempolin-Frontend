@@ -100,7 +100,7 @@ export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
             label: {
               borderColor: "#F59E0B",
               style: {
-                color: "#FFFFFF",
+                color: "#111827",
                 background: "#F59E0B",
                 fontSize: "11px",
                 fontWeight: 600,
