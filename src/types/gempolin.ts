@@ -47,6 +47,7 @@ export interface GempolinTotals {
 
 export interface GempolinDataset {
   periode: string | null; // YYYY-MM atau null = seluruh periode
+  bandingkan: string | null; // pilihan pembanding; tetap terisi walau comparison null
   periodeLabel: string;
   monthOptions: { periode: string; label: string }[]; // bulan bertren + bulan yang sedang dipilih
   jenisSampah: string | null;

@@ -59,6 +59,7 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
   const { setFilters, resetFilters, isPending } = useDashboardFilters();
   const {
     periode,
+    bandingkan,
     periodeLabel,
     monthOptions,
     jenisSampah,
@@ -166,7 +167,7 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
             <div className="relative">
               <select
                 id="filter-bandingkan-select"
-                value={comparison?.bandingkan ?? ""}
+                value={bandingkan ?? ""}
                 onChange={(e) => setFilters({ bandingkan: e.target.value || null })}
                 disabled={isPending || !periode}
                 className={FILTER_SELECT_CLASS}
@@ -332,7 +333,9 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
           />
         ) : (
           <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">
-            Pilih bulan utama dan bulan pembanding untuk melihat perbandingan.
+            {bandingkan
+              ? "Data tidak tersedia untuk perbandingan yang dipilih."
+              : "Pilih bulan utama dan bulan pembanding untuk melihat perbandingan."}
           </p>
         )}
       </ComponentCard>

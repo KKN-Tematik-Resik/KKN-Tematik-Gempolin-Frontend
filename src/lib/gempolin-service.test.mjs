@@ -94,6 +94,19 @@ test("periode and bandingkan give comparison", () => {
   assert.equal(ds.comparison.main.requestCount, 849);
 });
 
+test("selected bandingkan survives a compare response without data", () => {
+  const compare = s.gempolinCompareResponseSchema.parse({
+    success: true,
+    message: "ok",
+    data: null,
+    meta: {},
+  });
+  const ds = svc.buildGempolinDataset(input(compare), "2026-11", "2026-10");
+  assert.equal(ds.bandingkan, "2026-10");
+  assert.equal(ds.comparison, null);
+  assert.ok(ds.monthOptions.some((m) => m.periode === "2026-10"));
+});
+
 test("parseGempolinParams validates months and jenis", () => {
   assert.deepEqual(
     svc.parseGempolinParams({ periode: "2026-11", bandingkan: "2026-10", jenis: "Organik" }),

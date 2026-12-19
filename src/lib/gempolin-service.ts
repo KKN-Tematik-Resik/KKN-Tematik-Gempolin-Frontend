@@ -123,6 +123,7 @@ export function buildGempolinDataset(
 
   return {
     periode,
+    bandingkan,
     periodeLabel: periode
       ? formatPeriodeLabel(periode)
       : start && end
