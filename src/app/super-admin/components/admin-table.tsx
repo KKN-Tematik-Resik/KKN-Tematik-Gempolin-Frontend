@@ -26,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useRouter } from "@/i18n/navigation";
 import {
   PencilIcon,
   PlusIcon,
@@ -33,9 +34,11 @@ import {
   TrashBinIcon,
   UserIcon,
 } from "@/icons";
+import { fetchAdminDetail } from "@/lib/superadmin/actions";
 import type { AdminUser } from "@/types/super-admin";
 import { cn, formatNumber } from "@/utils";
-import { useMemo, useState } from "react";
+import { unstable_rethrow } from "next/navigation";
+import { useMemo, useState, useTransition } from "react";
 import {
   clampAdminPage,
   filterAndSortAdmins,
@@ -46,6 +49,8 @@ import {
 
 interface AdminTableProps {
   admins: AdminUser[];
+  totalAdmins?: number;
+  sort: AdminSortKey;
   onAddNew: () => void;
   onEdit: (admin: AdminUser) => void;
   onDelete: (admin: AdminUser) => void;
@@ -99,13 +104,18 @@ function formatDateTime(isoString: string | null | undefined): string {
 
 export default function AdminTable({
   admins,
+  totalAdmins,
+  sort,
   onAddNew,
   onEdit,
   onDelete,
 }: AdminTableProps) {
+  const router = useRouter();
+  const [sorting, startSorting] = useTransition();
+  const [loadingId, setLoadingId] = useState<number | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<AdminStatusFilter>("all");
-  const [sort, setSort] = useState<AdminSortKey>("created_at");
   const [requestedPage, setRequestedPage] = useState(1);
 
   const filteredAdmins = useMemo(
@@ -113,7 +123,9 @@ export default function AdminTable({
     [admins, search, statusFilter, sort],
   );
 
-  const totalItems = filteredAdmins.length;
+  const totalItems = search.trim() || statusFilter !== "all"
+    ? filteredAdmins.length
+    : totalAdmins ?? admins.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
   const currentPage = clampAdminPage(requestedPage, totalItems, PAGE_SIZE);
   const startIndex = (currentPage - 1) * PAGE_SIZE;
@@ -142,8 +154,25 @@ export default function AdminTable({
   };
 
   const handleSortChange = (value: AdminSortKey) => {
-    setSort(value);
-    setRequestedPage(1);
+    startSorting(() => {
+      setRequestedPage(1);
+      router.replace(`/super-admin?sort=${value}`, { scroll: false });
+    });
+  };
+
+  const handleEdit = async (id: number) => {
+    setDetailError(null);
+    setLoadingId(id);
+    try {
+      const result = await fetchAdminDetail(id);
+      if (result.ok) onEdit(result.data);
+      else setDetailError(result.message);
+    } catch (error) {
+      unstable_rethrow(error);
+      setDetailError("Detail akun gagal dimuat. Periksa koneksi Anda dan coba lagi.");
+    } finally {
+      setLoadingId(null);
+    }
   };
 
   const handlePageChange = (page: number) => {
@@ -204,6 +233,7 @@ export default function AdminTable({
             <Select
               items={SORT_OPTIONS}
               value={sort}
+              disabled={sorting}
               onValueChange={(value) => {
                 if (
                   value === "created_at" ||
@@ -233,6 +263,7 @@ export default function AdminTable({
           <Button
             type="button"
             onClick={onAddNew}
+            disabled={loadingId !== null}
             className="flex w-full items-center justify-center gap-1.5 sm:w-auto"
           >
             <PlusIcon className="size-4" />
@@ -241,8 +272,17 @@ export default function AdminTable({
         </div>
       </div>
 
+      <span role="status" className="sr-only">
+        {loadingId !== null ? "Memuat detail akun admin…" : null}
+      </span>
+      {detailError ? (
+        <p role="alert" className="mb-3 text-sm text-pretty text-red-700 dark:text-red-400">
+          {detailError}
+        </p>
+      ) : null}
+
       {/* Tabel Data Admin */}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto tabular-nums" aria-busy={sorting}>
         <Table>
           <TableHeader>
             <TableRow className="border-b border-gray-100 bg-gray-50/50 dark:border-gray-800 dark:bg-gray-800/40">
@@ -396,23 +436,31 @@ export default function AdminTable({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => onEdit(admin)}
+                        onClick={() => handleEdit(admin.id)}
+                        disabled={loadingId !== null}
+                        aria-label={loadingId === admin.id
+                          ? `Memuat detail akun ${admin.username}`
+                          : `Edit akun ${admin.username}`}
                         className="text-gray-600 hover:text-brand-600 dark:text-gray-400 dark:hover:text-brand-400"
                         title="Edit Akun"
                       >
-                        <PencilIcon className="size-4" />
-                        <span className="sr-only">Edit</span>
+                        {loadingId === admin.id ? (
+                          <span>Memuat…</span>
+                        ) : (
+                          <PencilIcon className="size-4" />
+                        )}
                       </Button>
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
                         onClick={() => onDelete(admin)}
+                        disabled={loadingId !== null}
+                        aria-label={`Hapus akun ${admin.username}`}
                         className="text-gray-600 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400"
                         title="Hapus Akun"
                       >
                         <TrashBinIcon className="size-4" />
-                        <span className="sr-only">Hapus</span>
                       </Button>
                     </div>
                   </TableCell>

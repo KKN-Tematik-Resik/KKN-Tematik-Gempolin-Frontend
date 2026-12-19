@@ -4,7 +4,17 @@ import {
   clampAdminPage,
   filterAndSortAdmins,
   getAdminPageTokens,
+  parseAdminSort,
 } from "./admin-table-utils.ts";
+
+test("sort URL hanya meneruskan kolom yang tersedia di tabel", () => {
+  assert.equal(parseAdminSort("username"), "username");
+  assert.equal(parseAdminSort("name"), "name");
+  assert.equal(parseAdminSort("created_at"), "created_at");
+  assert.equal(parseAdminSort("email"), "created_at");
+  assert.equal(parseAdminSort(["name", "username"]), "created_at");
+  assert.equal(parseAdminSort(undefined), "created_at");
+});
 
 const makeAdmin = (overrides) => ({
   id: 1,
@@ -18,6 +28,16 @@ const makeAdmin = (overrides) => ({
   kelurahan: "Gempolsari",
   last_login_at: null,
   ...overrides,
+});
+
+test("Terbaru Dibuat membalik urutan tanggal naik dari server setelah filter", () => {
+  const admins = [
+    makeAdmin({ id: 1, created_at: "2026-12-01T08:00:00Z" }),
+    makeAdmin({ id: 2, created_at: "2026-12-02T08:00:00Z" }),
+    makeAdmin({ id: 3, created_at: "2026-12-03T08:00:00Z", is_active: false }),
+  ];
+  const rows = filterAndSortAdmins(admins, { search: "budi", statusFilter: "aktif", sort: "created_at" });
+  assert.deepEqual(rows.map((admin) => admin.id), [2, 1]);
 });
 
 test("filterAndSortAdmins menyaring pencarian, status, dan mengurutkan sesuai sort", () => {

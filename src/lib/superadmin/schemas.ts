@@ -78,8 +78,33 @@ export const adminSchema = z.object({
 });
 export type AdminUser = z.infer<typeof adminSchema>;
 
-export const adminListResponseSchema = z.object({ data: z.object({ admins: z.array(adminSchema) }) });
+export const adminListResponseSchema = z.object({
+  data: z.object({ admins: z.array(adminSchema) }),
+  meta: z.object({
+    current_page: z.int().positive(),
+    last_page: z.int().positive(),
+    per_page: z.int().positive(),
+    total: z.int().nonnegative(),
+  }).optional(),
+});
 export const adminResponseSchema = z.object({ data: z.object({ admin: adminSchema }) });
+
+const latestAdminSchema = adminSchema.omit({ role: true, kelurahan: true, last_login_at: true });
+const dashboardDatasetSchema = z.object({
+  dataset_type: z.enum(["gempolin_recap", "demography_snapshot"]),
+});
+const dashboardSourceSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  active: z.object({
+    available: z.boolean(),
+    published_at: z.string().nullish(),
+  }),
+  latest_attempt: z.object({
+    status: z.string(),
+    received_at: z.string().nullable(),
+  }).nullable(),
+});
 
 export const superadminDashboardResponseSchema = z.object({
   data: z.object({
@@ -87,7 +112,14 @@ export const superadminDashboardResponseSchema = z.object({
       total_admins: z.number().int(),
       active_admins: z.number().int(),
       inactive_admins: z.number().int(),
+      latest_admins: z.array(latestAdminSchema).default([]),
     }),
+    data_freshness_and_sources: z.array(z.looseObject({ code: z.string(), active: z.unknown().optional() }))
+      .transform((sources) => sources.filter(({ code, active }) =>
+        code !== "bank_sampah" && dashboardDatasetSchema.safeParse(active).success,
+      ))
+      .pipe(z.array(dashboardSourceSchema))
+      .default([]),
     session_summary: z.object({
       active_sessions_count: z.number().int(),
       current_device: z.string().nullable(),

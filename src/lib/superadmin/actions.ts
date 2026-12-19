@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { ApiError, apiFetch, getApiErrorMessage } from "@/lib/api/client";
 import { toActionError, type ActionResult } from "@/lib/api/action-result";
 import { getToken } from "@/lib/auth/session";
+import { getAdminDetail } from "@/lib/superadmin/api";
 import {
   ADMIN_FIELD_MESSAGES,
   adminCreateSchema,
@@ -41,6 +42,14 @@ const PASSWORD_FIELD_MESSAGES = {
 };
 
 const validId = (id: number) => Number.isInteger(id) && id > 0;
+
+export async function fetchAdminDetail(id: number): Promise<ActionResult<AdminUser>> {
+  if (!validId(id)) return { ok: false, message: INVALID_INPUT };
+  return withToken(async (token) => {
+    const admin = await getAdminDetail(token, id);
+    return { ok: true, message: "", data: admin };
+  });
+}
 
 export async function createAdmin(values: unknown): Promise<ActionResult<AdminUser>> {
   const parsed = adminCreateSchema.safeParse(values);
