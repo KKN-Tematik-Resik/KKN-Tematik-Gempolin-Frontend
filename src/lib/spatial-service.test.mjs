@@ -63,6 +63,22 @@ test("rw and search filters", () => {
   assert.ok(rw.length > 0 && rw.every((i) => i.rw === "RW 003"));
 });
 
+test("partial RT and RW codes keep matching while typing leading zeros", () => {
+  const search = (q) =>
+    svc.getSpatialParticipationList(records, svc.parseSpatialFilters(new URLSearchParams({ q })));
+
+  for (const prefix of ["RT", "RW"]) {
+    const field = prefix.toLowerCase();
+    for (const code of ["0", "00", "003"]) {
+      const query = `${prefix} ${code}`;
+      const matches = search(query);
+      assert.ok(matches.some((item) => item[field] === `${prefix} 003`), query);
+      assert.ok(matches.every((item) => item[field].startsWith(query)), query);
+    }
+    assert.deepEqual(search(`${prefix} 3`), search(`${prefix} 003`));
+  }
+});
+
 test("zero denominator gives null class and percentage", () => {
   const zero = structuredClone(raw);
   zero.data.regions[0].indicators.houses_sorting = { numerator: 0, denominator: 0, percent: null, available: false };

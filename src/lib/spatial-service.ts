@@ -193,7 +193,7 @@ export function getSpatialParticipationList(
     ?.trim()
     .toUpperCase()
     .replace(/\s+/g, " ")
-    .replace(/\b(RT|RW)\s*(\d{1,3})\b/g, (_, prefix: "RT" | "RW", code: string) =>
+    .replace(/\b(RT|RW)\s*(0*[1-9]\d*)\b/g, (_, prefix: "RT" | "RW", code: string) =>
       toGeoCode(prefix, code),
     );
 

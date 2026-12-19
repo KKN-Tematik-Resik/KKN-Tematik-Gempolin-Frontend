@@ -316,18 +316,18 @@ export default function GempolinRtTable({ data, publicView = false }: GempolinRt
                               </TableCell>
                               {!publicView ? (
                                 <>
-                                  <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
+                                  <TableCell className="px-4 py-3 text-end text-sm whitespace-nowrap text-gray-700 tabular-nums dark:text-gray-300">
                                     {kgOrDash(row.organikKg)}
                                   </TableCell>
-                                  <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
+                                  <TableCell className="px-4 py-3 text-end text-sm whitespace-nowrap text-gray-700 tabular-nums dark:text-gray-300">
                                     {kgOrDash(row.anorganikKg)}
                                   </TableCell>
-                                  <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
+                                  <TableCell className="px-4 py-3 text-end text-sm whitespace-nowrap text-gray-700 tabular-nums dark:text-gray-300">
                                     {kgOrDash(row.residuKg)}
                                   </TableCell>
                                 </>
                               ) : null}
-                              <TableCell className="px-4 py-3 text-end text-sm font-medium text-gray-900 tabular-nums dark:text-white">
+                              <TableCell className="px-4 py-3 text-end text-sm font-medium whitespace-nowrap text-gray-900 tabular-nums dark:text-white">
                                 {hasData ? (
                                   formatWeightKg(row.totalTerolah)
                                 ) : (
@@ -336,10 +336,10 @@ export default function GempolinRtTable({ data, publicView = false }: GempolinRt
                                   </Badge>
                                 )}
                               </TableCell>
-                              <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
+                              <TableCell className="px-4 py-3 text-end text-sm whitespace-nowrap text-gray-700 tabular-nums dark:text-gray-300">
                                 {formatWeightKg(row.totalVerifikasi)}
                               </TableCell>
-                              <TableCell className="py-3 ps-4 pe-5 text-end text-sm font-medium tabular-nums sm:pe-6">
+                              <TableCell className="py-3 ps-4 pe-5 text-end text-sm font-medium whitespace-nowrap tabular-nums sm:pe-6">
                                 {selisih === null ? formatWeightKg(null) : (
                                   <span className={cn(
                                     "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums",

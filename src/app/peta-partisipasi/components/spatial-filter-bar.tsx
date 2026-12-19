@@ -48,10 +48,12 @@ export default function SpatialFilterBar({
 }: SpatialFilterBarProps) {
   const searchInput = useRef<HTMLInputElement>(null);
 
-  // Reset serta navigasi mundur/maju menyelaraskan input tanpa menunda ketikan sampai URL berubah.
+  // Pembaruan URL bisa tertinggal dari ketikan terakhir.
   useEffect(() => {
     const input = searchInput.current;
-    if (input && input.value !== search) input.value = search;
+    if (input && document.activeElement !== input && input.value !== search) {
+      input.value = search;
+    }
   }, [search]);
 
   return (
@@ -174,7 +176,10 @@ export default function SpatialFilterBar({
             type="button"
             variant="outline"
             size="sm"
-            onClick={onReset}
+            onClick={() => {
+              if (searchInput.current) searchInput.current.value = "";
+              onReset();
+            }}
             className="h-9 gap-1.5 rounded-xl text-xs font-semibold"
           >
             <FilterIcon className="size-3.5 text-gray-500" />
