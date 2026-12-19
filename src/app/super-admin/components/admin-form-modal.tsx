@@ -94,7 +94,7 @@ export default function AdminFormModal({
         if (!open && !isSubmitting) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-9/10 overflow-y-auto overscroll-contain sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
             {isEdit ? "Edit Akun Admin" : "Tambah Akun Admin"}

@@ -314,7 +314,12 @@ export default function DemografiHierarchyTable({
             {/* Baris Total Ringkasan Kelurahan */}
             <TableRow className="border-t-2 border-gray-200 bg-gray-100/70 font-bold dark:border-gray-700 dark:bg-gray-800/80">
               <TableCell className="py-4 ps-5 pe-4 text-gray-900 sm:ps-6 dark:text-white">
-                <span>Total Agregat Kelurahan Gempolsari</span>
+                <span>
+                  Total Agregat{" "}
+                  {selectedRwFilter && selectedRwFilter !== "all"
+                    ? (filteredDataRw[0]?.namaRw ?? "RW Terpilih")
+                    : "Kelurahan Gempolsari"}
+                </span>
               </TableCell>
               <TableCell className="px-4 py-4 text-end text-gray-900 tabular-nums dark:text-white">
                 {formatNumber(kelurahanAggregate.metrics.terdata)}

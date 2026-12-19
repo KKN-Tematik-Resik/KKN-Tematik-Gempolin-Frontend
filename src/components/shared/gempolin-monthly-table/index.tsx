@@ -204,15 +204,15 @@ export default function GempolinMonthlyTable({
                       {formatNumber(row.totalRequest)}{publicView ? null : " request"}
                     </TableCell>
 
-                    <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-gray-900 tabular-nums dark:text-white">
+                    <TableCell className="px-4 py-3.5 text-end text-sm font-bold whitespace-nowrap text-gray-900 tabular-nums dark:text-white">
                       {formatWeightKg(row.totalTerolah)}
                     </TableCell>
 
-                    <TableCell className="px-4 py-3.5 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
+                    <TableCell className="px-4 py-3.5 text-end text-sm whitespace-nowrap text-gray-700 tabular-nums dark:text-gray-300">
                       {formatWeightKg(totalVerifikasi)}
                     </TableCell>
 
-                    <TableCell className="px-4 py-3.5 text-end">
+                    <TableCell className="px-4 py-3.5 text-end whitespace-nowrap">
                       <span
                         className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${getSelisihBadgeClass(
                           selisih,

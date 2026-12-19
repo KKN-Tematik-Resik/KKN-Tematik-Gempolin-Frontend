@@ -53,7 +53,7 @@ export default function ComparisonCard({
       <MetricComparisonBox
         icon={<TrashBinIcon className="size-5" />}
         title="Total Sampah Terolah"
-        unitSubtitle="Volume sampah organik diproses (kg)"
+        unitSubtitle="Total volume sampah diproses (kg)"
         currentLabel={currentLabel}
         previousLabel={previousLabel}
         currentDisplay={formatWeightKg(currentValue)}

@@ -383,7 +383,7 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
       >
         <DialogContent className="max-h-9/10 overflow-y-auto sm:max-w-4xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
+            <DialogTitle className="flex items-center gap-2 pe-8 text-base font-semibold text-gray-900 dark:text-white">
               <CalendarIcon className="size-5 text-brand-600 dark:text-brand-400" />
               <span>Log Rincian Harian — {detailBulan?.label}</span>
             </DialogTitle>
@@ -393,7 +393,7 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
           </DialogHeader>
 
           {detailBulan ? (
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               {/* Ringkasan Cepat Bulan Terpilih */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="rounded-xl border border-gray-100 bg-gray-50/70 p-3 dark:border-gray-800 dark:bg-gray-900/40">
