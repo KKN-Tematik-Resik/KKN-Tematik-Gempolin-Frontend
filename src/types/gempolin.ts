@@ -48,6 +48,7 @@ export interface GempolinTotals {
 export interface GempolinDataset {
   periode: string | null; // YYYY-MM atau null = seluruh periode
   periodeLabel: string;
+  monthOptions: { periode: string; label: string }[]; // bulan bertren + bulan yang sedang dipilih
   jenisSampah: string | null;
   wasteTypeOptions: string[];
   wasteTypeFilterAvailable: boolean;

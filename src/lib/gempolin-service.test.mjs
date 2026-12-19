@@ -218,3 +218,36 @@ test("options response populates wasteTypeOptions and availability", () => {
   assert.deepEqual(ds.wasteTypeOptions, ["Organik", "Anorganik"]);
   assert.equal(ds.wasteTypeFilterAvailable, true);
 });
+
+const optionsWith = (available, waste_types) =>
+  s.gempolinOptionsResponseSchema.parse({
+    success: true,
+    message: "ok",
+    data: { filters: { waste_types }, capabilities: { waste_type_filter: { available } } },
+    meta: {},
+  });
+
+test("resolveWasteType only accepts values offered by the options endpoint", () => {
+  const options = optionsWith(true, ["Organik", "Anorganik"]);
+  assert.equal(svc.resolveWasteType("Organik", options), "Organik");
+  assert.equal(svc.resolveWasteType("ngawur", options), null);
+  assert.equal(svc.resolveWasteType(null, options), null);
+  assert.equal(svc.resolveWasteType("Organik", optionsWith(false, ["Organik"])), null);
+  assert.equal(svc.resolveWasteType("Organik", { ...options, data: null }), null);
+});
+
+test("monthOptions keeps the selected months when the filtered trend lacks them", () => {
+  const all = input();
+  const months = (ds) => ds.monthOptions.map((m) => m.periode);
+  const full = svc.buildGempolinDataset(all, "2026-11", "2026-10");
+  assert.deepEqual(months(full), full.monthly.map((m) => m.periode)); // tanpa duplikat
+
+  const monthly = {
+    ...all.monthly,
+    data: { ...all.monthly.data, series: all.monthly.data.series.filter((p) => p.period === "2026-09") },
+  };
+  const ds = svc.buildGempolinDataset({ ...all, monthly }, "2026-11", "2026-08");
+  assert.deepEqual(months(ds), ["2026-08", "2026-09", "2026-11"]);
+  assert.equal(ds.monthOptions[2].label, "November 2026");
+  assert.equal(ds.monthly.length, 1); // tabel riwayat tidak ikut ditambah
+});

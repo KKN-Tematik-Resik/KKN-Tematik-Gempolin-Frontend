@@ -42,6 +42,18 @@ export function parseGempolinParams(
   };
 }
 
+/** `jenis` dari URL hanya dipakai bila ditawarkan backend; selain itu null = semua jenis. */
+export function resolveWasteType(
+  jenis: string | null,
+  { data }: GempolinOptionsResponse,
+): string | null {
+  return jenis &&
+    data?.capabilities.waste_type_filter.available &&
+    data.filters.waste_types.includes(jenis)
+    ? jenis
+    : null;
+}
+
 /** Rentang tanggal satu bulan "YYYY-MM" → { from, to }. */
 export function monthRange(ym: string): { from: string; to: string } {
   const [y, m] = ym.split("-").map(Number);
@@ -104,6 +116,10 @@ export function buildGempolinDataset(
   const sum = summary.data ?? empty;
   const { period_start: start, period_end: end } = summary.meta.source;
   const opt = options?.data;
+  // Tren terfilter jenis bisa tidak memuat bulan terpilih; tetap tawarkan agar dropdown sesuai laporan.
+  const months = new Set((monthly.data?.series ?? []).map((p) => p.period));
+  if (periode) months.add(periode);
+  if (bandingkan) months.add(bandingkan);
 
   return {
     periode,
@@ -112,6 +128,7 @@ export function buildGempolinDataset(
       : start && end
         ? `Seluruh periode (${formatWibDate(start)} – ${formatWibDate(end)})`
         : "Seluruh periode",
+    monthOptions: [...months].sort().map((m) => ({ periode: m, label: formatPeriodeLabel(m) })),
     jenisSampah: jenis,
     wasteTypeOptions: opt?.filters.waste_types ?? [],
     wasteTypeFilterAvailable: opt?.capabilities.waste_type_filter.available ?? false,

@@ -60,6 +60,7 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
   const {
     periode,
     periodeLabel,
+    monthOptions,
     jenisSampah,
     wasteTypeOptions,
     wasteTypeFilterAvailable,
@@ -144,7 +145,7 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
                 className={FILTER_SELECT_CLASS}
               >
                 <option value="">Seluruh periode</option>
-                {monthly.map((b) => (
+                {monthOptions.map((b) => (
                   <option key={b.periode} value={b.periode}>
                     {b.label}
                   </option>
@@ -171,7 +172,7 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
                 className={FILTER_SELECT_CLASS}
               >
                 <option value="">Tanpa pembanding</option>
-                {monthly
+                {monthOptions
                   .filter((b) => b.periode !== periode)
                   .map((b) => (
                     <option key={b.periode} value={b.periode}>
