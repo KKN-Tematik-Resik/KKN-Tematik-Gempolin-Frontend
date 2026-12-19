@@ -12,6 +12,13 @@ registerHooks({
       const target = path.join(srcRoot, `${specifier.slice(2)}.ts`);
       return nextResolve(pathToFileURL(target).href, context);
     }
+    // Untuk Server Action: cookie tiruan berisi token "tok"; redirect memakai implementasi asli Next.
+    if (specifier === "next/headers") {
+      const stub = 'export const cookies = async () => ({ get: () => ({ value: "tok" }) });';
+      return { url: `data:text/javascript,${encodeURIComponent(stub)}`, shortCircuit: true };
+    }
+    if (specifier === "next/navigation") return nextResolve("next/navigation.js", context);
+    if (specifier === "./components/schema") return nextResolve(`${specifier}.ts`, context);
     return nextResolve(specifier, context);
   },
 });
@@ -176,5 +183,30 @@ test("ganti sandi admin memakai end_other_sessions, bukan revoke_other_sessions"
     new_password: "BaruSekali2",
     new_password_confirmation: "BaruSekali2",
     end_other_sessions: true,
+  });
+});
+
+const { changeAdminPassword } = await import("@/app/admin/profil/actions");
+
+test("ganti sandi admin: 401 dialihkan ke login, bukan dikembalikan sebagai ActionResult", async () => {
+  const json = { success: false, message: "SQLSTATE: current password rejected" };
+  await assert.rejects(
+    withFetch(json, () => changeAdminPassword(pw), 401),
+    (error) => error.digest?.startsWith("NEXT_REDIRECT;") && error.digest.includes(";/login?expired=1;"),
+  );
+});
+
+test("ganti sandi admin: 422 memakai pesan lokal, teks backend tidak bocor (NFR-22)", async () => {
+  const json = {
+    success: false,
+    message: "SQLSTATE: raw backend",
+    errors: { current_password: ["raw backend"], internal_column: ["raw backend"] },
+  };
+  const { result, calls } = await withFetch(json, () => changeAdminPassword(pw), 422);
+  assert.equal(calls[0].auth, "Bearer tok");
+  assert.deepEqual(result, {
+    ok: false,
+    message: "Data yang dikirim belum sesuai. Periksa kembali isian Anda.",
+    fieldErrors: { current_password: "Kata sandi saat ini tidak sesuai." },
   });
 });
