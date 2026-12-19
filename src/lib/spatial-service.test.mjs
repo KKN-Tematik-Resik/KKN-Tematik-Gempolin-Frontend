@@ -63,6 +63,22 @@ test("rw and search filters", () => {
   assert.ok(rw.length > 0 && rw.every((i) => i.rw === "RW 003"));
 });
 
+test("partial RT and RW codes keep matching while typing leading zeros", () => {
+  const search = (q) =>
+    svc.getSpatialParticipationList(records, svc.parseSpatialFilters(new URLSearchParams({ q })));
+
+  for (const prefix of ["RT", "RW"]) {
+    const field = prefix.toLowerCase();
+    for (const code of ["0", "00", "003"]) {
+      const query = `${prefix} ${code}`;
+      const matches = search(query);
+      assert.ok(matches.some((item) => item[field] === `${prefix} 003`), query);
+      assert.ok(matches.every((item) => item[field].startsWith(query)), query);
+    }
+    assert.deepEqual(search(`${prefix} 3`), search(`${prefix} 003`));
+  }
+});
+
 test("zero denominator gives null class and percentage", () => {
   const zero = structuredClone(raw);
   zero.data.regions[0].indicators.houses_sorting = { numerator: 0, denominator: 0, percent: null, available: false };
@@ -85,4 +101,77 @@ test("only rt level regions become records", () => {
   kel.region = { level: "kelurahan", label: "Kelurahan Gempolsari" };
   const recs = svc.toParticipationRecords(mapResponseSchema.parse({ ...raw, data: { ...raw.data, regions: [kel] } }).data.regions);
   assert.equal(recs.length, 0);
+});
+
+test("selected API indicator and classification apply only to the matching indicator", async () => {
+  const { publicMapSchema } = await import("@/app/peta-partisipasi/map-response");
+  const input = structuredClone(raw);
+  const region = input.data.regions[0];
+  region.selected_indicator = { numerator: 32, denominator: 40, percent: 80, available: true };
+  region.classification.code = "very_high";
+  region.classification.label = "PRIVATE";
+  region.region.label = "PRIVATE";
+  region.selected_indicator.name = "PRIVATE";
+  const parsed = publicMapSchema.parse(input);
+  const mapped = svc.toParticipationRecords(parsed.data.regions, parsed.meta);
+  const item = svc.getSpatialParticipationList(mapped, { indicator: "rumah_memilah" })[0];
+  assert.equal(item.percentage, 80);
+  assert.equal(item.participationClass, 1);
+  assert.match(item.statusLabel, /Sangat Tinggi/);
+  assert.equal(JSON.stringify(mapped).includes("PRIVATE"), false);
+  const other = svc.getSpatialParticipationList(mapped, { indicator: "rumah_mengolah" })[0];
+  assert.equal(other.percentage, 7.5);
+  assert.equal(other.participationClass, 5);
+  const report = svc.getRtFullReport(mapped, item.rt, item.rw);
+  assert.equal(report.indicators[0].percentage, item.percentage);
+  assert.equal(report.indicators[0].participationClass, item.participationClass);
+});
+
+test("API class wins at rounding boundaries and unavailable indicators never become zero percent", () => {
+  const input = structuredClone(raw);
+  const row = input.data.regions[0];
+  row.selected_indicator = { numerator: 79999, denominator: 100000, percent: 80, available: true };
+  row.classification.code = "high";
+  row.indicators.houses_processing.available = false;
+  const mapped = svc.toParticipationRecords([row], input.meta);
+  const [item] = svc.getSpatialParticipationList(mapped, { indicator: "rumah_memilah", classes: [2] });
+  assert.equal(item.percentage, 80);
+  assert.equal(item.participationClass, 2);
+  const [missing] = svc.getSpatialParticipationList(mapped, { indicator: "rumah_mengolah" });
+  assert.equal(missing.percentage, null);
+  assert.equal(missing.participationClass, null);
+  assert.equal(svc.toParticipationRecords([row], { ...input.meta, stats_available: false }).length, 0);
+});
+
+test("zero denominator overrides selected API class and malformed region codes never reach the map", () => {
+  const input = structuredClone(raw);
+  const row = input.data.regions[0];
+  row.selected_indicator = { numerator: 0, denominator: 0, percent: 0, available: true };
+  const mapped = svc.toParticipationRecords([row], input.meta);
+  const [item] = svc.getSpatialParticipationList(mapped, { indicator: "rumah_memilah" });
+  assert.equal(item.percentage, null);
+  assert.equal(item.participationClass, null);
+  row.region.rt = "PRIVATE";
+  assert.deepEqual(svc.toParticipationRecords([row], input.meta), []);
+  input.data.geojson.features[0].properties.region.rw = "PRIVATE";
+  const geo = svc.toRtFeatureCollection(input.data.geojson);
+  assert.equal(geo.features.length, 66);
+  assert.equal(JSON.stringify(geo).includes("PRIVATE"), false);
+});
+
+test("URL filters support q, legacy search, padded region codes and combined classes", () => {
+  const filters = svc.parseSpatialFilters(new URLSearchParams("rw=01&indikator=kk_memilah&kelas=1,2&q=RT+01"));
+  const list = svc.getSpatialParticipationList(svc.toParticipationRecords(raw.data.regions, raw.meta), filters);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].rt, "RT 001");
+  assert.equal(list[0].rw, "RW 001");
+  assert.equal(list[0].indicatorKey, "kk_memilah");
+  assert.equal(list[0].percentage, 69.77);
+  const legacy = svc.parseSpatialFilters(new URLSearchParams("rw=RW+001&search=RT+001&kelas=5"));
+  assert.equal(legacy.search, "RT 001");
+  assert.deepEqual(svc.getSpatialParticipationList(records, legacy), []);
+  const invalid = svc.parseSpatialFilters(new URLSearchParams("kelas=8&indikator=invalid&q=RW+01&search=RT+002"));
+  assert.equal(invalid.indicator, "rumah_memilah");
+  assert.deepEqual(invalid.classes, [1, 2, 3, 4, 5]);
+  assert.equal(invalid.search, "RW 01");
 });
