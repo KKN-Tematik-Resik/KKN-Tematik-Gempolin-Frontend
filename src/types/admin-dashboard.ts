@@ -25,6 +25,14 @@ export interface OperationalMetrics {
   lastImportDate: string;
 }
 
+// true = endpoint gagal dimuat (galat API), berbeda dari data kosong/belum ada impor (NFR-22).
+export interface AdminDashboardFailures {
+  summary: boolean;
+  sources: boolean;
+  demography: boolean;
+  gempolin: boolean;
+}
+
 // Struktur baris pemantauan RT mencakup Demografi dan Gempolin
 export interface RtMonitoringRow {
   id: string;

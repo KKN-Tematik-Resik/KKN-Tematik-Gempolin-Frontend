@@ -219,3 +219,35 @@ test("union rows are sorted numerically by RW then RT", () => {
   i.gempolinRt.data.regions = [];
   assert.deepEqual(svc.buildAdminDashboard(i).rows.map((r) => r.id), ["1-12", "2-9", "2-10", "10-1"]);
 });
+
+const HOUSE_INDICATORS = ["houses_sorting", "houses_processing"];
+
+test("BR-07: 67 RT with available=false give no aggregate %, counts stay", () => {
+  const i = input();
+  for (const r of i.demographyRt.data.regions)
+    for (const k of HOUSE_INDICATORS) Object.assign(r.indicators[k], { available: false, percent: null });
+  const { rows } = svc.buildAdminDashboard(i);
+  const agg = svc.aggregateRumahParticipation(rows);
+  assert.equal(agg.memilahPct, null);
+  assert.equal(agg.mengolahPct, null);
+  assert.equal(agg.totalRumah, i.demographyRt.data.regions.reduce((n, r) => n + r.counts.houses_total, 0));
+});
+
+test("BR-06: full coverage sums RT, partial coverage gives null", () => {
+  const full = svc.aggregateRumahParticipation(svc.buildAdminDashboard(input()).rows);
+  const regions = input().demographyRt.data.regions;
+  const sum = (k) => regions.reduce((n, r) => n + r.counts[k], 0);
+  assert.equal(full.memilahPct, (sum("houses_sorting") / sum("houses_total")) * 100);
+  const i = input();
+  Object.assign(i.demographyRt.data.regions[0].indicators.houses_sorting, { available: false, percent: null });
+  const partial = svc.aggregateRumahParticipation(svc.buildAdminDashboard(i).rows);
+  assert.equal(partial.memilahPct, null);
+  assert.equal(partial.mengolahPct, full.mengolahPct);
+});
+
+test("NFR-22: failed endpoints are flagged, not treated as empty", () => {
+  const ok = svc.buildAdminDashboard(input()).failed;
+  assert.deepEqual(ok, { summary: false, sources: false, demography: false, gempolin: false });
+  const down = svc.buildAdminDashboard({ ...input(), sources: null, demographyRt: null }).failed;
+  assert.deepEqual(down, { summary: false, sources: true, demography: true, gempolin: false });
+});

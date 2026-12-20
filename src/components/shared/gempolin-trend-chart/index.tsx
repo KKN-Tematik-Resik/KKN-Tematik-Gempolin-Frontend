@@ -18,29 +18,32 @@ export interface GempolinTrendChartProps {
 }
 
 const dayLabel = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
+const DAY_MS = 86_400_000;
 const kg = (v: number) => `${formatNumber(Math.round(v))} kg`; // dibulatkan hanya saat tampil
 
 export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
-  const { points, averageVal, maxVal, maxDate } = useMemo(() => {
-    const dailyMap = new Map<string, number>();
+  const { days, values, averageVal, maxVal, maxDate } = useMemo(() => {
+    const dailyMap = new Map<number, number>();
     for (const item of data) {
-      dailyMap.set(item.tanggal, (dailyMap.get(item.tanggal) ?? 0) + item.beratTerolah);
+      const x = Date.parse(`${item.tanggal}T00:00:00Z`);
+      if (!Number.isNaN(x)) dailyMap.set(x, (dailyMap.get(x) ?? 0) + item.beratTerolah);
     }
-    // Sumbu x = tanggal kalender (timestamp UTC) sehingga hari tanpa catatan tetap memberi jarak.
-    const pts = Array.from(dailyMap, ([tanggal, y]) => ({ x: Date.parse(`${tanggal}T00:00:00Z`), y }))
-      .filter((p) => !Number.isNaN(p.x))
-      .sort((a, b) => a.x - b.x);
-    if (pts.length === 0) return { points: pts, averageVal: null, maxVal: null, maxDate: "—" };
-    const peak = pts.reduce((a, b) => (b.y > a.y ? b : a));
+    const recorded = [...dailyMap.keys()].sort((a, b) => a - b);
+    if (recorded.length === 0) return { days: [] as number[], values: [], averageVal: null, maxVal: null, maxDate: "—" };
+    // Satu kategori per hari kalender (label unik, tanpa tick pecahan hari); hari tanpa catatan = null, bukan 0 kg.
+    const allDays: number[] = [];
+    for (let x = recorded[0]; x <= recorded[recorded.length - 1]; x += DAY_MS) allDays.push(x);
+    const peak = recorded.reduce((a, b) => ((dailyMap.get(b) ?? 0) > (dailyMap.get(a) ?? 0) ? b : a));
     return {
-      points: pts,
-      averageVal: pts.reduce((acc, p) => acc + p.y, 0) / pts.length, // per hari tercatat
-      maxVal: peak.y,
-      maxDate: dayLabel.format(peak.x),
+      days: allDays,
+      values: allDays.map((x) => dailyMap.get(x) ?? null),
+      averageVal: recorded.reduce((acc, x) => acc + (dailyMap.get(x) ?? 0), 0) / recorded.length, // per hari tercatat
+      maxVal: dailyMap.get(peak) ?? null,
+      maxDate: dayLabel.format(peak),
     };
   }, [data]);
 
-  const series = useMemo(() => [{ name: "Berat Terolah", data: points }], [points]);
+  const series = useMemo(() => [{ name: "Berat Terolah", data: values }], [values]);
 
   const options: ApexOptions = useMemo(
     () => ({
@@ -95,7 +98,8 @@ export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
         },
       },
       xaxis: {
-        type: "datetime",
+        type: "category",
+        categories: days,
         axisBorder: { show: false },
         axisTicks: { show: false },
         labels: {
@@ -105,8 +109,7 @@ export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
           },
           rotate: -45,
           rotateAlways: false,
-          formatter: (_value: string, timestamp?: number) =>
-            timestamp === undefined ? "" : dayLabel.format(timestamp),
+          formatter: (value: string) => (value === undefined ? "" : dayLabel.format(Number(value))),
         },
       },
       yaxis: {
@@ -120,7 +123,7 @@ export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
       },
       tooltip: {
         theme: "light",
-        x: { formatter: (val: number) => dayLabel.format(val) },
+        x: { formatter: (_val: number, opts?: { dataPointIndex: number }) => dayLabel.format(days[opts?.dataPointIndex ?? 0] ?? 0) },
         y: {
           formatter: (val: number) => {
             const diff = Math.round(val - (averageVal ?? 0));
@@ -137,10 +140,24 @@ export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
       legend: {
         show: false,
       },
-      // Layar < sm: 30 label harian tidak muat, tampilkan ±6 label saja
-      responsive: [{ breakpoint: 640, options: { xaxis: { tickAmount: 6 } } }],
+      // Layar < sm: 30 label harian tidak muat; tampilkan ±6 label (tickAmount tidak berlaku untuk batang kategori).
+      responsive: [
+        {
+          breakpoint: 640,
+          options: {
+            xaxis: {
+              labels: {
+                formatter: (value: string) => {
+                  const i = days.indexOf(Number(value));
+                  return i % Math.ceil(days.length / 6) === 0 ? dayLabel.format(Number(value)) : "";
+                },
+              },
+            },
+          },
+        },
+      ],
     }),
-    [averageVal],
+    [averageVal, days],
   );
 
   if (averageVal === null) {

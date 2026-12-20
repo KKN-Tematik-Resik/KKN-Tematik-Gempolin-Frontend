@@ -1,14 +1,29 @@
 import { Badge } from "@/components/ui/badge";
 import type { RtMonitoringRow } from "@/types/admin-dashboard";
+import { aggregateRumahParticipation } from "@/lib/admin-dashboard-service";
 import { calculateParticipationRate, formatNumber, formatPercentage } from "@/utils";
+import LoadErrorNotice from "./load-error-notice";
 
 interface DataQualityOverviewCardProps {
   rows: RtMonitoringRow[];
+  failed: boolean; // endpoint demografi gagal: jangan tampilkan RT sebagai "Kosong"
 }
 
 export default function DataQualityOverviewCard({
   rows,
+  failed,
 }: DataQualityOverviewCardProps) {
+  if (failed) {
+    return (
+      <section className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+        <h2 className="border-b border-gray-100 pb-4 text-base font-semibold text-gray-900 dark:border-gray-800 dark:text-white">
+          Kelengkapan & Partisipasi Wilayah
+        </h2>
+        <LoadErrorNotice className="mt-4" message="Data demografi wilayah gagal dimuat." />
+      </section>
+    );
+  }
+
   const totalRt = rows.length;
   const totalRw = new Set(rows.map((r) => r.rw)).size;
 
@@ -21,16 +36,8 @@ export default function DataQualityOverviewCard({
   const pct = (n: number) => calculateParticipationRate(n, totalRt);
   const lengkapPct = pct(lengkapCount);
 
-  // Agregasi partisipasi murni dari jumlah pembilang dibagi jumlah penyebut
-  const totalRumah = rows.reduce<number | null>(
-    (total, row) =>
-      row.totalRumah === null ? total : (total ?? 0) + row.totalRumah,
-    null,
-  );
-  const totalMemilah = rows.reduce((s, r) => s + (r.rumahMemilah ?? 0), 0);
-  const totalMengolah = rows.reduce((s, r) => s + (r.rumahMengolah ?? 0), 0);
-  const rateMemilah = calculateParticipationRate(totalMemilah, totalRumah ?? 0);
-  const rateMengolah = calculateParticipationRate(totalMengolah, totalRumah ?? 0);
+  const { totalRumah, memilahPct: rateMemilah, mengolahPct: rateMengolah } =
+    aggregateRumahParticipation(rows);
 
   return (
     <section className="flex h-full flex-col justify-between rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-white/[0.03]">

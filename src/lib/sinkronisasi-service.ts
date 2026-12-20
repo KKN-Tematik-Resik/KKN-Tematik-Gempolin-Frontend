@@ -25,7 +25,7 @@ export function buildSinkronisasiDataset(sources: SourcesStatusResponse, nowIso:
   const items: SourceStatusItem[] = list.map((s) => {
     const info = SOURCE_INFO[s.code];
     const { period_start: start, period_end: end } = s.active;
-    const waktuTerbit = formatWibTimestamp(s.active.published_at ?? s.active.received_at);
+    const waktuTerbit = formatWibTimestamp(s.active.published_at);
     return {
       id: s.code,
       namaSumber: s.name,
@@ -33,9 +33,12 @@ export function buildSinkronisasiDataset(sources: SourcesStatusResponse, nowIso:
       frekuensi: info?.frekuensi ?? "-",
       periodeLaporan: start && end ? `${formatWibDate(start)} – ${formatWibDate(end)}` : s.active.available ? "Snapshot terbaru" : "-",
       waktuSumber: s.active.source_updated_at ? formatWibTimestamp(s.active.source_updated_at) : "Tidak diketahui",
-      waktuImpor: waktuTerbit,
-      // shortcut: "Terkini" = data aktif tersedia, tanpa ambang keterlambatan; ganti setelah TBD-11 diputuskan.
-      status: s.active.available ? "mutakhir" : "perlu_pembaruan",
+      // BR-11: tiga waktu terpisah; penerimaan data aktif ≠ terbit ≠ upaya impor terakhir.
+      waktuImpor: formatWibTimestamp(s.active.received_at),
+      waktuTerbit,
+      waktuUpayaTerakhir: formatWibTimestamp(s.latest_attempt?.received_at),
+      // shortcut: "mutakhir" = data aktif tersedia (label "Aktif"), tanpa ambang keterlambatan; ganti setelah TBD-11 diputuskan.
+      status: isPending(s) ? "belum_terintegrasi" : s.active.available ? "mutakhir" : "perlu_pembaruan",
       keterangan: isPending(s)
         ? "Belum tersedia: integrasi sumber ini belum dijalankan."
         : s.active.available

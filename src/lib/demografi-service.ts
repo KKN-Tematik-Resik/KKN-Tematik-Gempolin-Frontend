@@ -12,17 +12,36 @@ const wibDay = (iso: string) => new Date(Date.parse(iso) + 7 * 3_600_000).toISOS
 
 export function buildDemografiDataset(rtRegions: ParticipationRegion[], source: SourceMeta): DemografiDataset {
   const byRw = new Map<string, DemografiRtData[]>();
-  for (const { region, counts: c } of rtRegions) {
+  for (const { region, counts: c, indicators: i } of rtRegions) {
     if (region.level !== "rt" || !region.rw || !region.rt) continue;
     const list = byRw.get(region.rw) ?? [];
+    // BR-07: flag `available` indikator ikut ke agregat; counts mentah tidak boleh menggantikannya.
     list.push({
       id: `rw-${region.rw}-rt-${region.rt}`,
       kodeRt: `RT ${region.rt}`,
       namaRt: `RT ${region.rt}`,
       kodeRw: `RW ${region.rw}`,
-      rumah: { terdata: c.houses_total, memilah: c.houses_sorting, mengolah: c.houses_processing },
-      kk: { terdata: c.households_total, memilah: c.households_sorting, mengolah: c.households_processing },
-      warga: { terdata: c.residents_total, memilah: c.residents_sorting, mengolah: c.residents_processing },
+      rumah: {
+        terdata: c.houses_total,
+        memilah: c.houses_sorting,
+        mengolah: c.houses_processing,
+        memilahAvailable: i.houses_sorting.available,
+        mengolahAvailable: i.houses_processing.available,
+      },
+      kk: {
+        terdata: c.households_total,
+        memilah: c.households_sorting,
+        mengolah: c.households_processing,
+        memilahAvailable: i.households_sorting.available,
+        mengolahAvailable: i.households_processing.available,
+      },
+      warga: {
+        terdata: c.residents_total,
+        memilah: c.residents_sorting,
+        mengolah: c.residents_processing,
+        memilahAvailable: i.residents_sorting.available,
+        mengolahAvailable: i.residents_processing.available,
+      },
     });
     byRw.set(region.rw, list);
   }

@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     "Monitoring Operasional, Status Integrasi Sumber Data, dan Kelengkapan Data Wilayah Kelurahan Gempolsari",
 };
 
-/** Satu endpoint gagal → null agar bagian lain tetap tampil (NFR-22); 401 tetap ke login. */
+/** Satu endpoint gagal → null (ditandai `failed` oleh service) agar bagian lain tetap tampil (NFR-22); 401 tetap ke login. */
 async function optional<T>(promise: Promise<T>): Promise<T | null> {
   try {
     return await withAuthRedirect(promise);
@@ -40,7 +40,7 @@ export default async function AdminDashboardPage() {
     optional(getDemographyParticipation({ level: "rt" }, token)),
     optional(getGempolinByRegion({ level: "rt" }, token)),
   ]);
-  const { metrics, statuses, rows } = buildAdminDashboard({ summary, sources, demographyRt, gempolinRt });
+  const { metrics, statuses, rows, failed } = buildAdminDashboard({ summary, sources, demographyRt, gempolinRt });
 
   return (
     <div className="space-y-6">
@@ -50,20 +50,20 @@ export default async function AdminDashboardPage() {
       />
 
       {/* Baris 1: 4 Kartu Metrik Operasional & Kualitas Data */}
-      <OperationalMetricsCards metrics={metrics} />
+      <OperationalMetricsCards metrics={metrics} failed={failed} />
 
       {/* Baris 2: Status Sumber Data (Kiri) + Kelengkapan & Partisipasi Wilayah (Kanan) */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="xl:col-span-7">
-          <DataSourceStatusCards statuses={statuses} />
+          <DataSourceStatusCards statuses={statuses} failed={failed.sources} />
         </div>
         <div className="xl:col-span-5">
-          <DataQualityOverviewCard rows={rows} />
+          <DataQualityOverviewCard rows={rows} failed={failed.demography} />
         </div>
       </div>
 
       {/* Baris 3: Tabel Pemantauan Data Wilayah per RW & RT */}
-      <RtMonitoringSection initialData={rows} />
+      <RtMonitoringSection initialData={rows} failed={failed} />
     </div>
   );
 }

@@ -37,7 +37,7 @@ import {
   RegenerateIcon,
   SearchIcon,
 } from "@/icons";
-import type { RtMonitoringRow } from "@/types/admin-dashboard";
+import type { AdminDashboardFailures, RtMonitoringRow } from "@/types/admin-dashboard";
 import { formatPercentage } from "@/utils/calculations";
 import { formatPeriodeLabel } from "@/utils/formatters";
 import {
@@ -46,9 +46,11 @@ import {
   type SortKey,
   type SortState,
 } from "./rt-monitoring-table-utils";
+import LoadErrorNotice from "./load-error-notice";
 
 interface RtMonitoringSectionProps {
   initialData: RtMonitoringRow[];
+  failed: Pick<AdminDashboardFailures, "demography" | "gempolin">;
 }
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
@@ -82,6 +84,7 @@ function getPageNumbers(
 
 export default function RtMonitoringSection({
   initialData,
+  failed,
 }: RtMonitoringSectionProps) {
   const [selectedPeriode, setSelectedPeriode] = useState<string>("all");
   const [selectedRw, setSelectedRw] = useState<string>("all");
@@ -242,6 +245,18 @@ export default function RtMonitoringSection({
   const endItem = Math.min(activePage * itemsPerPage, sortedData.length);
   const pageNumbers = getPageNumbers(activePage, totalPages);
 
+  // Tanpa demografi, baris RT hanya berisi Gempolin dan akan terbaca "Kosong": tampilkan galat saja.
+  if (failed.demography) {
+    return (
+      <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+        <h2 className="border-b border-gray-100 pb-4 text-base font-semibold text-gray-900 dark:border-gray-800 dark:text-white">
+          Pemantauan Data Wilayah (RW & RT)
+        </h2>
+        <LoadErrorNotice message="Data demografi per RT gagal dimuat. Status kualitas dan partisipasi RT belum dapat ditampilkan." />
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-white/[0.03]">
       {/* Header Tabel */}
@@ -254,6 +269,10 @@ export default function RtMonitoringSection({
           pengolahan Gempolin di tingkat RW/RT.
         </p>
       </div>
+
+      {failed.gempolin ? (
+        <LoadErrorNotice message="Data Gempolin per RT gagal dimuat; kolom Gempolin belum dapat ditampilkan." />
+      ) : null}
 
       {/* Filter Bar 2 Baris Rapi: Pencarian + Reset, lalu 5 Dimensi Filter Sejajar */}
       <div className="space-y-3 rounded-xl border border-gray-100 bg-gray-50/70 p-4 dark:border-gray-800/80 dark:bg-white/[0.02]">
@@ -503,7 +522,7 @@ export default function RtMonitoringSection({
 
                     <TableCell className="px-3 py-3 text-end">
                       {row.partisipasiMemilahPct !== null ? (
-                        <span className="font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                        <span className="font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
                           {formatPercentage(row.partisipasiMemilahPct)}
                         </span>
                       ) : (
@@ -515,7 +534,7 @@ export default function RtMonitoringSection({
 
                     <TableCell className="px-3 py-3 text-end">
                       {row.partisipasiMengolahPct !== null ? (
-                        <span className="font-semibold text-brand-600 tabular-nums dark:text-brand-400">
+                        <span className="font-semibold text-brand-700 tabular-nums dark:text-brand-400">
                           {formatPercentage(row.partisipasiMengolahPct)}
                         </span>
                       ) : (

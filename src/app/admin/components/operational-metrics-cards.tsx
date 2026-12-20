@@ -6,8 +6,9 @@ import {
   OctagonAlertIcon,
   TrashBinIcon,
 } from "@/icons";
-import type { OperationalMetrics } from "@/types/admin-dashboard";
+import type { AdminDashboardFailures, OperationalMetrics } from "@/types/admin-dashboard";
 import { formatNumber, formatWeightKg } from "@/utils";
+import LoadErrorNotice from "./load-error-notice";
 
 // Antarmuka internal memakai format bawaan id-ID (FS-10). null = data tidak tersedia (BR-07).
 const ton = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -15,10 +16,12 @@ const UNAVAILABLE = "Data tidak tersedia";
 
 interface OperationalMetricsCardsProps {
   metrics: OperationalMetrics;
+  failed: Pick<AdminDashboardFailures, "summary" | "sources">;
 }
 
 export default function OperationalMetricsCards({
   metrics,
+  failed,
 }: OperationalMetricsCardsProps) {
   return (
     <section aria-label="Ringkasan Operasional dan Kualitas Data">
@@ -35,7 +38,9 @@ export default function OperationalMetricsCards({
               </div>
             </div>
             <div className="mt-3">
-              {metrics.totalRequests === null ? (
+              {failed.summary ? (
+                <LoadErrorNotice message="Ringkasan Gempolin gagal dimuat." />
+              ) : metrics.totalRequests === null ? (
                 <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{UNAVAILABLE}</span>
               ) : (
                 <>
@@ -69,7 +74,9 @@ export default function OperationalMetricsCards({
               </div>
             </div>
             <div className="mt-3">
-              {metrics.totalProcessedWeightKg === null ? (
+              {failed.summary ? (
+                <LoadErrorNotice message="Ringkasan Gempolin gagal dimuat." />
+              ) : metrics.totalProcessedWeightKg === null ? (
                 <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{UNAVAILABLE}</span>
               ) : (
                 <>
@@ -85,7 +92,7 @@ export default function OperationalMetricsCards({
           </div>
           <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
             <span>Setara Tonase</span>
-            <span className="whitespace-nowrap font-semibold text-sky-600 tabular-nums dark:text-sky-400">
+            <span className="whitespace-nowrap font-semibold text-sky-700 tabular-nums dark:text-sky-400">
               {metrics.totalProcessedWeightKg === null
                 ? "—"
                 : `${ton.format(metrics.totalProcessedWeightKg / 1000)}\u00A0ton`}
@@ -105,7 +112,9 @@ export default function OperationalMetricsCards({
               </div>
             </div>
             <div className="mt-3">
-              {metrics.flaggedRowsCount === null ? (
+              {failed.sources ? (
+                <LoadErrorNotice message="Riwayat impor gagal dimuat." />
+              ) : metrics.flaggedRowsCount === null ? (
                 <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Belum ada impor</span>
               ) : (
                 <>
@@ -142,7 +151,9 @@ export default function OperationalMetricsCards({
               </div>
             </div>
             <div className="mt-3">
-              {metrics.rejectedRowsCount === null ? (
+              {failed.sources ? (
+                <LoadErrorNotice message="Riwayat impor gagal dimuat." />
+              ) : metrics.rejectedRowsCount === null ? (
                 <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Belum ada impor</span>
               ) : (
                 <>

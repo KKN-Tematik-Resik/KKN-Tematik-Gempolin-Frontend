@@ -35,7 +35,7 @@ test("groups RT under RW", () => {
   assert.equal(rw1.kodeRw, "RW 01");
   assert.equal(rw1.daftarRt[0].id, "rw-01-rt-01");
   assert.equal(rw1.daftarRt[0].kodeRt, "RT 01");
-  assert.deepEqual(rw1.daftarRt[0].rumah, { terdata: 40, memilah: 27, mengolah: 3 });
+  assert.deepEqual(rw1.daftarRt[0].rumah, { terdata: 40, memilah: 27, mengolah: 3, memilahAvailable: true, mengolahAvailable: true });
   // received_at 2026-12-09T18:03:55Z = 10 Des 2026 01:03 WIB
   assert.equal(ds.label, "Snapshot terbaru · diterima 10 Des 2026");
 });
@@ -51,9 +51,50 @@ test("BR-06 sums not averages", () => {
   };
   const regions = mapResponseSchema.parse({ ...raw, data: { regions: [rt("01", 20, 10), rt("02", 80, 1)] } }).data.regions;
   const ds = svc.buildDemografiDataset(regions, map.meta.source);
-  assert.deepEqual(ds.summary.rumah, { terdata: 100, memilah: 11, mengolah: 0 });
-  assert.deepEqual(ds.daftarRw[0].rumah, { terdata: 100, memilah: 11, mengolah: 0 });
+  assert.deepEqual(ds.summary.rumah, { terdata: 100, memilah: 11, mengolah: 0, memilahAvailable: true, mengolahAvailable: true });
+  assert.deepEqual(ds.daftarRw[0].rumah, { terdata: 100, memilah: 11, mengolah: 0, memilahAvailable: true, mengolahAvailable: true });
   assert.equal(calculateParticipationRate(ds.summary.rumah.memilah, ds.summary.rumah.terdata), 11);
+});
+
+const { calculateMetricsRate } = await import("@/utils/calculations");
+const INDICATORS = [
+  "houses_sorting", "houses_processing", "households_sorting",
+  "households_processing", "residents_sorting", "residents_processing",
+];
+
+test("BR-07: 67 RT with available=false keep counts but give no percentage anywhere", () => {
+  const copy = structuredClone(raw);
+  for (const r of copy.data.regions)
+    for (const k of INDICATORS) Object.assign(r.indicators[k], { available: false, percent: null });
+  const ds = svc.buildDemografiDataset(mapResponseSchema.parse(copy).data.regions, map.meta.source);
+  assert.equal(ds.summary.rumah.terdata, map.data.regions.reduce((n, r) => n + r.counts.houses_total, 0));
+  for (const m of [ds.summary, ds.daftarRw[0], ds.daftarRw[0].daftarRt[0]])
+    for (const obj of ["rumah", "kk", "warga"])
+      for (const act of ["memilah", "mengolah"]) assert.equal(calculateMetricsRate(m[obj], act), null);
+});
+
+test("BR-06 partial coverage: one unavailable RT makes the RW/kelurahan indicator unavailable", () => {
+  const copy = structuredClone(raw);
+  const off = copy.data.regions[0]; // RT 01 RW 01
+  Object.assign(off.indicators.houses_sorting, { available: false, percent: null });
+  const ds = svc.buildDemografiDataset(mapResponseSchema.parse(copy).data.regions, map.meta.source);
+  const [rw1, rw2] = ds.daftarRw;
+  assert.equal(calculateMetricsRate(rw1.daftarRt[0].rumah, "memilah"), null);
+  assert.equal(calculateMetricsRate(rw1.rumah, "memilah"), null);
+  assert.equal(calculateMetricsRate(ds.summary.rumah, "memilah"), null);
+  // Indikator lain dan RW lain tetap Σ pembilang / Σ penyebut.
+  assert.equal(calculateMetricsRate(rw1.rumah, "mengolah"), calculateParticipationRate(rw1.rumah.mengolah, rw1.rumah.terdata));
+  assert.notEqual(calculateMetricsRate(rw2.rumah, "memilah"), null);
+  assert.equal(rw1.rumah.memilah, rw1.daftarRt.slice(1).reduce((n, rt) => n + rt.rumah.memilah, 0));
+});
+
+test("unavailable indicator on an RT with 0 houses does not block the aggregate", () => {
+  const copy = structuredClone(raw);
+  const empty = copy.data.regions[0];
+  Object.assign(empty.counts, { houses_total: 0, houses_sorting: 0, houses_processing: 0 });
+  Object.assign(empty.indicators.houses_sorting, { numerator: 0, denominator: 0, available: false, percent: null });
+  const ds = svc.buildDemografiDataset(mapResponseSchema.parse(copy).data.regions, map.meta.source);
+  assert.notEqual(calculateMetricsRate(ds.daftarRw[0].rumah, "memilah"), null);
 });
 
 const sourcesRaw = () =>

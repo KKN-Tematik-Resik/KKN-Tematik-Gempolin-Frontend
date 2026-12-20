@@ -1,4 +1,5 @@
-export type SourceStatusType = "mutakhir" | "perlu_pembaruan";
+// "mutakhir" = data aktif tersedia (label "Aktif"); belum ada ambang kemutakhiran sampai TBD-11 (BR-11).
+export type SourceStatusType = "mutakhir" | "perlu_pembaruan" | "belum_terintegrasi";
 
 export interface SourceStatusItem {
   id: string;
@@ -7,7 +8,9 @@ export interface SourceStatusItem {
   frekuensi: string;
   periodeLaporan: string;
   waktuSumber: string;
-  waktuImpor: string;
+  waktuImpor: string; // penerimaan data aktif (active.received_at)
+  waktuTerbit?: string; // terbitnya data aktif (active.published_at)
+  waktuUpayaTerakhir?: string; // upaya impor terakhir, bisa gagal (latest_attempt.received_at)
   status: SourceStatusType;
   keterangan: string;
   href?: string;

@@ -6,6 +6,7 @@ import type {
   SummaryResponse,
 } from "@/lib/api/report-schemas";
 import type {
+  AdminDashboardFailures,
   DataSourceStatus,
   DataSourceType,
   OperationalMetrics,
@@ -32,6 +33,7 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
   metrics: OperationalMetrics;
   statuses: DataSourceStatus[];
   rows: RtMonitoringRow[];
+  failed: AdminDashboardFailures;
 } {
   const list = (sources?.data?.sources ?? []).filter((s) => s.active.dataset_type in SOURCE_TYPES);
   const attempts = list.flatMap((s) => (s.latest_attempt ? [s.latest_attempt] : []));
@@ -137,5 +139,34 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
     rows: [...demographyRows, ...gempolinOnlyRows].sort((a, b) =>
       a.id.localeCompare(b.id, "id", { numeric: true }),
     ),
+    failed: {
+      summary: summary === null,
+      sources: sources === null,
+      demography: demographyRt === null,
+      gempolin: gempolinRt === null,
+    },
+  };
+}
+
+/**
+ * BR-06 agregat rumah = Σ pembilang / Σ penyebut RT berpenghuni. Persen RT null berarti
+ * indikator tidak tersedia; satu saja RT begitu (cakupan parsial) → null, bukan hitung ulang dari counts (BR-07).
+ */
+export function aggregateRumahParticipation(rows: RtMonitoringRow[]): {
+  totalRumah: number | null;
+  memilahPct: number | null;
+  mengolahPct: number | null;
+} {
+  const rts = rows.filter((r) => r.totalRumah !== null);
+  const totalRumah = rts.length > 0 ? rts.reduce((n, r) => n + (r.totalRumah ?? 0), 0) : null;
+  const populated = rts.filter((r) => (r.totalRumah ?? 0) > 0);
+  const rate = (pct: "partisipasiMemilahPct" | "partisipasiMengolahPct", count: "rumahMemilah" | "rumahMengolah") =>
+    populated.every((r) => r[pct] !== null)
+      ? calculateParticipationRate(populated.reduce((n, r) => n + (r[count] ?? 0), 0), totalRumah ?? 0)
+      : null;
+  return {
+    totalRumah,
+    memilahPct: rate("partisipasiMemilahPct", "rumahMemilah"),
+    mengolahPct: rate("partisipasiMengolahPct", "rumahMengolah"),
   };
 }

@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress-bar";
 import { RegenerateIcon, TrashBinIcon } from "@/icons";
 import type { AktivitasType, ObjekType } from "@/types/demografi";
-import { formatNumber } from "@/utils";
+import { formatNumber, formatPercentage } from "@/utils";
 import React from "react";
 
 export interface IndicatorCardProps {
@@ -67,7 +67,7 @@ export default function IndicatorCard({
         <div className="mt-3 flex items-baseline gap-2">
           {isAvailable ? (
             <span className="text-3xl font-bold tracking-tight text-gray-900 tabular-nums dark:text-white">
-              {percentage.toFixed(1)}%
+              {formatPercentage(percentage)}
             </span>
           ) : (
             <Badge color="gray" variant="light">

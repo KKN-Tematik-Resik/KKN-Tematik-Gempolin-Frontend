@@ -10,6 +10,9 @@ export interface DemografiMetrics {
   terdata: number;
   memilah: number;
   mengolah: number;
+  // false = indikator tidak tersedia (BR-07): persen wajib "Data tidak tersedia". Tidak diisi = tersedia.
+  memilahAvailable?: boolean;
+  mengolahAvailable?: boolean;
 }
 
 export interface DemografiRtData {

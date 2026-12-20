@@ -37,11 +37,11 @@ export default function SummaryCards({ stats }: SummaryCardsProps) {
 
         <div className="mt-4">
           <p className="text-xs font-normal text-gray-500 dark:text-gray-400">
-            Kemutakhiran Sumber Data
+            Sumber dengan Data Aktif
           </p>
           <h4 className="mt-1 text-xl font-bold tabular-nums text-gray-800 sm:text-2xl dark:text-white/90">
             {formatNumber(stats.sumberMutakhir)} dari{" "}
-            {formatNumber(stats.totalSumber)} Sumber Terkini
+            {formatNumber(stats.totalSumber)} Sumber Aktif
           </h4>
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
             {!hasSources ? (
@@ -50,8 +50,8 @@ export default function SummaryCards({ stats }: SummaryCardsProps) {
               <span className="inline-flex items-center gap-1 font-medium tabular-nums text-amber-600 dark:text-amber-400">
                 <AlertIcon className="size-3.5 shrink-0" />
                 <span>
-                  {formatNumber(stats.sumberPerluPembaruan)} sumber data perlu
-                  diperbarui
+                  {formatNumber(stats.sumberPerluPembaruan)} sumber belum
+                  memiliki data aktif
                 </span>
               </span>
             ) : (

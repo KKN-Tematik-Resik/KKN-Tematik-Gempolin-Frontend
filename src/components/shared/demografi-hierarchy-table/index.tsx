@@ -9,11 +9,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ChevronDownIcon, ChevronRightIcon } from "@/icons";
-import type { DemografiRwData, ObjekType } from "@/types/demografi";
+import type {
+  AktivitasType,
+  DemografiMetrics,
+  DemografiRwData,
+  ObjekType,
+} from "@/types/demografi";
 import {
   aggregateDemografiMetrics,
-  calculateParticipationRate,
+  calculateMetricsRate,
   formatNumber,
+  formatPercentage,
 } from "@/utils";
 import React, { useMemo, useState } from "react";
 
@@ -46,6 +52,10 @@ const OBJEK_HEADER_LABELS: Record<
     unit: "Jiwa",
   },
 };
+
+// Pembilang indikator yang tidak tersedia tidak ditampilkan sebagai angka (BR-07).
+const formatCount = (m: DemografiMetrics, activity: AktivitasType) =>
+  m[`${activity}Available`] === false ? "—" : formatNumber(m[activity]);
 
 export default function DemografiHierarchyTable({
   dataRw,
@@ -93,8 +103,8 @@ export default function DemografiHierarchyTable({
   const kelurahanAggregate = useMemo(() => {
     const allMetrics = filteredDataRw.map((rw) => rw[activeObjek]);
     const summary = aggregateDemografiMetrics(allMetrics);
-    const rateMemilah = calculateParticipationRate(summary.memilah, summary.terdata);
-    const rateMengolah = calculateParticipationRate(summary.mengolah, summary.terdata);
+    const rateMemilah = calculateMetricsRate(summary, "memilah");
+    const rateMengolah = calculateMetricsRate(summary, "mengolah");
 
     return {
       metrics: summary,
@@ -178,14 +188,8 @@ export default function DemografiHierarchyTable({
             {filteredDataRw.map((rw) => {
               const isExpanded = expandedRws.has(rw.kodeRw);
               const rwMetrics = rw[activeObjek];
-              const rwRateMemilah = calculateParticipationRate(
-                rwMetrics.memilah,
-                rwMetrics.terdata,
-              );
-              const rwRateMengolah = calculateParticipationRate(
-                rwMetrics.mengolah,
-                rwMetrics.terdata,
-              );
+              const rwRateMemilah = calculateMetricsRate(rwMetrics, "memilah");
+              const rwRateMengolah = calculateMetricsRate(rwMetrics, "mengolah");
 
               return (
                 <React.Fragment key={rw.id}>
@@ -215,15 +219,15 @@ export default function DemografiHierarchyTable({
                       {formatNumber(rwMetrics.terdata)}
                     </TableCell>
                     <TableCell className="px-4 py-3.5 text-end font-semibold text-gray-900 tabular-nums dark:text-white">
-                      {formatNumber(rwMetrics.memilah)}
+                      {formatCount(rwMetrics, "memilah")}
                     </TableCell>
                     <TableCell className="px-4 py-3.5 text-end font-semibold text-gray-900 tabular-nums dark:text-white">
-                      {formatNumber(rwMetrics.mengolah)}
+                      {formatCount(rwMetrics, "mengolah")}
                     </TableCell>
                     <TableCell className="px-4 py-3.5 text-end font-semibold tabular-nums">
                       {rwRateMemilah !== null ? (
                         <span className="text-brand-600 dark:text-brand-400">
-                          {rwRateMemilah.toFixed(1)}%
+                          {formatPercentage(rwRateMemilah)}
                         </span>
                       ) : (
                         <Badge color="gray" variant="light">
@@ -234,7 +238,7 @@ export default function DemografiHierarchyTable({
                     <TableCell className="py-3.5 ps-4 pe-5 text-end font-semibold tabular-nums sm:pe-6">
                       {rwRateMengolah !== null ? (
                         <span className="text-brand-600 dark:text-brand-400">
-                          {rwRateMengolah.toFixed(1)}%
+                          {formatPercentage(rwRateMengolah)}
                         </span>
                       ) : (
                         <Badge color="gray" variant="light">
@@ -248,14 +252,8 @@ export default function DemografiHierarchyTable({
                   {isExpanded
                     ? rw.daftarRt.map((rt) => {
                         const rtMetrics = rt[activeObjek];
-                        const rtRateMemilah = calculateParticipationRate(
-                          rtMetrics.memilah,
-                          rtMetrics.terdata,
-                        );
-                        const rtRateMengolah = calculateParticipationRate(
-                          rtMetrics.mengolah,
-                          rtMetrics.terdata,
-                        );
+                        const rtRateMemilah = calculateMetricsRate(rtMetrics, "memilah");
+                        const rtRateMengolah = calculateMetricsRate(rtMetrics, "mengolah");
 
                         return (
                           <TableRow
@@ -276,15 +274,15 @@ export default function DemografiHierarchyTable({
                               {formatNumber(rtMetrics.terdata)}
                             </TableCell>
                             <TableCell className="px-4 py-2.5 text-end text-xs text-gray-600 tabular-nums dark:text-gray-400">
-                              {formatNumber(rtMetrics.memilah)}
+                              {formatCount(rtMetrics, "memilah")}
                             </TableCell>
                             <TableCell className="px-4 py-2.5 text-end text-xs text-gray-600 tabular-nums dark:text-gray-400">
-                              {formatNumber(rtMetrics.mengolah)}
+                              {formatCount(rtMetrics, "mengolah")}
                             </TableCell>
                             <TableCell className="px-4 py-2.5 text-end text-xs tabular-nums">
                               {rtRateMemilah !== null ? (
                                 <span className="font-medium text-gray-900 dark:text-white">
-                                  {rtRateMemilah.toFixed(1)}%
+                                  {formatPercentage(rtRateMemilah)}
                                 </span>
                               ) : (
                                 <Badge color="gray" variant="light" size="sm">
@@ -295,7 +293,7 @@ export default function DemografiHierarchyTable({
                             <TableCell className="py-2.5 ps-4 pe-5 text-end text-xs tabular-nums sm:pe-6">
                               {rtRateMengolah !== null ? (
                                 <span className="font-medium text-gray-900 dark:text-white">
-                                  {rtRateMengolah.toFixed(1)}%
+                                  {formatPercentage(rtRateMengolah)}
                                 </span>
                               ) : (
                                 <Badge color="gray" variant="light" size="sm">
@@ -325,20 +323,16 @@ export default function DemografiHierarchyTable({
                 {formatNumber(kelurahanAggregate.metrics.terdata)}
               </TableCell>
               <TableCell className="px-4 py-4 text-end text-gray-900 tabular-nums dark:text-white">
-                {formatNumber(kelurahanAggregate.metrics.memilah)}
+                {formatCount(kelurahanAggregate.metrics, "memilah")}
               </TableCell>
               <TableCell className="px-4 py-4 text-end text-gray-900 tabular-nums dark:text-white">
-                {formatNumber(kelurahanAggregate.metrics.mengolah)}
+                {formatCount(kelurahanAggregate.metrics, "mengolah")}
               </TableCell>
               <TableCell className="px-4 py-4 text-end text-brand-600 tabular-nums dark:text-brand-400">
-                {kelurahanAggregate.rateMemilah !== null
-                  ? `${kelurahanAggregate.rateMemilah.toFixed(1)}%`
-                  : "Data tidak tersedia"}
+                {formatPercentage(kelurahanAggregate.rateMemilah)}
               </TableCell>
               <TableCell className="py-4 ps-4 pe-5 text-end text-brand-600 tabular-nums sm:pe-6 dark:text-brand-400">
-                {kelurahanAggregate.rateMengolah !== null
-                  ? `${kelurahanAggregate.rateMengolah.toFixed(1)}%`
-                  : "Data tidak tersedia"}
+                {formatPercentage(kelurahanAggregate.rateMengolah)}
               </TableCell>
             </TableRow>
           </TableBody>

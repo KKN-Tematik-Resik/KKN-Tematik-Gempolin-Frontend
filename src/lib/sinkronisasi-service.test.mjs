@@ -78,3 +78,19 @@ test("filter Terbit juga mencakup status committed", () => {
     ["committed"],
   );
 });
+
+test("BR-11: received, published and latest attempt stay separate; pending source is not integrated", () => {
+  const copy = structuredClone(raw);
+  Object.assign(copy.data.sources[0].active, {
+    received_at: "2026-12-01T03:00:00+00:00",
+    published_at: "2026-12-04T03:00:00+00:00",
+  });
+  Object.assign(copy.data.sources[0].latest_attempt, { received_at: "2026-12-15T03:00:00+00:00", status: "failed" });
+  const ds = svc.buildSinkronisasiDataset(sourcesStatusResponseSchema.parse(copy), "2026-12-16T03:00:00Z");
+  const gem = ds.sources.find((x) => x.id === "gempolin");
+  assert.match(gem.waktuImpor, /^1 Des 2026/);
+  assert.match(gem.waktuTerbit, /^4 Des 2026/);
+  assert.match(gem.waktuUpayaTerakhir, /^15 Des 2026/);
+  assert.equal(gem.status, "mutakhir"); // label "Aktif": data aktif tetap tersedia meski upaya terakhir gagal
+  assert.equal(ds.sources.find((x) => x.id === "bank_sampah").status, "belum_terintegrasi");
+});
