@@ -16,6 +16,8 @@ interface ParticipationSectionProps {
   aktivitas: ActivityFilterType;
 }
 
+const percent = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 const OBJECT_TEXT: Record<ObjectFilterType, { label: string; unit: string }> = {
   rumah: { label: "Rumah", unit: "Hunian" },
   kk: { label: "Kepala Keluarga", unit: "KK" },
@@ -145,7 +147,7 @@ export default function ParticipationSection({
                 ) : (
                   <p className="text-2xl font-bold text-gray-900 tabular-nums dark:text-white">
                     {item.value.toLocaleString("id-ID")}{" "}
-                    <span className="text-xs font-normal text-gray-400">
+                    <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
                       {item.unit}
                     </span>
                   </p>
@@ -171,7 +173,7 @@ export default function ParticipationSection({
               ) : (
                 <div>
                   <p className="text-2xl font-bold text-brand-600 tabular-nums dark:text-brand-400">
-                    {focused.percentage.toFixed(1)}%
+                    {percent.format(focused.percentage)}%
                   </p>
                   <p className="text-xs text-gray-500 tabular-nums dark:text-gray-400">
                     {focused.numerator.toLocaleString("id-ID")} /{" "}
@@ -188,7 +190,7 @@ export default function ParticipationSection({
               return (
                 <div
                   key={row.key}
-                  className="grid grid-cols-1 gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-12 sm:items-center"
+                  className="grid grid-cols-1 gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-11 sm:items-center"
                 >
                   <div className="flex items-baseline justify-between sm:col-span-3 sm:block">
                     <p
@@ -214,7 +216,7 @@ export default function ParticipationSection({
                       </span>
                       <span className="font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
                         {row.memilah.percentage !== null
-                          ? `${row.memilah.percentage.toFixed(1)}%`
+                          ? `${percent.format(row.memilah.percentage)}%`
                           : "Data tidak tersedia"}
                       </span>
                     </div>
@@ -228,14 +230,14 @@ export default function ParticipationSection({
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 sm:col-span-5 sm:ps-3">
+                  <div className="space-y-1.5 sm:col-span-4">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-gray-600 dark:text-gray-300">
                         Mengolah
                       </span>
                       <span className="font-semibold text-sky-700 tabular-nums dark:text-sky-400">
                         {row.mengolah.percentage !== null
-                          ? `${row.mengolah.percentage.toFixed(1)}%`
+                          ? `${percent.format(row.mengolah.percentage)}%`
                           : "Data tidak tersedia"}
                       </span>
                     </div>

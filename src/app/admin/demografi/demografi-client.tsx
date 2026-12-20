@@ -151,13 +151,13 @@ export default function DemografiClient({
   const spatialIndicatorKey: ParticipationIndicatorKey =
     `${activeObjek}_${activeAktivitas}` as ParticipationIndicatorKey;
 
-  // Data spasial 67 RT untuk indikator aktif
-  const allSpatialItems = useMemo(() => {
+  // Cakupan legenda mengikuti RW, sebelum kelas partisipasi disaring.
+  const rwSpatialItems = useMemo(() => {
     return getSpatialParticipationList(records, {
       indicator: spatialIndicatorKey,
-      rw: "all",
+      rw: normalizedRwForSpatial,
     });
-  }, [records, spatialIndicatorKey]);
+  }, [records, spatialIndicatorKey, normalizedRwForSpatial]);
 
   // Rekap jumlah RT per kelas klasifikasi untuk legenda peta
   const countsByClass = useMemo(() => {
@@ -169,7 +169,7 @@ export default function DemografiClient({
       5: 0,
       none: 0,
     };
-    allSpatialItems.forEach((item) => {
+    rwSpatialItems.forEach((item) => {
       if (item.participationClass === null) {
         counts.none += 1;
       } else {
@@ -178,16 +178,14 @@ export default function DemografiClient({
       }
     });
     return counts;
-  }, [allSpatialItems]);
+  }, [rwSpatialItems]);
 
-  // Data spasial yang sudah difilter berdasarkan RW aktif
-  const filteredSpatialItems = useMemo(() => {
-    return getSpatialParticipationList(records, {
-      indicator: spatialIndicatorKey,
-      rw: normalizedRwForSpatial,
-      classes: activeClasses,
-    });
-  }, [records, spatialIndicatorKey, normalizedRwForSpatial, activeClasses]);
+  const filteredSpatialItems = useMemo(
+    () => rwSpatialItems.filter(({ participationClass }) =>
+      participationClass === null || activeClasses.includes(participationClass),
+    ),
+    [rwSpatialItems, activeClasses],
+  );
 
   const handleToggleClass = (classNum: number) => {
     const currentClasses = parseLegendClasses(new URLSearchParams(window.location.search).get("kelas"));
@@ -323,18 +321,19 @@ export default function DemografiClient({
             </div>
 
             {/* Sub-kontrol Aktivitas */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
                 Aktivitas:
               </span>
               <div className="inline-flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
                 <button
                   type="button"
+                  aria-pressed={activeAktivitas === "memilah"}
                   onClick={() => setDemografiFilter("aktivitas", "memilah")}
                   disabled={isPending}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeAktivitas === "memilah"
-                      ? "bg-brand-600 text-white shadow-xs dark:bg-brand-500"
+                      ? "bg-brand-700 text-white shadow-xs dark:bg-brand-700"
                       : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
                   }`}
                 >
@@ -342,11 +341,12 @@ export default function DemografiClient({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={activeAktivitas === "mengolah"}
                   onClick={() => setDemografiFilter("aktivitas", "mengolah")}
                   disabled={isPending}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeAktivitas === "mengolah"
-                      ? "bg-brand-600 text-white shadow-xs dark:bg-brand-500"
+                      ? "bg-brand-700 text-white shadow-xs dark:bg-brand-700"
                       : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
                   }`}
                 >
@@ -359,11 +359,11 @@ export default function DemografiClient({
           {/* Body Card: Kanvas Peta + Legenda Mengambang */}
           <div className="p-4 sm:p-5">
             <div className="relative overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 dark:bg-gray-900">
-              {geojson ? (
+              {geojson?.features.length ? (
                 <SpatialMapCanvas
                   geojson={geojson}
                   items={filteredSpatialItems}
-                  activeClasses={activeClasses}
+                  records={records}
                   onSelectRt={(info) => setSelectedRt(info)}
                 />
               ) : (
@@ -372,21 +372,22 @@ export default function DemografiClient({
                 </p>
               )}
 
-              {/* Floating Legend Overlay */}
-              <div className="pointer-events-auto absolute bottom-4 start-4 z-10 max-w-xs">
-                <SpatialLegend
-                  activeClasses={activeClasses}
-                  onToggleClass={handleToggleClass}
-                  countsByClass={countsByClass}
-                />
-              </div>
+              {geojson?.features.length ? (
+                <div className="lg:absolute lg:bottom-4 lg:end-4 lg:z-10 lg:max-w-xs">
+                  <SpatialLegend
+                    activeClasses={activeClasses}
+                    onToggleClass={handleToggleClass}
+                    countsByClass={countsByClass}
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
 
           {/* Footer Card */}
           <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800 dark:text-gray-400">
             <span className="tabular-nums">
-              Menampilkan {filteredSpatialItems.length} poligon RT ({wilayahLabel})
+              Menampilkan {geojson?.features.length ? filteredSpatialItems.length : 0} poligon RT ({wilayahLabel})
             </span>
           </div>
 

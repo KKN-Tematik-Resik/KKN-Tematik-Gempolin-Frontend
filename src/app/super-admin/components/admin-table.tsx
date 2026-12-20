@@ -3,15 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import { PaginationControls } from "@/components/ui/pagination";
 import {
   Select,
   SelectContent,
@@ -42,7 +34,6 @@ import { useMemo, useState, useTransition } from "react";
 import {
   clampAdminPage,
   filterAndSortAdmins,
-  getAdminPageTokens,
   type AdminSortKey,
   type AdminStatusFilter,
 } from "./admin-table-utils";
@@ -135,11 +126,6 @@ export default function AdminTable({
     [filteredAdmins, startIndex],
   );
 
-  const visiblePages = useMemo(
-    () => getAdminPageTokens(currentPage, totalPages),
-    [currentPage, totalPages],
-  );
-
   const displayStart = totalItems > 0 ? startIndex + 1 : 0;
   const displayEnd = Math.min(startIndex + PAGE_SIZE, totalItems);
 
@@ -191,6 +177,7 @@ export default function AdminTable({
             </span>
             <Input
               type="text"
+              aria-label="Cari admin"
               placeholder="Cari nama, username, atau email..."
               value={search}
               onChange={(e) => handleSearchChange(e.target.value)}
@@ -213,7 +200,7 @@ export default function AdminTable({
                     aria-pressed={isActive}
                     onClick={() => handleStatusChange(option.value)}
                     className={cn(
-                      "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                      "min-h-10 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                       isActive && option.value === "aktif"
                         ? "bg-white text-emerald-700 shadow-xs dark:bg-gray-700 dark:text-emerald-400"
                         : isActive
@@ -244,7 +231,7 @@ export default function AdminTable({
                 }
               }}
             >
-              <SelectTrigger size="sm" aria-label="Urutkan daftar admin">
+              <SelectTrigger aria-label="Urutkan daftar admin">
                 <SelectValue placeholder="Urutkan" />
               </SelectTrigger>
               <SelectContent>
@@ -431,11 +418,11 @@ export default function AdminTable({
 
                   {/* Aksi */}
                   <TableCell className="whitespace-nowrap py-3.5 ps-3 pe-4 text-end">
-                    <div className="flex items-center justify-end gap-1.5">
+                    <div className="flex items-center justify-end gap-2">
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
+                        size={loadingId === admin.id ? "default" : "icon"}
                         onClick={() => handleEdit(admin.id)}
                         disabled={loadingId !== null}
                         aria-label={loadingId === admin.id
@@ -453,7 +440,7 @@ export default function AdminTable({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
+                        size="icon"
                         onClick={() => onDelete(admin)}
                         disabled={loadingId !== null}
                         aria-label={`Hapus akun ${admin.username}`}
@@ -485,97 +472,11 @@ export default function AdminTable({
           akun admin
         </p>
 
-        {totalPages > 1 ? (
-          <div className="flex items-center">
-            {/* Mobile Compact Stepper (< sm) */}
-            <div className="flex items-center gap-2 sm:hidden">
-              <span className="text-xs font-medium text-gray-600 tabular-nums dark:text-gray-300">
-                Hal. {formatNumber(currentPage)} dari {formatNumber(totalPages)}
-              </span>
-              <Pagination className="w-auto">
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      href="#"
-                      size="icon"
-                      disabled={currentPage <= 1}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handlePageChange(currentPage - 1);
-                      }}
-                    />
-                  </PaginationItem>
-                  <PaginationItem>
-                    <PaginationNext
-                      href="#"
-                      size="icon"
-                      disabled={currentPage >= totalPages}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handlePageChange(currentPage + 1);
-                      }}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
-            </div>
-
-            {/* Desktop Full Pagination (>= sm) */}
-            <div className="hidden sm:block">
-              <Pagination className="w-auto">
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      href="#"
-                      text="Sebelumnya"
-                      size="sm"
-                      disabled={currentPage <= 1}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handlePageChange(currentPage - 1);
-                      }}
-                    />
-                  </PaginationItem>
-
-                  {visiblePages.map((token) =>
-                    token === "ellipsis-start" || token === "ellipsis-end" ? (
-                      <PaginationItem key={token}>
-                        <PaginationEllipsis />
-                      </PaginationItem>
-                    ) : (
-                      <PaginationItem key={`page-${token}`}>
-                        <PaginationLink
-                          href="#"
-                          isActive={token === currentPage}
-                          className="tabular-nums"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            handlePageChange(token);
-                          }}
-                        >
-                          {token}
-                        </PaginationLink>
-                      </PaginationItem>
-                    ),
-                  )}
-
-                  <PaginationItem>
-                    <PaginationNext
-                      href="#"
-                      text="Berikutnya"
-                      size="sm"
-                      disabled={currentPage >= totalPages}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handlePageChange(currentPage + 1);
-                      }}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
-            </div>
-          </div>
-        ) : null}
+        <PaginationControls
+          page={currentPage}
+          total={totalPages}
+          onPageChange={handlePageChange}
+        />
       </div>
     </div>
   );

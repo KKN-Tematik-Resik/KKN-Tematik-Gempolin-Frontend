@@ -35,7 +35,8 @@ interface HoverTooltipState {
 interface SpatialMapInnerProps {
   geojson: RtFeatureCollection;
   items: SpatialSummaryItem[];
-  activeClasses: number[];
+  records: Pick<SpatialSummaryItem, "rt" | "rw">[];
+  focusArea?: { rt: string; rw: string };
   onSelectRt?: (info: SelectedRtInfo) => void;
 }
 
@@ -142,38 +143,56 @@ function addMapLayers(
   }
 }
 
-/** Membangun ekspresi MapLibre data-driven fill-color dari 67 item SpatialSummaryItem */
 function buildFillColorExpression(
   items: SpatialSummaryItem[],
+  records: SpatialMapInnerProps["records"],
   isDark: boolean,
 ): unknown[] {
-  const fallback = isDark ? "#4B5563" : "#D1D5DB";
-  // "case" tanpa kondisi ditolak MapLibre dan setStyle membuang seluruh basemap (peta putih)
-  if (items.length === 0) return ["to-color", fallback];
-
-  const expr: unknown[] = ["case"];
-
-  for (const item of items) {
-    const color = getParticipationColor(item.participationClass, isDark);
-    expr.push(
-      [
-        "all",
-        ["==", ["get", "RT"], item.rt],
-        ["==", ["get", "RW"], item.rw],
-      ],
-      color,
-    );
+  // Hanya RT yang memiliki record dan tersaring yang dibuat transparan.
+  const neutral = getParticipationColor(null, isDark);
+  if (!records.length) return ["to-color", neutral];
+  const visible = new Map(items.map((item) => [item.rw + item.rt, item]));
+  const colors: unknown[] = ["match", ["concat", ["get", "RW"], ["get", "RT"]]];
+  for (const { rw, rt } of records) {
+    const item = visible.get(rw + rt);
+    colors.push(rw + rt, item ? getParticipationColor(item.participationClass, isDark) : "transparent");
   }
+  return [...colors, neutral];
+}
 
-  // Default: abu-abu jika tidak ada data yang cocok
-  expr.push(fallback);
-  return expr;
+function fitArea(
+  map: MapLibreMap,
+  geojson: RtFeatureCollection,
+  area?: SpatialMapInnerProps["focusArea"],
+) {
+  let west = Infinity, east = -Infinity, south = Infinity, north = -Infinity;
+  for (const { geometry, properties } of geojson.features) {
+    if (area && (properties.RT !== area.rt || properties.RW !== area.rw)) continue;
+    const rings = geometry.type === "Polygon" ? geometry.coordinates : geometry.coordinates.flat();
+    for (const ring of rings) {
+      for (const [lng, lat] of ring) {
+        if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue;
+        west = Math.min(west, lng);
+        east = Math.max(east, lng);
+        south = Math.min(south, lat);
+        north = Math.max(north, lat);
+      }
+    }
+  }
+  if (!Number.isFinite(west)) return;
+  const legend = window.matchMedia("(min-width: 64rem)").matches;
+  map.fitBounds([[west, south], [east, north]], {
+    padding: { top: 120, bottom: 72, left: 24, right: legend ? 320 : 24 },
+    duration: 0,
+    maxZoom: 17,
+  });
 }
 
 export default function SpatialMapInner({
   geojson,
   items,
-  activeClasses,
+  records,
+  focusArea,
   onSelectRt,
 }: SpatialMapInnerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -194,8 +213,8 @@ export default function SpatialMapInner({
   const isDark = theme === "dark";
   const isDarkRef = useRef(isDark);
   isDarkRef.current = isDark;
-  const activeClassesRef = useRef(activeClasses);
-  activeClassesRef.current = activeClasses;
+  const recordsRef = useRef(records);
+  recordsRef.current = records;
   const [basemap, setBasemap] = useState<BasemapId>("standar");
   const basemapRef = useRef(basemap);
   basemapRef.current = basemap;
@@ -242,17 +261,18 @@ export default function SpatialMapInner({
         attributionControl: false,
       });
 
+      fitArea(map, geojsonRef.current, focusArea);
       map.addControl(
         new maplibre.NavigationControl({ showCompass: false }),
         "top-right",
       );
 
       map.on("load", () => {
-        const fillColor = buildFillColorExpression(itemsRef.current, isDark);
+        const fillColor = buildFillColorExpression(itemsRef.current, recordsRef.current, isDarkRef.current);
         addMapLayers(
           map,
           geojsonRef.current,
-          isDark,
+          isDarkRef.current,
           fillColor,
           getPolygonFillOpacity(basemapRef.current),
           polygonsVisibleRef.current,
@@ -345,7 +365,6 @@ export default function SpatialMapInner({
             center: [e.lngLat.lng, e.lngLat.lat],
             zoom: 15.5,
             duration: 700,
-            essential: true,
           });
 
           onSelectRt({
@@ -373,23 +392,15 @@ export default function SpatialMapInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Perbarui warna poligon saat items atau activeClasses berubah
+  // Perbarui warna poligon saat items atau records berubah
   useEffect(() => {
     const map = mapRef.current;
     // getLayer, bukan isStyleLoaded(): yang terakhir false selama tile masih dimuat sehingga klik filter terbuang
     if (!map || !map.getLayer(FILL_LAYER_ID)) return;
 
-    // Filter: sembunyikan kelas yang tidak aktif dengan opacity 0
-    const visibleItems = items.filter((item) => {
-      if (activeClasses.length === 0) return true;
-      const pClass = item.participationClass;
-      if (pClass === null) return true; // selalu tampilkan "Data Tidak Tersedia"
-      return activeClasses.includes(pClass);
-    });
-
-    const fillColor = buildFillColorExpression(visibleItems, isDark);
+    const fillColor = buildFillColorExpression(items, records, isDark);
     map.setPaintProperty(FILL_LAYER_ID, "fill-color", fillColor as never);
-  }, [items, activeClasses, isDark]);
+  }, [items, records, isDark]);
 
   // Perbarui basemap saat tema atau pilihan basemap berubah
   useEffect(() => {
@@ -398,15 +409,7 @@ export default function SpatialMapInner({
 
     // Dihitung saat style selesai dimuat (bukan saat effect jalan) agar filter kelas yang diklik selama loading tidak hilang
     const getFillColor = () =>
-      buildFillColorExpression(
-        itemsRef.current.filter((item) => {
-          if (activeClassesRef.current.length === 0) return true;
-          const pClass = item.participationClass;
-          if (pClass === null) return true;
-          return activeClassesRef.current.includes(pClass);
-        }),
-        isDark,
-      );
+      buildFillColorExpression(itemsRef.current, recordsRef.current, isDark);
     const fillOpacity = getPolygonFillOpacity(basemap);
     const targetStyle = resolveBasemapStyle(basemap, isDark);
 
@@ -495,7 +498,7 @@ export default function SpatialMapInner({
     <div className="relative h-[520px] w-full overflow-hidden rounded-xl sm:h-[620px] lg:h-[700px]">
       <div
         ref={containerRef}
-        className="h-full w-full"
+        className="h-full w-full [&_.maplibregl-ctrl-group_button]:size-10!"
         aria-label="Peta Partisipasi Spasial Kelurahan Gempolsari"
         role="img"
       />
@@ -508,6 +511,16 @@ export default function SpatialMapInner({
           onTogglePolygons={handleTogglePolygons}
         />
       </div>
+
+      <button
+        type="button"
+        className="absolute bottom-3 start-3 z-10 min-h-10 rounded-lg bg-white px-3 text-xs font-semibold text-gray-800 shadow-md dark:bg-gray-900 dark:text-gray-100"
+        onClick={() => {
+          if (mapRef.current) fitArea(mapRef.current, geojson);
+        }}
+      >
+        Pusatkan peta
+      </button>
 
       {/* Floating Micro-Tooltip saat kursor di atas poligon RT */}
       {hoverTooltip && hoverItem ? (

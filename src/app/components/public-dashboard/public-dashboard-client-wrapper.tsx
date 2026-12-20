@@ -24,12 +24,16 @@ const FILTER_KEYS = ["mode", "tanggal", "minggu", "periode", "dari", "sampai", "
 
 interface PublicDashboardClientWrapperProps {
   filter: PublicFilterState;
+  trendStart?: string | null;
+  trendEnd?: string | null;
   viewModel: PublicDashboardViewModel;
   options: PublicDashboardOptions;
 }
 
 export default function PublicDashboardClientWrapper({
   filter,
+  trendStart,
+  trendEnd,
   viewModel,
   options,
 }: PublicDashboardClientWrapperProps) {
@@ -50,6 +54,7 @@ export default function PublicDashboardClientWrapper({
     >
       <PublicFilterPanel
         filter={filter}
+        periodLabel={viewModel.periodLabel}
         onChangeFilter={handleChangeFilter}
         options={options}
         freshnessMeta={{
@@ -85,6 +90,8 @@ export default function PublicDashboardClientWrapper({
         totalRequests={viewModel.gempolin.totalRequests}
         verifiedWeightKg={viewModel.gempolin.verifiedWeightKg}
         processedRequests={viewModel.gempolin.processedRequests}
+        trendStart={trendStart}
+        trendEnd={trendEnd}
         trendPoints={viewModel.gempolin.trendPoints}
       />
 
@@ -104,11 +111,14 @@ export default function PublicDashboardClientWrapper({
       {/* Baris 4 Data: Total Sampah per RT (FR-05) */}
       <RtWasteBarChart
         available={viewModel.gempolin.available}
-        rtItems={viewModel.gempolin.rtBreakdown}
+        activeRt={filter.rt === "all" ? undefined : `RT ${filter.rt}`}
+        rtItems={filter.rw === "all" ? viewModel.gempolin.rtBreakdown :
+          viewModel.gempolin.rtBreakdown.filter((item) => item.rw === `RW ${filter.rw}`)}
       />
 
       <PublicTable
         key={`rt-${tableKey}`}
+        id="rekap-rt"
         title="Rekap Gempolin per RT"
         caption={`${viewModel.scopeLabel} · ${viewModel.periodLabel}`}
         entity="RT"

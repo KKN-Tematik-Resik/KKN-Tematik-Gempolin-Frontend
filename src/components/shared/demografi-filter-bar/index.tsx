@@ -52,11 +52,12 @@ export default function DemografiFilterBar({
               <button
                 key={item.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => onObjekChange(item.id)}
                 disabled={isPending}
-                className={`relative rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 focus:outline-hidden focus:ring-2 focus:ring-brand-500 ${
+                className={`relative min-h-10 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 focus:outline-hidden focus:ring-2 focus:ring-brand-500 ${
                   isActive
-                    ? "bg-brand-600 text-white shadow-xs dark:bg-brand-500"
+                    ? "bg-brand-700 text-white shadow-xs dark:bg-brand-700"
                     : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
                 } ${isPending ? "cursor-wait opacity-70" : ""}`}
               >
@@ -73,9 +74,10 @@ export default function DemografiFilterBar({
         <div className="inline-flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800/80">
           <button
             type="button"
+            aria-pressed={activeView === "table"}
             onClick={() => onViewChange("table")}
             disabled={isPending}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 focus:outline-hidden focus:ring-2 focus:ring-brand-500 ${
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 focus:outline-hidden focus:ring-2 focus:ring-brand-500 ${
               activeView === "table"
                 ? "bg-white text-gray-900 shadow-xs dark:bg-gray-700 dark:text-white"
                 : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
@@ -86,11 +88,12 @@ export default function DemografiFilterBar({
           </button>
           <button
             type="button"
+            aria-pressed={activeView === "map"}
             onClick={() => onViewChange("map")}
             disabled={isPending}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 focus:outline-hidden focus:ring-2 focus:ring-brand-500 ${
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 focus:outline-hidden focus:ring-2 focus:ring-brand-500 ${
               activeView === "map"
-                ? "bg-brand-600 text-white shadow-xs dark:bg-brand-500"
+                ? "bg-brand-700 text-white shadow-xs dark:bg-brand-700"
                 : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
             }`}
           >
@@ -112,7 +115,7 @@ export default function DemografiFilterBar({
             value={selectedRw}
             onChange={(e) => onRwChange(e.target.value)}
             disabled={isPending}
-            className="h-9 rounded-lg border border-gray-200 bg-white ps-3 pe-9 text-xs font-medium text-gray-800 transition-colors focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+            className="h-10 rounded-lg border border-gray-200 bg-white ps-3 pe-9 text-xs font-medium text-gray-800 transition-colors focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
           >
             <option value="all">Semua RW (Kelurahan)</option>
             {rwOptions.map((opt) => (
@@ -128,7 +131,7 @@ export default function DemografiFilterBar({
             type="button"
             onClick={onReset}
             disabled={isPending}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-gray-200 bg-transparent px-3 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-brand-500 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-gray-200 bg-transparent px-3 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-brand-500 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
           >
             <FilterIcon className="size-3.5" />
             <span>Reset</span>

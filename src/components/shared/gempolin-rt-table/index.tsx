@@ -1,5 +1,6 @@
 "use client";
 
+import { PaginationControls } from "@/components/ui/pagination";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -18,6 +19,8 @@ import { ChevronDownIcon, ChevronRightIcon, InfoCircleIcon } from "@/icons";
 import type { GempolinRtSummary } from "@/types/gempolin";
 import { cn, formatNumber, formatWeightKg } from "@/utils";
 import React, { useMemo, useState } from "react";
+
+const PAGE_SIZE = 10;
 
 export interface GempolinRtTableProps {
   data: GempolinRtSummary[];
@@ -104,13 +107,25 @@ export default function GempolinRtTable({ data, publicView = false }: GempolinRt
     });
   };
 
-  const allExpanded =
-    groupedByRw.length > 0 && expandedRws.size === groupedByRw.length;
+  const [requestedPage, setPage] = useState(1);
+  const totalPages = Math.ceil(groupedByRw.length / PAGE_SIZE);
+  const page = Math.min(requestedPage, Math.max(1, totalPages));
+  const start = (page - 1) * PAGE_SIZE;
+  const end = Math.min(start + PAGE_SIZE, groupedByRw.length);
+  const visibleRws = publicView ? groupedByRw : groupedByRw.slice(start, end);
+
+  const allExpanded = groupedByRw.length > 0 &&
+    groupedByRw.every((rw) => expandedRws.has(rw.rwId));
 
   const toggleExpandAll = () => {
-    setExpandedRws(
-      allExpanded ? new Set() : new Set(groupedByRw.map((rw) => rw.rwId)),
-    );
+    setExpandedRws((previous) => {
+      const next = new Set(previous);
+      for (const rw of groupedByRw) {
+        if (allExpanded) next.delete(rw.rwId);
+        else next.add(rw.rwId);
+      }
+      return next;
+    });
   };
 
   // Hitung agregasi total tingkat kelurahan
@@ -149,7 +164,7 @@ export default function GempolinRtTable({ data, publicView = false }: GempolinRt
           <button
             type="button"
             onClick={toggleExpandAll}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
           >
             {allExpanded ? "Tutup Semua RT" : "Buka Semua RT"}
           </button>
@@ -236,7 +251,7 @@ export default function GempolinRtTable({ data, publicView = false }: GempolinRt
             </TableHeader>
 
             <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {groupedByRw.map((rw) => {
+              {visibleRws.map((rw) => {
                 const isExpanded = expandedRws.has(rw.rwId);
                 const rwSelisih = rw.totalVerifikasi - rw.totalTerolah;
 
@@ -245,11 +260,15 @@ export default function GempolinRtTable({ data, publicView = false }: GempolinRt
                     {/* Baris Induk RW */}
                     {!publicView ? (
                       <TableRow
-                        onClick={() => toggleRw(rw.rwId)}
-                        className="cursor-pointer bg-gray-50/50 transition-colors hover:bg-gray-100/70 dark:bg-white/[0.02] dark:hover:bg-white/[0.04]"
+                        className="bg-gray-50/50 transition-colors hover:bg-gray-100/70 dark:bg-white/[0.02] dark:hover:bg-white/[0.04]"
                       >
                         <TableCell className="py-3.5 ps-5 pe-4 text-start text-sm font-semibold text-gray-900 sm:ps-6 dark:text-white">
-                          <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            aria-expanded={isExpanded}
+                            onClick={() => toggleRw(rw.rwId)}
+                            className="flex min-h-10 items-center gap-2 rounded-lg text-start tabular-nums focus-visible:outline-2 focus-visible:outline-brand-700 dark:focus-visible:outline-brand-400"
+                          >
                             <span className="text-gray-400 dark:text-gray-500">
                               {isExpanded ? (
                                 <ChevronDownIcon className="size-4" />
@@ -261,7 +280,7 @@ export default function GempolinRtTable({ data, publicView = false }: GempolinRt
                             <span className="text-xs font-normal text-gray-400 tabular-nums dark:text-gray-500">
                               ({rw.daftarRt.length} RT)
                             </span>
-                          </div>
+                          </button>
                         </TableCell>
                         <TableCell className="px-4 py-3.5 text-end text-sm font-semibold text-gray-800 tabular-nums dark:text-gray-200">
                           {formatNumber(rw.totalRequest)}
@@ -400,6 +419,12 @@ export default function GempolinRtTable({ data, publicView = false }: GempolinRt
           </Table>
         </div>
       </div>
+      {!publicView ? (
+        <footer className="flex flex-wrap items-center justify-between gap-3 text-xs text-gray-500 tabular-nums dark:text-gray-400">
+          <span>Menampilkan {start + 1}–{end} dari {groupedByRw.length} RW</span>
+          <PaginationControls page={page} total={totalPages} onPageChange={setPage} />
+        </footer>
+      ) : null}
     </div>
   );
 }

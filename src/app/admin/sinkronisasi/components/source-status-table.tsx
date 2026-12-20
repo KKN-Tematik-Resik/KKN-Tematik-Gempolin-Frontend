@@ -119,6 +119,9 @@ export default function SourceStatusTable({ sources }: SourceStatusTableProps) {
           </TableBody>
         </Table>
       </div>
+      <footer className="border-t border-gray-100 pt-4 text-xs text-gray-500 tabular-nums dark:border-gray-800 dark:text-gray-400">
+        Menampilkan {sources.length ? `1–${sources.length}` : "0"} dari {sources.length} sumber
+      </footer>
     </Card>
   );
 }

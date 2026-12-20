@@ -5,9 +5,11 @@ import { Input } from "@/components/ui/input";
 import { FilterIcon, MapIcon, SearchIcon, TableIcon } from "@/icons";
 import type { ParticipationIndicatorKey } from "@/types/spatial";
 import { cn } from "@/utils";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export interface SpatialFilterBarProps {
+  freshness: ReactNode;
+  classes: number[];
   indicator: ParticipationIndicatorKey;
   rw: string;
   rwList: string[];
@@ -35,6 +37,8 @@ const INDICATOR_OPTIONS: Array<{
 
 export default function SpatialFilterBar({
   indicator,
+  freshness,
+  classes,
   rw,
   rwList,
   search,
@@ -46,6 +50,7 @@ export default function SpatialFilterBar({
   onViewChange,
   onReset,
 }: SpatialFilterBarProps) {
+  const [expanded, setExpanded] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
 
   // Pembaruan URL bisa tertinggal dari ketikan terakhir.
@@ -58,9 +63,29 @@ export default function SpatialFilterBar({
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs sm:gap-4 sm:p-5 dark:border-gray-800 dark:bg-gray-900">
+      <div className="flex items-center justify-between gap-2 lg:hidden">
+        <span className="min-w-0 text-xs break-words text-gray-700 tabular-nums dark:text-gray-200">
+          {INDICATOR_OPTIONS.find((opt) => opt.key === indicator)?.label}
+          {" · "}{rw === "all" ? "Semua RW" : rw}
+          {search ? ` · ${search}` : ""}
+          {classes.length < 5 ? ` · Kelas ${classes.join(", ")}` : ""}
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          aria-expanded={expanded}
+          aria-controls="spatial-filters"
+          onClick={() => setExpanded(!expanded)}
+        >
+          <FilterIcon /> {expanded ? "Tutup" : "Filter"}
+        </Button>
+      </div>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         {/* Kontrol Utama: Pemilih Indikator & Wilayah */}
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
+        <div
+          id="spatial-filters"
+          className={cn("grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center", expanded ? "grid" : "hidden")}
+        >
           {/* Dropdown Indikator */}
           <div className="flex flex-col gap-1 sm:w-60">
             <label
@@ -145,7 +170,7 @@ export default function SpatialFilterBar({
               onClick={() => onViewChange("map")}
               disabled={mapDisabled}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50",
+                "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50",
                 view === "map"
                   ? "bg-white text-gray-900 shadow-xs dark:bg-gray-900 dark:text-white"
                   : "text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white",
@@ -159,7 +184,7 @@ export default function SpatialFilterBar({
               type="button"
               onClick={() => onViewChange("table")}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all",
+                "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all",
                 view === "table"
                   ? "bg-white text-gray-900 shadow-xs dark:bg-gray-900 dark:text-white"
                   : "text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white",
@@ -180,13 +205,14 @@ export default function SpatialFilterBar({
               if (searchInput.current) searchInput.current.value = "";
               onReset();
             }}
-            className="h-9 gap-1.5 rounded-xl text-xs font-semibold"
+            className="h-10 gap-1.5 rounded-xl text-xs font-semibold"
           >
             <FilterIcon className="size-3.5 text-gray-500" />
             <span>Reset</span>
           </Button>
         </div>
       </div>
+      {freshness}
     </div>
   );
 }

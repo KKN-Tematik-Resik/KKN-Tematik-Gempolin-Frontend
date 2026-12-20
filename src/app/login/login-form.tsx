@@ -128,7 +128,7 @@ export default function LoginForm({ expired }: LoginFormProps) {
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute inset-y-0 end-0 flex items-center pe-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+              className="absolute inset-y-0 end-0 flex min-h-10 w-11 items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
               aria-label={
                 showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
               }

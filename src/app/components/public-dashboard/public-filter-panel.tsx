@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/utils";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AlertIcon, ChevronDownIcon, ClockIcon, RegenerateIcon } from "@/icons";
 import {
@@ -18,6 +20,7 @@ import type {
 import { useState } from "react";
 
 interface PublicFilterPanelProps {
+  periodLabel: string;
   filter: PublicFilterState;
   onChangeFilter: (newFilter: PublicFilterState) => void;
   options: PublicDashboardOptions;
@@ -37,10 +40,12 @@ const PERIOD_MODE_LABELS: Record<PeriodGranularity, string> = {
 
 export default function PublicFilterPanel({
   filter,
+  periodLabel,
   onChangeFilter,
   options,
   freshnessMeta,
 }: PublicFilterPanelProps) {
+  const [expanded, setExpanded] = useState(false);
   const [draftStartDate, setDraftStartDate] = useState<string>(filter.startDate);
   const [draftEndDate, setDraftEndDate] = useState<string>(filter.endDate);
   const [dateError, setDateError] = useState<string | null>(null);
@@ -96,15 +101,48 @@ export default function PublicFilterPanel({
   return (
     <section
       aria-label="Header dan Filter Dashboard Publik"
-      className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-gray-900"
+      className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-gray-900"
     >
       {/* Lapis 1: Judul Halaman + Informasi Pembaruan Data Terpusat (FR-10) */}
-      <div className="flex flex-col gap-3 border-b border-gray-100 pb-4 lg:flex-row lg:items-center lg:justify-between dark:border-gray-800">
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-          Dashboard Publik
-        </h1>
+      <div className="flex flex-col gap-2 border-gray-100 lg:flex-row lg:border-b lg:pb-4 lg:items-center lg:justify-between dark:border-gray-800">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="shrink-0 text-xl font-bold tracking-tight text-gray-900 sm:text-2xl lg:whitespace-nowrap dark:text-white">
+            Dashboard Publik
+          </h1>
+          <Button
+            type="button"
+            className="lg:hidden"
+            variant="outline"
+            aria-expanded={expanded}
+            aria-controls="public-filters"
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? "Tutup" : "Filter"}
+            <ChevronDownIcon className={cn("size-4", expanded && "rotate-180")} />
+          </Button>
+        </div>
+        <p className="text-xs text-gray-700 tabular-nums lg:hidden dark:text-gray-200">
+          <span className="block">Gempolin · {periodLabel}</span>
+          {filter.rw === "all" ? "Semua RW" : `RW ${filter.rw}`}
+          {filter.rt !== "all" ? ` · RT ${filter.rt}` : ""}
+          {" · "}<span className="capitalize">{filter.objek === "kk" ? "KK" : filter.objek} {filter.aktivitas}</span>
+        </p>
+        {!expanded && (
+          <div className="space-y-1 text-xs text-gray-500 tabular-nums lg:hidden dark:text-gray-400">
+            <p>
+              {freshnessMeta.demografi.lastUpdatedWib !== freshnessMeta.gempolin.lastUpdatedWib
+                ? "Gempolin · " : null}
+              {freshnessMeta.gempolin.lastUpdatedWib}
+            </p>
+            {freshnessItems.filter(({ meta }) => meta.isStale).map(({ key }) => (
+              <Badge key={key} variant="light" color="warning" size="sm">
+                {key} perlu diperbarui
+              </Badge>
+            ))}
+          </div>
+        )}
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-500 dark:text-gray-400">
+        <div className={cn("flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-500 lg:flex dark:text-gray-400", expanded ? "flex" : "hidden")}>
           {freshnessItems.map((item) => (
             <div key={item.key} className="inline-flex items-center gap-1.5">
               <ClockIcon className="size-3.5 shrink-0 text-gray-400 dark:text-gray-500" />
@@ -125,13 +163,13 @@ export default function PublicFilterPanel({
       </div>
 
       {/* Lapis 2: Baris Filter 1 Baris (FR-06, FR-07) */}
-      <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-12 lg:items-end">
+      <div id="public-filters" className={cn("mt-4 grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid lg:grid-cols-12 lg:items-end", expanded ? "grid" : "hidden")}>
         {/* 1. Periode */}
         <div className="space-y-1.5 lg:col-span-4">
           <span className="block text-xs font-medium text-gray-500 dark:text-gray-400">
             Periode
           </span>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="relative">
               <label htmlFor="filter-period-mode" className="sr-only">
                 Jenis Periode
@@ -370,7 +408,7 @@ export default function PublicFilterPanel({
 
       {/* Rentang Tanggal Kustom */}
       {filter.periodMode === "kustom" && (
-        <div className="mt-3.5 flex flex-wrap items-center gap-2.5 border-t border-gray-100 pt-3.5 dark:border-gray-800">
+        <div className={cn("mt-3.5 flex-wrap items-center gap-2.5 border-t border-gray-100 pt-3.5 lg:flex dark:border-gray-800", expanded ? "flex" : "hidden")}>
           <label
             htmlFor="filter-start-date"
             className="text-xs font-medium text-gray-600 dark:text-gray-300"
@@ -415,8 +453,8 @@ export default function PublicFilterPanel({
         </div>
       )}
 
-      <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
-        Filter periode hanya berlaku pada data Gempolin; data demografi dan
+      <p className={cn("mt-3 text-xs text-gray-500 lg:block dark:text-gray-400", !expanded && "hidden")}>
+        Filter periode hanya berlaku pada data Gempolin. Data demografi dan
         partisipasi bersifat snapshot tetap.
       </p>
     </section>

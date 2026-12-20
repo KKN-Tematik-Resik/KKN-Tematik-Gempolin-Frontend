@@ -2,15 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import { PaginationControls } from "@/components/ui/pagination";
 import {
   Table,
   TableBody,
@@ -71,24 +63,6 @@ function getClassBadge(pClass: number | null) {
   }
 }
 
-// Windowed compact pagination: selalu 5 slot (Prev · 1 · ... · N · Next)
-// sehingga lebar kontrol tidak berubah berapa pun totalPages.
-function getPageNumbers(
-  currentPage: number,
-  totalPages: number,
-): (number | "ellipsis-start" | "ellipsis-end")[] {
-  if (totalPages <= 5) {
-    return Array.from({ length: totalPages }, (_, i) => i + 1);
-  }
-  if (currentPage <= 3) {
-    return [1, 2, 3, "ellipsis-end", totalPages];
-  }
-  if (currentPage >= totalPages - 2) {
-    return [1, "ellipsis-start", totalPages - 2, totalPages - 1, totalPages];
-  }
-  return [1, "ellipsis-start", currentPage, "ellipsis-end", totalPages];
-}
-
 export default function SpatialTableView({
   items,
   onSelectRt,
@@ -102,7 +76,6 @@ export default function SpatialTableView({
   const endIdx = Math.min(startIdx + PAGE_SIZE, items.length);
 
   const paginatedItems = items.slice(startIdx, endIdx);
-  const pages = getPageNumbers(safePage, totalPages);
 
   if (items.length === 0) {
     return (
@@ -196,7 +169,7 @@ export default function SpatialTableView({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="xs"
+                    aria-haspopup="dialog"
                     onClick={() => onSelectRt?.(item.rt, item.rw)}
                     className="gap-1 text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300"
                     title={`Lihat detail ${item.rt} ${item.rw}`}
@@ -227,96 +200,11 @@ export default function SpatialTableView({
         </span>
 
         {/* Kontrol Paginasi (Hanya muncul jika lebih dari 1 halaman) */}
-        {totalPages > 1 && (
-          <div>
-            {/* Tampilan Seluler (< sm) */}
-            <div className="flex items-center justify-between sm:hidden">
-              <span className="text-xs text-gray-500 dark:text-gray-400">
-                Hal. {safePage} dari {totalPages}
-              </span>
-              <div className="flex items-center gap-1.5">
-                <PaginationPrevious
-                  size="icon"
-                  variant="outline"
-                  disabled={safePage <= 1}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (safePage > 1) setCurrentPage(safePage - 1);
-                  }}
-                />
-                <PaginationNext
-                  size="icon"
-                  variant="outline"
-                  disabled={safePage >= totalPages}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (safePage < totalPages) setCurrentPage(safePage + 1);
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Tampilan Desktop (>= sm) */}
-            <div className="hidden sm:block">
-              <Pagination className="mx-0 w-auto justify-end">
-                <PaginationContent className="gap-1">
-                  <PaginationItem>
-                    <PaginationPrevious
-                      size="icon"
-                      variant="outline"
-                      disabled={safePage <= 1}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        if (safePage > 1) setCurrentPage(safePage - 1);
-                      }}
-                    />
-                  </PaginationItem>
-
-                  {pages.map((item) => {
-                    if (item === "ellipsis-start" || item === "ellipsis-end") {
-                      return (
-                        <PaginationItem key={item}>
-                          <PaginationEllipsis />
-                        </PaginationItem>
-                      );
-                    }
-
-                    const page = item;
-                    const isActive = safePage === page;
-
-                    return (
-                      <PaginationItem key={page}>
-                        <PaginationLink
-                          size="icon"
-                          variant="outline"
-                          isActive={isActive}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setCurrentPage(page);
-                          }}
-                        >
-                          {page}
-                        </PaginationLink>
-                      </PaginationItem>
-                    );
-                  })}
-
-                  <PaginationItem>
-                    <PaginationNext
-                      size="icon"
-                      variant="outline"
-                      disabled={safePage >= totalPages}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        if (safePage < totalPages) setCurrentPage(safePage + 1);
-                      }}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
-            </div>
-          </div>
-        )}
+        <PaginationControls
+          page={safePage}
+          total={totalPages}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </div>
   );

@@ -210,7 +210,7 @@ export default function ImportDialog({
               <Button
                 type="button"
                 variant="outline"
-                size="xs"
+                size="default"
                 className="gap-1.5"
               >
                 <DownloadIcon className="size-3.5" />
@@ -244,7 +244,7 @@ export default function ImportDialog({
                   <Button
                     type="button"
                     variant="outline"
-                    size="xs"
+                    size="default"
                     onClick={() => {
                       setSelectedFile(null);
                       setFileError(null);
@@ -322,13 +322,13 @@ export default function ImportDialog({
             ) : null}
 
             {/* Footer Langkah 1 */}
-            <DialogFooter className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <DialogFooter className="mt-6 flex flex-col-reverse gap-4 sm:flex-row sm:justify-end">
               <DialogClose
                 render={
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
+                    size="default"
                     onClick={() => handleOpenChange(false)}
                   >
                     Batal
@@ -338,7 +338,7 @@ export default function ImportDialog({
               <Button
                 type="button"
                 variant="default"
-                size="sm"
+                size="default"
                 disabled={!selectedFile || isPending}
                 onClick={handleStage}
                 className="gap-2"
@@ -446,11 +446,11 @@ export default function ImportDialog({
             ) : null}
 
             {/* Footer Langkah 2 */}
-            <DialogFooter className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <DialogFooter className="mt-6 flex flex-col-reverse gap-4 sm:flex-row sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                size="default"
                 disabled={isPending}
                 onClick={() => {
                   setStep("upload");
@@ -467,7 +467,7 @@ export default function ImportDialog({
               <Button
                 type="button"
                 variant="destructive"
-                size="sm"
+                size="default"
                 disabled={!canConfirm}
                 onClick={handleConfirmImport}
                 className="gap-2"

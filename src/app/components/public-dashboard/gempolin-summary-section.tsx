@@ -1,5 +1,6 @@
 "use client";
 
+import { formatWibDate } from "@/utils/formatters";
 import { useTheme } from "@/context/theme-context";
 import type { PublicTrendPoint } from "@/types/public-dashboard";
 import type { ApexOptions } from "apexcharts";
@@ -20,6 +21,8 @@ interface GempolinSummarySectionProps {
   totalRequests: number | null;
   verifiedWeightKg: number | null;
   processedRequests: number | null;
+  trendStart?: string | null;
+  trendEnd?: string | null;
   trendPoints: PublicTrendPoint[];
 }
 
@@ -28,10 +31,19 @@ export default function GempolinSummarySection({
   totalRequests,
   verifiedWeightKg,
   processedRequests,
+  trendStart,
+  trendEnd,
   trendPoints,
 }: GempolinSummarySectionProps) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
+
+  const partialMonths = trendPoints.filter(({ key }) => {
+    const [year, month] = key.split("-").map(Number);
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    return (trendStart?.startsWith(key) && !trendStart.endsWith("-01")) ||
+      (trendEnd?.startsWith(key) && !trendEnd.endsWith(`-${lastDay}`));
+  });
 
   const chartOptions: ApexOptions = {
     chart: {
@@ -71,7 +83,7 @@ export default function GempolinSummarySection({
       labels: {
         formatter: (val: number) =>
           val >= 1000
-            ? `${(val / 1000).toFixed(1)}t`
+            ? `${(val / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 })}t`
             : `${Math.round(val)} kg`,
         style: {
           colors: isDark ? "#CBD5E1" : "#475569",
@@ -188,7 +200,7 @@ export default function GempolinSummarySection({
                     }`}
                   >
                     {kpi.value.toLocaleString("id-ID")}{" "}
-                    <span className="text-xs font-normal text-gray-400">
+                    <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
                       {kpi.unit}
                     </span>
                   </p>
@@ -200,14 +212,24 @@ export default function GempolinSummarySection({
           <div>
             <div className="mb-2 flex items-center gap-1.5">
               <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">
-                Tren Pengolahan
+                Berat terverifikasi per bulan
               </h3>
               <IndicatorHelp
-                title="Tren Pengolahan Gempolin"
-                description="Grafik berat sampah terverifikasi (kg) per periode; arahkan kursor ke titik grafik untuk melihat jumlah request terolah."
+                title="Berat terverifikasi per bulan Gempolin"
+                description="Grafik berat sampah terverifikasi (kg) per bulan. Arahkan kursor ke titik grafik untuk melihat jumlah request terolah."
               />
             </div>
 
+            {trendPoints.length > 0 && (
+              <p className="text-xs text-gray-500 tabular-nums dark:text-gray-400">
+                {trendStart && trendEnd && trendStart <= trendEnd
+                  ? `${formatWibDate(trendStart)} – ${formatWibDate(trendEnd)} (WIB)`
+                  : `${trendPoints[0].label} – ${trendPoints[trendPoints.length - 1].label}`}
+                {partialMonths.length > 0
+                  ? ` · Bulan parsial: ${partialMonths.map((point) => point.label).join(", ")}`
+                  : null}
+              </p>
+            )}
             {trendPoints.length === 0 ? (
               <div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-gray-200 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
                 Data belum tersedia
