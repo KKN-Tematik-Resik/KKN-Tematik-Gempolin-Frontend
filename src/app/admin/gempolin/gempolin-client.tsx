@@ -47,13 +47,14 @@ const METODE_PENGOLAHAN_LABELS: Record<string, string> = {
 const JENIS_SAMPAH_LABELS: Record<string, string> = {
   organik: "Organik",
   anorganik: "Anorganik",
-  residu: "Residu",
+  lainnya: "Lainnya",
 };
 
 const FILTER_SELECT_CLASS =
   "h-9 w-full appearance-none bg-none rounded-lg border border-gray-200 bg-white ps-3 pe-9 text-xs font-medium text-gray-800 transition-colors focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-white";
 
-const pct = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 1000) / 10 : 0);
+// BR-07: tanpa penyebut → null ("Data tidak tersedia"), bukan 0%.
+const pct = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 1000) / 10 : null);
 
 export default function GempolinClient({ dataset }: GempolinClientProps) {
   const { setFilters, resetFilters, isPending } = useDashboardFilters();
@@ -78,12 +79,16 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
   const [detailBulan, setDetailBulan] = useState<GempolinBulananSummary | null>(null);
 
   const bandingkanLabel = comparison ? formatPeriodeLabel(comparison.bandingkan) : "";
-  const trendOf = (main: number, other: number) => {
+  // Selisih nol tidak diberi panah naik: kirim sublabel netral sebagai ganti tren.
+  const trendProps = (main: number, other: number) => {
     const delta = calculateDelta(main, other);
+    if (delta.absolute === 0) return { sublabel: `Tidak berubah vs ${bandingkanLabel}` };
     return {
-      percentage: delta.percentage,
-      isPositive: delta.absolute >= 0,
-      comparisonLabel: `vs ${bandingkanLabel}`,
+      trend: {
+        percentage: delta.percentage,
+        isPositive: delta.absolute > 0,
+        comparisonLabel: `vs ${bandingkanLabel}`,
+      },
     };
   };
 
@@ -91,8 +96,8 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
     {
       status: "terolah",
       label: "Selesai (Terolah)",
-      count: totals.processedRequestCount,
-      persentase: pct(totals.processedRequestCount, totals.requestCount),
+      count: totals?.processedRequestCount ?? null,
+      persentase: totals ? pct(totals.processedRequestCount, totals.requestCount) : null,
     },
     // Status alur layanan belum dikirim API → tampil "Belum tersedia".
     { status: "diproses", label: "Sedang Diproses", count: null, persentase: null },
@@ -101,8 +106,8 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
     {
       status: "belum_terolah",
       label: "Belum tercatat terolah",
-      count: totals.missingProcessedCount,
-      persentase: pct(totals.missingProcessedCount, totals.requestCount),
+      count: totals?.missingProcessedCount ?? null,
+      persentase: totals ? pct(totals.missingProcessedCount, totals.requestCount) : null,
     },
   ];
 
@@ -272,47 +277,42 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6">
         <MetricCard
           title={`Total Permintaan (${periodeLabel})`}
-          value={totals.requestCount}
+          value={totals?.requestCount ?? null}
           unit="request"
           icon={
             <TaskIcon className="size-5 text-brand-600 dark:text-brand-400" />
           }
-          trend={
-            comparison
-              ? trendOf(comparison.main.requestCount, comparison.other.requestCount)
-              : undefined
-          }
+          {...(comparison
+            ? trendProps(comparison.main.requestCount, comparison.other.requestCount)
+            : {})}
         />
 
         <MetricCard
           title={`Jumlah Terolah (${periodeLabel})`}
-          value={totals.processedRequestCount}
+          value={totals?.processedRequestCount ?? null}
           unit="request"
           icon={
             <CheckCircleIcon className="size-5 text-brand-600 dark:text-brand-400" />
           }
-          trend={
-            comparison
-              ? trendOf(
-                  comparison.main.processedRequestCount,
-                  comparison.other.processedRequestCount,
-                )
-              : undefined
-          }
+          {...(comparison
+            ? trendProps(
+                comparison.main.processedRequestCount,
+                comparison.other.processedRequestCount,
+              )
+            : {})}
         />
 
         <MetricCard
           title={`Total Berat Terolah (${periodeLabel})`}
-          value={totals.processedKg}
+          value={totals?.processedKg ?? null}
           unit="kg"
+          sublabel="Berat terolah (admin). Dashboard publik menonjolkan berat terverifikasi."
           icon={
             <TrashBinIcon className="size-5 text-brand-600 dark:text-brand-400" />
           }
-          trend={
-            comparison
-              ? trendOf(comparison.main.processedKg, comparison.other.processedKg)
-              : undefined
-          }
+          {...(comparison
+            ? trendProps(comparison.main.processedKg, comparison.other.processedKg)
+            : {})}
         />
       </div>
 
@@ -365,7 +365,7 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
       {/* Baris 6: Riwayat Rekapitulasi Bulanan */}
       <ComponentCard
         title="Riwayat Rekapitulasi Bulanan"
-        desc="Rangkuman kinerja operasional pengolahan sampah Gempolin per periode bulanan 1 tahun terakhir"
+        desc="Rangkuman kinerja operasional pengolahan sampah Gempolin per bulan untuk seluruh riwayat yang tercatat"
       >
         <GempolinMonthlyTable
           data={monthly}
@@ -388,7 +388,7 @@ export default function GempolinClient({ dataset }: GempolinClientProps) {
               <span>Log Rincian Harian — {detailBulan?.label}</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-gray-500 dark:text-gray-400">
-              Catatan detail operasional penjemputan dan pengolahan sampah harian per wilayah RT.
+              Total harian penjemputan dan pengolahan sampah tingkat kelurahan (WIB).
             </DialogDescription>
           </DialogHeader>
 

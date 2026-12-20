@@ -57,7 +57,9 @@ export default function AppHeader({ user }: { user: ShellUser }) {
             variant="ghost"
             size="icon"
             onClick={toggleApplicationMenu}
-            aria-label="Toggle application menu"
+            aria-label={isApplicationMenuOpen ? "Tutup menu aplikasi" : "Buka menu aplikasi"}
+            aria-expanded={isApplicationMenuOpen}
+            aria-controls="app-header-menu"
             className="text-gray-700 xl:hidden dark:text-gray-400"
           >
             <HorizontalDotsIcon />
@@ -66,6 +68,7 @@ export default function AppHeader({ user }: { user: ShellUser }) {
 
         {/* Right side content */}
         <div
+          id="app-header-menu"
           className={cn(
             "flex w-full items-center justify-between gap-4 px-5 py-4 shadow-theme-md xl:flex xl:justify-end xl:px-0 xl:shadow-none",
             isApplicationMenuOpen ? "flex" : "hidden",

@@ -35,6 +35,7 @@ export default function ImportActionBar({
     const timeStr = `${now.toLocaleTimeString("id-ID", {
       hour: "2-digit",
       minute: "2-digit",
+      timeZone: "Asia/Jakarta", // label "WIB" harus memakai WIB, bukan zona perangkat (BR-04)
     })} WIB`;
     setLastImportInfo({ fileName, timestamp: timeStr });
   };

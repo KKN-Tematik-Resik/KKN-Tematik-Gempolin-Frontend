@@ -29,6 +29,7 @@ const JENIS_BAR_COLOR: Record<JenisSampah, string> = {
   organik: "bg-brand-600 dark:bg-brand-500",
   anorganik: "bg-blue-500 dark:bg-blue-400",
   residu: "bg-amber-500 dark:bg-amber-400",
+  lainnya: "bg-gray-400 dark:bg-gray-500",
 };
 
 export default function GempolinOperationalBreakdown({
@@ -67,7 +68,7 @@ export default function GempolinOperationalBreakdown({
                     <span className="font-semibold text-gray-900 tabular-nums dark:text-white">
                       {formatNumber(item.count)} request{" "}
                       <span className="font-normal text-gray-500 dark:text-gray-400">
-                        ({item.persentase ?? 0}%)
+                        {item.persentase === null ? "(Data tidak tersedia)" : `(${item.persentase}%)`}
                       </span>
                     </span>
                   )}
@@ -115,12 +116,17 @@ export default function GempolinOperationalBreakdown({
                 Komposisi Jenis Sampah
               </h3>
               <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                Proporsi organik, anorganik, dan residu
+                Proporsi organik, anorganik, dan lainnya
               </p>
             </div>
           </div>
 
           <div className="mt-4 space-y-3.5">
+            {komposisiList.length === 0 ? (
+              <p className="flex h-24 items-center justify-center text-center text-xs text-gray-500 dark:text-gray-400">
+                Data tidak tersedia
+              </p>
+            ) : null}
             {komposisiList.map((item) => (
               <div key={item.jenis} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">

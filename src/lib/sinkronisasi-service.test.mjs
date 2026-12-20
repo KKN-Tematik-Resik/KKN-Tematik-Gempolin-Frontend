@@ -26,15 +26,26 @@ const sources = sourcesStatusResponseSchema.parse(raw);
 
 test("buildSinkronisasiDataset", () => {
   const ds = svc.buildSinkronisasiDataset(sources, "2026-12-13T03:00:00Z");
-  assert.equal(ds.stats.totalSumber, 3);
+  // Bank Sampah (integration_mode "pending") tetap tampil, tetapi tidak dihitung perlu tindakan.
+  assert.equal(ds.sources.length, 3);
+  assert.match(ds.sources.find((x) => x.id === "bank_sampah").keterangan, /^Belum tersedia/);
+  assert.equal(ds.stats.totalSumber, 2);
   assert.equal(ds.stats.sumberMutakhir, 2);
-  assert.equal(ds.stats.sumberPerluPembaruan, 1);
-  assert.equal(ds.stats.statusSistem, "perlu_tindakan");
+  assert.equal(ds.stats.sumberPerluPembaruan, 0);
+  assert.equal(ds.stats.statusSistem, "normal");
   assert.equal(ds.logs.length, 2);
   assert.equal(ds.logs[0].status, "published");
   assert.equal(ds.logs[0].barisBerhasil, 849);
   assert.equal(ds.logs[0].barisDitolak, 1);
   assert.equal(ds.logs[0].namaBerkas, null); // API belum mengirim nama berkas → "—"
+});
+
+test("integrated source without active data still needs action", () => {
+  const copy = structuredClone(raw);
+  copy.data.sources[0].active.available = false;
+  const ds = svc.buildSinkronisasiDataset(sourcesStatusResponseSchema.parse(copy), "2026-12-13T03:00:00Z");
+  assert.equal(ds.stats.sumberPerluPembaruan, 1);
+  assert.equal(ds.stats.statusSistem, "perlu_tindakan");
 });
 
 test("imports this month counted in WIB", () => {

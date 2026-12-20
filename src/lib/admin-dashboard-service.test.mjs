@@ -81,15 +81,53 @@ test("participation pct uses BR-05", () => {
   assert.equal(row.partisipasiMemilahPct, (row.rumahMemilah / row.totalRumah) * 100);
 });
 
-test("empty or missing source list gives 0 counts, never the import_quality total", () => {
+test("empty or missing source list gives null counts, never the import_quality total", () => {
   const raw = fx("public-summary.json");
   raw.data.import_quality = { flagged_rows_latest_attempt_total: 43, rejected_rows_latest_attempt_total: 51 };
   const i = { ...input(), summary: s.summaryResponseSchema.parse(raw) };
   for (const data of [{ sources: [] }, null]) {
     const { metrics } = svc.buildAdminDashboard({ ...i, sources: { ...i.sources, data } });
-    assert.equal(metrics.flaggedRowsCount, 0);
-    assert.equal(metrics.rejectedRowsCount, 0);
+    assert.equal(metrics.flaggedRowsCount, null);
+    assert.equal(metrics.rejectedRowsCount, null);
   }
+});
+
+test("BR-07: gempolin source unavailable or data null gives null KPI, not 0 kg", () => {
+  const raw = fx("public-summary.json");
+  raw.meta.sources.gempolin.available = false;
+  const off = svc.buildAdminDashboard({ ...input(), summary: s.summaryResponseSchema.parse(raw) }).metrics;
+  const nul = fx("public-summary.json");
+  nul.data.gempolin = null;
+  const empty = svc.buildAdminDashboard({ ...input(), summary: s.summaryResponseSchema.parse(nul) }).metrics;
+  for (const m of [off, empty]) {
+    assert.equal(m.totalRequests, null);
+    assert.equal(m.totalProcessedWeightKg, null);
+    assert.equal(m.verifiedWeightKg, null);
+  }
+  const zero = fx("public-summary.json");
+  Object.assign(zero.data.gempolin, { request_count: 0, processed_weight_kg: "0.000", verified_weight_kg: "0.000" });
+  const z = svc.buildAdminDashboard({ ...input(), summary: s.summaryResponseSchema.parse(zero) }).metrics;
+  assert.equal(z.totalProcessedWeightKg, 0);
+  assert.equal(z.totalRequests, 0);
+});
+
+test("NFR-22: a failed endpoint (null) does not break the others", () => {
+  const i = input();
+  const { metrics, statuses, rows } = svc.buildAdminDashboard({ ...i, summary: null, demographyRt: null });
+  assert.equal(metrics.totalRequests, null);
+  assert.equal(statuses.length, 2);
+  assert.ok(rows.length > 0); // baris Gempolin tetap tampil
+  const none = svc.buildAdminDashboard({ summary: null, sources: null, demographyRt: null, gempolinRt: null });
+  assert.equal(none.rows.length, 0);
+  assert.equal(none.metrics.flaggedRowsCount, null);
+});
+
+test("indicator available:false gives null participation pct", () => {
+  const i = input();
+  i.demographyRt.data.regions[0].indicators.houses_sorting.available = false;
+  const row = svc.buildAdminDashboard(i).rows[0];
+  assert.equal(row.partisipasiMemilahPct, null);
+  assert.notEqual(row.partisipasiMengolahPct, null);
 });
 
 test("RT only present in gempolin is kept with null demography", () => {

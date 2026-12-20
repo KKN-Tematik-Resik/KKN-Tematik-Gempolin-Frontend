@@ -41,7 +41,7 @@ interface PublicMonthlyTableProps {
   onSelectDetail?: never;
 }
 
-const ITEMS_PER_PAGE = 6;
+const ITEMS_PER_PAGE = 10;
 
 function getSelisihBadgeClass(selisih: number): string {
   if (selisih > 0) {
@@ -88,11 +88,11 @@ export default function GempolinMonthlyTable({
       {!publicView ? (
         <div className="flex items-center justify-between">
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Riwayat operasional 1 tahun terakhir. Klik{" "}
+            Seluruh riwayat operasional yang tercatat. Klik{" "}
             <span className="font-semibold text-gray-700 dark:text-gray-300">
               Detail Harian
             </span>{" "}
-            untuk mengaudit catatan harian per wilayah RT.
+            untuk mengaudit total harian tingkat kelurahan.
           </p>
           <div className="text-xs text-gray-500 dark:text-gray-400">
             Menampilkan{" "}
@@ -165,7 +165,7 @@ export default function GempolinMonthlyTable({
                   isHeader
                   className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
                 >
-                  {publicView ? "Selisih" : "Selisih (Residu)"}
+                  Selisih
                 </TableCell>
                 {!publicView ? (
                   <TableCell

@@ -32,7 +32,7 @@ export default function AdminInfoCard({ initialData }: AdminInfoCardProps) {
       {/* Profile Avatar & Basic Meta */}
       <div className="mt-4 flex items-center gap-4 sm:gap-6">
         <Avatar className="size-16 shrink-0 rounded-2xl ring-2 ring-brand-500/20 sm:size-20">
-          <AvatarFallback className="rounded-2xl bg-brand-600 text-xl font-bold text-white sm:text-2xl dark:bg-brand-500 dark:text-white">
+          <AvatarFallback className="rounded-2xl bg-brand-700 text-xl font-bold text-white sm:text-2xl dark:bg-brand-700 dark:text-white">
             {initials}
           </AvatarFallback>
         </Avatar>

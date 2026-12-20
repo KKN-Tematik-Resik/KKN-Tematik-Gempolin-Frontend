@@ -7,6 +7,11 @@ import {
   TrashBinIcon,
 } from "@/icons";
 import type { OperationalMetrics } from "@/types/admin-dashboard";
+import { formatNumber, formatWeightKg } from "@/utils";
+
+// Antarmuka internal memakai format bawaan id-ID (FS-10). null = data tidak tersedia (BR-07).
+const ton = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const UNAVAILABLE = "Data tidak tersedia";
 
 interface OperationalMetricsCardsProps {
   metrics: OperationalMetrics;
@@ -30,18 +35,24 @@ export default function OperationalMetricsCards({
               </div>
             </div>
             <div className="mt-3">
-              <span className="text-2xl font-bold text-gray-900 tabular-nums dark:text-white">
-                {metrics.totalRequests.toLocaleString("id-ID")}
-              </span>
-              <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">
-                request
-              </span>
+              {metrics.totalRequests === null ? (
+                <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{UNAVAILABLE}</span>
+              ) : (
+                <>
+                  <span className="text-2xl font-bold text-gray-900 tabular-nums dark:text-white">
+                    {formatNumber(metrics.totalRequests)}
+                  </span>
+                  <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">
+                    request
+                  </span>
+                </>
+              )}
             </div>
           </div>
           <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
-            <span>Berat Verifikasi</span>
-            <span className="font-semibold text-gray-700 tabular-nums dark:text-gray-300">
-              {metrics.verifiedWeightKg.toLocaleString("id-ID")} kg
+            <span>Berat Terverifikasi (metrik utama publik)</span>
+            <span className="whitespace-nowrap font-semibold text-gray-700 tabular-nums dark:text-gray-300">
+              {formatWeightKg(metrics.verifiedWeightKg)}
             </span>
           </div>
         </div>
@@ -51,25 +62,33 @@ export default function OperationalMetricsCards({
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                Total Sampah Terolah
+                Total Sampah Terolah (metrik admin)
               </span>
               <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400">
                 <TrashBinIcon className="size-5" />
               </div>
             </div>
             <div className="mt-3">
-              <span className="text-2xl font-bold text-gray-900 tabular-nums dark:text-white">
-                {metrics.totalProcessedWeightKg.toLocaleString("id-ID")}
-              </span>
-              <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">
-                kg
-              </span>
+              {metrics.totalProcessedWeightKg === null ? (
+                <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{UNAVAILABLE}</span>
+              ) : (
+                <>
+                  <span className="text-2xl font-bold text-gray-900 tabular-nums dark:text-white">
+                    {formatNumber(metrics.totalProcessedWeightKg)}
+                  </span>
+                  <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">
+                    kg
+                  </span>
+                </>
+              )}
             </div>
           </div>
           <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
             <span>Setara Tonase</span>
-            <span className="font-semibold text-sky-600 tabular-nums dark:text-sky-400">
-              {(metrics.totalProcessedWeightKg / 1000).toFixed(2)} Ton
+            <span className="whitespace-nowrap font-semibold text-sky-600 tabular-nums dark:text-sky-400">
+              {metrics.totalProcessedWeightKg === null
+                ? "—"
+                : `${ton.format(metrics.totalProcessedWeightKg / 1000)}\u00A0ton`}
             </span>
           </div>
         </div>
@@ -86,12 +105,18 @@ export default function OperationalMetricsCards({
               </div>
             </div>
             <div className="mt-3">
-              <span className="text-2xl font-bold text-amber-600 tabular-nums dark:text-amber-400">
-                {metrics.flaggedRowsCount}
-              </span>
-              <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">
-                baris data
-              </span>
+              {metrics.flaggedRowsCount === null ? (
+                <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Belum ada impor</span>
+              ) : (
+                <>
+                  <span className="text-2xl font-bold text-amber-600 tabular-nums dark:text-amber-400">
+                    {formatNumber(metrics.flaggedRowsCount)}
+                  </span>
+                  <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">
+                    baris data
+                  </span>
+                </>
+              )}
             </div>
           </div>
           <div className="mt-4 border-t border-gray-100 pt-3 text-xs dark:border-gray-800">
@@ -117,12 +142,18 @@ export default function OperationalMetricsCards({
               </div>
             </div>
             <div className="mt-3">
-              <span className="text-2xl font-bold text-red-600 tabular-nums dark:text-red-400">
-                {metrics.rejectedRowsCount}
-              </span>
-              <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">
-                baris data
-              </span>
+              {metrics.rejectedRowsCount === null ? (
+                <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Belum ada impor</span>
+              ) : (
+                <>
+                  <span className="text-2xl font-bold text-red-600 tabular-nums dark:text-red-400">
+                    {formatNumber(metrics.rejectedRowsCount)}
+                  </span>
+                  <span className="ms-1.5 text-xs text-gray-500 dark:text-gray-400">
+                    baris data
+                  </span>
+                </>
+              )}
             </div>
           </div>
           <div className="mt-4 border-t border-gray-100 pt-3 text-xs dark:border-gray-800">

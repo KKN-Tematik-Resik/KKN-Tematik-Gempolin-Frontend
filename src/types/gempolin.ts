@@ -1,4 +1,4 @@
-export type JenisSampah = "organik" | "anorganik" | "residu";
+export type JenisSampah = "organik" | "anorganik" | "residu" | "lainnya";
 
 export interface GempolinHarianTotal {
   tanggal: string; // "YYYY-MM-DD", tanggal diolah WIB (BR-04)
@@ -53,7 +53,7 @@ export interface GempolinDataset {
   jenisSampah: string | null;
   wasteTypeOptions: string[];
   wasteTypeFilterAvailable: boolean;
-  totals: GempolinTotals;
+  totals: GempolinTotals | null; // null = sumber tidak tersedia (BR-07)
   monthly: GempolinBulananSummary[];
   daily: GempolinHarianTotal[];
   perRt: GempolinRtSummary[];

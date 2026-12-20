@@ -17,58 +17,30 @@ export interface GempolinTrendChartProps {
   data: GempolinHarianTotal[];
 }
 
+const dayLabel = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
+const kg = (v: number) => `${formatNumber(Math.round(v))} kg`; // dibulatkan hanya saat tampil
+
 export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
-  const { categories, values, averageVal, maxVal, maxDate } = useMemo(() => {
-    // Kelompokkan beratTerolah berdasarkan tanggal
+  const { points, averageVal, maxVal, maxDate } = useMemo(() => {
     const dailyMap = new Map<string, number>();
-
     for (const item of data) {
-      const current = dailyMap.get(item.tanggal) ?? 0;
-      dailyMap.set(item.tanggal, current + item.beratTerolah);
+      dailyMap.set(item.tanggal, (dailyMap.get(item.tanggal) ?? 0) + item.beratTerolah);
     }
-
-    // Urutkan tanggal secara kronologis (ascending)
-    const sortedDates = Array.from(dailyMap.keys()).sort();
-
-    const formattedCats = sortedDates.map((dateStr) => {
-      const parts = dateStr.split("-").map(Number);
-      if (parts.length >= 3 && !parts.some(Number.isNaN)) {
-        const [, month, day] = parts;
-        const monthNames = [
-          "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-          "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
-        ];
-        return `${day} ${monthNames[month - 1] ?? ""}`;
-      }
-      return dateStr;
-    });
-
-    const seriesValues = sortedDates.map((date) => dailyMap.get(date) ?? 0);
-    const sum = seriesValues.reduce((acc, v) => acc + v, 0);
-    const avg =
-      seriesValues.length > 0 ? Math.round(sum / seriesValues.length) : 0;
-    const max = seriesValues.length > 0 ? Math.max(...seriesValues) : 0;
-    const maxIdx = seriesValues.indexOf(max);
-    const peakDate = maxIdx >= 0 ? (formattedCats[maxIdx] ?? "—") : "—";
-
+    // Sumbu x = tanggal kalender (timestamp UTC) sehingga hari tanpa catatan tetap memberi jarak.
+    const pts = Array.from(dailyMap, ([tanggal, y]) => ({ x: Date.parse(`${tanggal}T00:00:00Z`), y }))
+      .filter((p) => !Number.isNaN(p.x))
+      .sort((a, b) => a.x - b.x);
+    if (pts.length === 0) return { points: pts, averageVal: null, maxVal: null, maxDate: "—" };
+    const peak = pts.reduce((a, b) => (b.y > a.y ? b : a));
     return {
-      categories: formattedCats,
-      values: seriesValues,
-      averageVal: avg,
-      maxVal: max,
-      maxDate: peakDate,
+      points: pts,
+      averageVal: pts.reduce((acc, p) => acc + p.y, 0) / pts.length, // per hari tercatat
+      maxVal: peak.y,
+      maxDate: dayLabel.format(peak.x),
     };
   }, [data]);
 
-  const series = useMemo(
-    () => [
-      {
-        name: "Berat Terolah",
-        data: values,
-      },
-    ],
-    [values],
-  );
+  const series = useMemo(() => [{ name: "Berat Terolah", data: points }], [points]);
 
   const options: ApexOptions = useMemo(
     () => ({
@@ -93,7 +65,7 @@ export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
       annotations: {
         yaxis: [
           {
-            y: averageVal,
+            y: averageVal ?? 0,
             borderColor: "#F59E0B", // Amber 500
             strokeDashArray: 5,
             borderWidth: 2,
@@ -105,7 +77,7 @@ export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
                 fontSize: "11px",
                 fontWeight: 600,
               },
-              text: `Rata-rata: ${formatNumber(averageVal)} kg`,
+              text: `Rata-rata per hari tercatat: ${kg(averageVal ?? 0)}`,
               position: "right",
               offsetX: -10,
             },
@@ -123,7 +95,7 @@ export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
         },
       },
       xaxis: {
-        categories,
+        type: "datetime",
         axisBorder: { show: false },
         axisTicks: { show: false },
         labels: {
@@ -133,6 +105,8 @@ export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
           },
           rotate: -45,
           rotateAlways: false,
+          formatter: (_value: string, timestamp?: number) =>
+            timestamp === undefined ? "" : dayLabel.format(timestamp),
         },
       },
       yaxis: {
@@ -146,14 +120,15 @@ export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
       },
       tooltip: {
         theme: "light",
+        x: { formatter: (val: number) => dayLabel.format(val) },
         y: {
           formatter: (val: number) => {
-            const diff = val - averageVal;
+            const diff = Math.round(val - (averageVal ?? 0));
             const diffText =
               diff > 0
                 ? `(+${formatNumber(diff)} kg di atas rata-rata)`
                 : diff < 0
-                  ? `(${formatNumber(diff)} kg di bawah rata-rata)`
+                  ? `(${formatNumber(Math.abs(diff))} kg di bawah rata-rata)`
                   : "(Sama dengan rata-rata)";
             return `${formatNumber(val)} kg ${diffText}`;
           },
@@ -165,8 +140,16 @@ export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
       // Layar < sm: 30 label harian tidak muat, tampilkan ±6 label saja
       responsive: [{ breakpoint: 640, options: { xaxis: { tickAmount: 6 } } }],
     }),
-    [categories, averageVal],
+    [averageVal],
   );
+
+  if (averageVal === null) {
+    return (
+      <p className="flex h-72 items-center justify-center text-center text-sm text-gray-500 dark:text-gray-400">
+        Belum ada catatan dalam periode ini
+      </p>
+    );
+  }
 
   return (
     <div className="w-full space-y-3">
@@ -182,7 +165,7 @@ export default function GempolinTrendChart({ data }: GempolinTrendChartProps) {
           <div className="flex items-center gap-1.5">
             <span className="h-0.5 w-4 border-t-2 border-dashed border-amber-500" />
             <span className="font-medium text-amber-700 dark:text-amber-400">
-              Garis Rata-Rata ({formatNumber(averageVal)} kg)
+              Rata-rata per hari tercatat ({kg(averageVal)})
             </span>
           </div>
         </div>

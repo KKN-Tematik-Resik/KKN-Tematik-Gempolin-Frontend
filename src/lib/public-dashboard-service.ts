@@ -9,6 +9,7 @@ import type {
   SummaryResponse,
 } from "@/lib/api/report-schemas";
 import { isoWeekOf, isoWeekRange, toApiPeriod } from "@/lib/filters/public-filter";
+import { wasteCategory } from "@/lib/gempolin-service";
 import type { GempolinBulananSummary, GempolinRtSummary } from "@/types/gempolin";
 import type {
   AggregatedIndicator,
@@ -28,11 +29,32 @@ export interface PublicDashboardInput {
   processingMethods?: GempolinProcessingMethodsResponse | null;
 }
 
-const indicator = (v: { numerator: number; denominator: number }): AggregatedIndicator => ({
+// Hormati flag `available` dari API (selaras dengan peta, spatial-service).
+const indicator = (v: { numerator: number; denominator: number; available: boolean }): AggregatedIndicator => ({
   numerator: v.numerator,
   denominator: v.denominator,
-  percentage: calculateParticipationRate(v.numerator, v.denominator),
+  percentage: v.available ? calculateParticipationRate(v.numerator, v.denominator) : null,
 });
+
+type Composition = NonNullable<NonNullable<SummaryResponse["data"]>["gempolin"]>["composition"];
+
+/**
+ * Organik vs anorganik hanya bila komposisi lengkap: setiap kategori dikenali dan jumlahnya
+ * sama dengan berat terverifikasi. Selain itu null agar donat tidak melabeli subtotal "Total Masuk".
+ */
+export function splitComposition(composition: Composition, verifiedKg: number | null) {
+  const none = { organikKg: null, nonOrganikKg: null };
+  if (!composition || verifiedKg === null) return none;
+  let organikKg = 0;
+  let nonOrganikKg = 0;
+  for (const c of composition) {
+    const jenis = wasteCategory(c.category)?.jenis;
+    if (jenis === "organik") organikKg += c.verified_weight_kg;
+    else if (jenis === "anorganik") nonOrganikKg += c.verified_weight_kg;
+    else return none;
+  }
+  return Math.abs(organikKg + nonOrganikKg - verifiedKg) < 0.001 ? { organikKg, nonOrganikKg } : none;
+}
 
 const range = (from: string, to: string) => `${formatWibDate(from)} – ${formatWibDate(to)}`;
 
@@ -78,16 +100,10 @@ export function buildPublicDashboard(
   const regions = byRegion?.meta.source.available ? byRegion.data?.regions ?? [] : [];
   const series = trend?.meta.source.available ? trend.data?.series ?? [] : [];
 
-  const composition = gem?.composition;
-  const organikKg = composition
-    ? composition.filter((c) => c.category === "organik").reduce((s, c) => s + c.verified_weight_kg, 0)
-    : null;
-  const nonOrganikKg = composition
-    ? composition.filter((c) => c.category === "non_organik").reduce((s, c) => s + c.verified_weight_kg, 0)
-    : null;
+  const { organikKg, nonOrganikKg } = splitComposition(gem?.composition, gem?.verified_weight_kg ?? null);
 
-  const i = demo?.indicators;
-  const empty = { numerator: 0, denominator: 0 };
+  const i = demoAvailable ? demo?.indicators : undefined;
+  const empty = { numerator: 0, denominator: 0, available: false };
 
   return {
     scopeLabel: scopeLabel(filter),

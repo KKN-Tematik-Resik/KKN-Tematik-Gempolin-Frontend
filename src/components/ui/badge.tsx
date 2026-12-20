@@ -41,25 +41,25 @@ const badgeVariants = cva(
         variant: "light",
         color: "primary",
         className:
-          "bg-brand-50 text-brand-500 [text-shadow:0_4px_4px_var(--color-brand-200)] dark:bg-brand-500/15 dark:text-brand-400 dark:[text-shadow:0_4px_4px_rgba(70,95,255,0.20)]",
+          "bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400",
       },
       {
         variant: "solid",
         color: "primary",
         className:
-          "bg-brand-500 text-white shadow-[0_4px_8px_0_var(--color-brand-200)] dark:shadow-[0_4px_8px_0_rgba(70,95,255,0.20)]",
+          "bg-brand-700 text-white shadow-[0_4px_8px_0_var(--color-brand-200)] dark:shadow-[0_4px_8px_0_rgba(70,95,255,0.20)]",
       },
       {
         variant: "ghost",
         color: "primary",
-        className: "text-brand-500 dark:text-brand-400",
+        className: "text-brand-700 dark:text-brand-400",
       },
       // Success
       {
         variant: "light",
         color: "success",
         className:
-          "bg-green-50 text-green-600 [text-shadow:0_4px_4px_var(--color-green-200)] dark:bg-green-500/15 dark:text-green-500 dark:[text-shadow:0_4px_4px_rgba(18,183,106,0.20)]",
+          "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-500",
       },
       {
         variant: "solid",
@@ -77,7 +77,7 @@ const badgeVariants = cva(
         variant: "light",
         color: "error",
         className:
-          "bg-red-50 text-red-600 [text-shadow:0_4px_4px_var(--color-red-200)] dark:bg-red-500/15 dark:text-red-500 dark:[text-shadow:0_4px_4px_rgba(240,68,56,0.20)]",
+          "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400",
       },
       {
         variant: "solid",
@@ -95,7 +95,7 @@ const badgeVariants = cva(
         variant: "light",
         color: "warning",
         className:
-          "bg-amber-50 text-amber-600 [text-shadow:0_4px_4px_rgba(254,223,137,0.60)] dark:bg-amber-500/15 dark:text-orange-400 dark:[text-shadow:0_4px_4px_rgba(247,144,9,0.20)]",
+          "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-orange-400",
       },
       {
         variant: "solid",
@@ -113,25 +113,25 @@ const badgeVariants = cva(
         variant: "light",
         color: "info",
         className:
-          "bg-sky-50 text-sky-500 [text-shadow:0_4px_4px_var(--color-sky-200)] dark:bg-sky-500/15 dark:text-sky-500 dark:[text-shadow:0_4px_4px_rgba(11,165,236,0.20)]",
+          "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400",
       },
       {
         variant: "solid",
         color: "info",
         className:
-          "bg-sky-500 text-white shadow-[0_4px_8px_0_rgba(184,230,254,1)] dark:shadow-[0_4px_8px_0_rgba(11,165,236,0.20)]",
+          "bg-sky-700 text-white shadow-[0_4px_8px_0_rgba(184,230,254,1)] dark:shadow-[0_4px_8px_0_rgba(11,165,236,0.20)]",
       },
       {
         variant: "ghost",
         color: "info",
-        className: "text-sky-500",
+        className: "text-sky-700 dark:text-sky-400",
       },
       // Gray
       {
         variant: "light",
         color: "gray",
         className:
-          "bg-gray-100 text-gray-700 [text-shadow:0_4px_4px_var(--color-gray-300)] dark:bg-white/5 dark:text-white/80 dark:[text-shadow:0_4px_4px_rgba(255,255,255,0.10)]",
+          "bg-gray-100 text-gray-700 dark:bg-white/5 dark:text-white/80",
       },
       {
         variant: "solid",

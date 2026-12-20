@@ -38,6 +38,7 @@ import {
   SearchIcon,
 } from "@/icons";
 import type { RtMonitoringRow } from "@/types/admin-dashboard";
+import { formatPercentage } from "@/utils/calculations";
 import { formatPeriodeLabel } from "@/utils/formatters";
 import {
   compareRows,
@@ -223,7 +224,7 @@ export default function RtMonitoringSection({
         return (
           <Badge variant="light" color="warning" size="sm">
             <AlertIcon className="size-3" />
-            Ditandai
+            Belum Lengkap
           </Badge>
         );
       case "kosong":
@@ -258,8 +259,12 @@ export default function RtMonitoringSection({
       <div className="space-y-3 rounded-xl border border-gray-100 bg-gray-50/70 p-4 dark:border-gray-800/80 dark:bg-white/[0.02]">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <div className="relative flex-1">
+            <label htmlFor="rt-monitoring-search" className="sr-only">
+              Cari data wilayah RW/RT
+            </label>
             <input
-              type="text"
+              id="rt-monitoring-search"
+              type="search"
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -397,8 +402,8 @@ export default function RtMonitoringSection({
             >
               <option value="all">Semua Status</option>
               <option value="lengkap">Lengkap (Valid)</option>
-              <option value="ditandai">Ditandai (Anomali)</option>
-              <option value="kosong">Kosong (Belum Ada Data)</option>
+              <option value="ditandai">Belum Lengkap (Data RT tidak lengkap)</option>
+              <option value="kosong">Kosong (Belum Ada Data Demografi)</option>
             </select>
           </div>
         </div>
@@ -499,7 +504,7 @@ export default function RtMonitoringSection({
                     <TableCell className="px-3 py-3 text-end">
                       {row.partisipasiMemilahPct !== null ? (
                         <span className="font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-                          {row.partisipasiMemilahPct.toFixed(1)}%
+                          {formatPercentage(row.partisipasiMemilahPct)}
                         </span>
                       ) : (
                         <Badge variant="light" color="gray" size="sm">
@@ -511,7 +516,7 @@ export default function RtMonitoringSection({
                     <TableCell className="px-3 py-3 text-end">
                       {row.partisipasiMengolahPct !== null ? (
                         <span className="font-semibold text-brand-600 tabular-nums dark:text-brand-400">
-                          {row.partisipasiMengolahPct.toFixed(1)}%
+                          {formatPercentage(row.partisipasiMengolahPct)}
                         </span>
                       ) : (
                         <Badge variant="light" color="gray" size="sm">

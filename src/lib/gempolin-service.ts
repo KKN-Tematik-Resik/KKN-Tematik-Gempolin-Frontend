@@ -72,6 +72,11 @@ const JENIS: Record<string, { jenis: JenisSampah; label: string }> = {
   anorganik: { jenis: "anorganik", label: "Anorganik" },
 };
 
+/** Kategori backend → jenis; `non_organik` dan `anorganik` sama. Tak dikenal → null (bukan "Residu", BR-03). */
+export function wasteCategory(category: string): { jenis: JenisSampah; label: string } | null {
+  return JENIS[category] ?? null;
+}
+
 const totals = (t: ApiTotals): GempolinTotals => ({
   requestCount: t.request_count,
   processedRequestCount: t.processed_request_count,
@@ -90,7 +95,7 @@ interface CompositionRow {
 function composition(items: CompositionRow[], basis: string): GempolinKomposisiSummary[] {
   const byJenis = new Map<JenisSampah, { label: string; kg: number; known: boolean }>();
   for (const c of items) {
-    const { jenis, label } = JENIS[c.category] ?? { jenis: "residu" as const, label: "Residu" };
+    const { jenis, label } = wasteCategory(c.category) ?? { jenis: "lainnya" as const, label: "Lainnya" };
     const prev = byJenis.get(jenis);
     byJenis.set(jenis, {
       label,
@@ -192,18 +197,15 @@ export function buildGempolinDataset(
   bandingkan: string | null,
   jenis: string | null = null,
 ): GempolinDataset {
-  const empty: ApiTotals = {
-    request_count: 0,
-    processed_request_count: 0,
-    verified_weight_kg: 0,
-    processed_weight_kg: 0,
-    missing_processed_request_count: 0,
-  };
-  const sum = summary.data ?? empty;
+  // BR-07: data null atau sumber tidak tersedia → null/kosong; nol dari API tetap 0 kg.
+  const ok = <T,>(r: { data: T | null; meta: { source: { available: boolean } } }) =>
+    r.meta.source.available ? r.data : null;
+  const sum = ok(summary);
+  const monthlySeries = ok(monthly)?.series ?? [];
   const { period_start: start, period_end: end } = summary.meta.source;
   const opt = options?.data;
   // Tren terfilter jenis bisa tidak memuat bulan terpilih; tetap tawarkan agar dropdown sesuai laporan.
-  const months = new Set((monthly.data?.series ?? []).map((p) => p.period));
+  const months = new Set(monthlySeries.map((p) => p.period));
   if (periode) months.add(periode);
   if (bandingkan) months.add(bandingkan);
 
@@ -219,8 +221,8 @@ export function buildGempolinDataset(
     jenisSampah: jenis,
     wasteTypeOptions: opt?.filters.waste_types ?? [],
     wasteTypeFilterAvailable: opt?.capabilities.waste_type_filter.available ?? false,
-    totals: totals(sum),
-    monthly: (monthly.data?.series ?? []).map((p) => ({
+    totals: sum ? totals(sum) : null,
+    monthly: monthlySeries.map((p) => ({
       periode: p.period,
       label: formatPeriodeLabel(p.period),
       singkatan: shortMonth.format(new Date(`${p.period}-15T00:00:00Z`)),
@@ -228,13 +230,13 @@ export function buildGempolinDataset(
       totalTerolah: p.processed_weight_kg,
       totalVerifikasi: p.verified_weight_kg,
     })),
-    daily: resolveDailySeries(dailyReport, daily).map((p) => ({
+    daily: (daily.meta.source.available ? resolveDailySeries(dailyReport, daily) : []).map((p) => ({
       tanggal: p.period,
       requestCount: p.request_count,
       beratTerolah: p.processed_weight_kg,
       beratVerifikasi: p.verified_weight_kg,
     })),
-    perRt: (byRegion.data?.regions ?? []).flatMap(({ region, ...t }) =>
+    perRt: (ok(byRegion)?.regions ?? []).flatMap(({ region, ...t }) =>
       region.rw && region.rt
         ? [
             {
@@ -252,7 +254,7 @@ export function buildGempolinDataset(
           ]
         : [],
     ),
-    composition: resolveComposition(compositionRes, sum.composition ?? [], jenis),
+    composition: sum ? resolveComposition(compositionRes, sum.composition ?? [], jenis) : [],
     comparison:
       compare?.data?.main && compare.data.comparison && bandingkan
         ? { bandingkan, main: totals(compare.data.main), other: totals(compare.data.comparison) }

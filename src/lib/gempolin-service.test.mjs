@@ -195,6 +195,32 @@ test("empty API data does not crash and yields empty lists", () => {
   );
   assert.deepEqual([ds.monthly, ds.daily, ds.perRt, ds.composition], [[], [], [], []]);
   assert.equal(ds.comparison, null);
+  assert.equal(ds.totals, null); // BR-07: bukan 0 kg
+});
+
+test("BR-07: source available:false gives null totals and empty series; real zero stays 0", () => {
+  const off = (res) => ({ ...res, meta: { ...res.meta, source: { ...res.meta.source, available: false } } });
+  const base = input();
+  const ds = svc.buildGempolinDataset(
+    { ...base, summary: off(base.summary), monthly: off(base.monthly), daily: off(base.daily), byRegion: off(base.byRegion) },
+    null,
+    null,
+  );
+  assert.equal(ds.totals, null);
+  assert.deepEqual([ds.monthly, ds.daily, ds.perRt, ds.composition], [[], [], [], []]);
+
+  const raw = fx("public-gempolin-summary.json");
+  Object.assign(raw.data, { request_count: 0, processed_weight_kg: "0.000", verified_weight_kg: "0.000" });
+  const zero = svc.buildGempolinDataset({ ...base, summary: s.gempolinSummaryResponseSchema.parse(raw) }, null, null);
+  assert.equal(zero.totals.processedKg, 0);
+  assert.equal(zero.totals.requestCount, 0);
+});
+
+test("wasteCategory treats non_organik and anorganik alike, unknown as null", () => {
+  assert.equal(svc.wasteCategory("non_organik").jenis, "anorganik");
+  assert.equal(svc.wasteCategory("anorganik").jenis, "anorganik");
+  assert.equal(svc.wasteCategory("organik").jenis, "organik");
+  assert.equal(svc.wasteCategory("b3"), null);
 });
 
 test("personal fields from the API never reach the dataset (BR-01)", () => {
@@ -289,7 +315,7 @@ test("composition endpoint wins, merges shared categories and labels verified we
   assert.deepEqual(ds.composition, [
     { jenis: "organik", label: "Organik (berat verifikasi)", totalTerolah: 60, persentase: 60 },
     { jenis: "anorganik", label: "Anorganik (berat verifikasi)", totalTerolah: 30, persentase: 30 },
-    { jenis: "residu", label: "Residu (berat verifikasi)", totalTerolah: 10, persentase: 10 },
+    { jenis: "lainnya", label: "Lainnya (berat verifikasi)", totalTerolah: 10, persentase: 10 },
   ]);
 });
 

@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import type { RtMonitoringRow } from "@/types/admin-dashboard";
-import { calculateParticipationRate, formatNumber } from "@/utils";
+import { calculateParticipationRate, formatNumber, formatPercentage } from "@/utils";
 
 interface DataQualityOverviewCardProps {
   rows: RtMonitoringRow[];
@@ -52,7 +52,7 @@ export default function DataQualityOverviewCard({
             </span>
             {lengkapPct !== null ? (
               <span className="font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-                {lengkapPct.toFixed(1)}% Lengkap
+                {formatPercentage(lengkapPct)} Lengkap
               </span>
             ) : (
               <Badge variant="light" color="gray" size="sm">
@@ -91,7 +91,7 @@ export default function DataQualityOverviewCard({
             <div className="rounded-xl border border-gray-100 bg-gray-50/70 px-3 py-2 dark:border-gray-800 dark:bg-white/[0.02]">
               <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                 <span className="size-2 rounded-full bg-amber-400" />
-                <span>Ditandai</span>
+                <span>Belum Lengkap</span>
               </div>
               <p className="mt-1 text-base font-bold text-amber-600 tabular-nums dark:text-amber-400">
                 {ditandaiCount}{" "}
@@ -133,7 +133,7 @@ export default function DataQualityOverviewCard({
             </span>
             <p className="mt-0.5 text-lg font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
               {rateMemilah !== null ? (
-                `${rateMemilah.toFixed(1)}%`
+                formatPercentage(rateMemilah)
               ) : (
                 <Badge
                   variant="light"
@@ -152,7 +152,7 @@ export default function DataQualityOverviewCard({
             </span>
             <p className="mt-0.5 text-lg font-bold text-brand-700 tabular-nums dark:text-brand-300">
               {rateMengolah !== null ? (
-                `${rateMengolah.toFixed(1)}%`
+                formatPercentage(rateMengolah)
               ) : (
                 <Badge
                   variant="light"

@@ -19,9 +19,13 @@ const wibMonth = (iso: string) => new Date(Date.parse(iso) + 7 * 3_600_000).toIS
 export function buildSinkronisasiDataset(sources: SourcesStatusResponse, nowIso: string): SinkronisasiDataset {
   const list = sources.data?.sources ?? [];
 
+  // Sumber "pending" (mis. Bank Sampah) belum diintegrasikan: tampil, tetapi tidak dihitung perlu tindakan.
+  const isPending = (s: (typeof list)[number]) => s.integration_mode === "pending";
+
   const items: SourceStatusItem[] = list.map((s) => {
     const info = SOURCE_INFO[s.code];
     const { period_start: start, period_end: end } = s.active;
+    const waktuTerbit = formatWibTimestamp(s.active.published_at ?? s.active.received_at);
     return {
       id: s.code,
       namaSumber: s.name,
@@ -29,11 +33,14 @@ export function buildSinkronisasiDataset(sources: SourcesStatusResponse, nowIso:
       frekuensi: info?.frekuensi ?? "-",
       periodeLaporan: start && end ? `${formatWibDate(start)} – ${formatWibDate(end)}` : s.active.available ? "Snapshot terbaru" : "-",
       waktuSumber: s.active.source_updated_at ? formatWibTimestamp(s.active.source_updated_at) : "Tidak diketahui",
-      waktuImpor: formatWibTimestamp(s.active.published_at ?? s.active.received_at),
+      waktuImpor: waktuTerbit,
+      // shortcut: "Terkini" = data aktif tersedia, tanpa ambang keterlambatan; ganti setelah TBD-11 diputuskan.
       status: s.active.available ? "mutakhir" : "perlu_pembaruan",
-      keterangan: s.active.available
-        ? "Data aktif dan tampil di dashboard."
-        : "Belum ada data aktif dari sumber ini.",
+      keterangan: isPending(s)
+        ? "Belum tersedia: integrasi sumber ini belum dijalankan."
+        : s.active.available
+          ? `Data aktif terbit ${waktuTerbit} dan tampil di dashboard.`
+          : "Belum ada data aktif dari sumber ini.",
       href: info?.href,
     };
   });
@@ -60,13 +67,14 @@ export function buildSinkronisasiDataset(sources: SourcesStatusResponse, nowIso:
   );
 
   const month = wibMonth(nowIso);
-  const sumberPerluPembaruan = items.filter((i) => i.status === "perlu_pembaruan").length;
+  const integrated = list.filter((s) => !isPending(s));
+  const sumberPerluPembaruan = integrated.filter((s) => !s.active.available).length;
 
   return {
     stats: {
       statusSistem: sumberPerluPembaruan > 0 ? "perlu_tindakan" : "normal",
-      totalSumber: items.length,
-      sumberMutakhir: items.length - sumberPerluPembaruan,
+      totalSumber: integrated.length,
+      sumberMutakhir: integrated.length - sumberPerluPembaruan,
       sumberPerluPembaruan,
       totalImporBulanIni: list.filter(
         (s) => s.latest_attempt?.received_at && wibMonth(s.latest_attempt.received_at) === month,

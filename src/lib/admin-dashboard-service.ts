@@ -15,11 +15,12 @@ import { calculateParticipationRate } from "@/utils/calculations";
 import { formatWibDate, formatWibTimestamp } from "@/utils/formatters";
 import { importStatusLabel } from "@/lib/import/schemas";
 
+// null = endpoint gagal; halaman tetap tampil dengan bagian lain (NFR-22).
 export interface AdminDashboardInput {
-  summary: SummaryResponse;
-  sources: SourcesStatusResponse;
-  demographyRt: DemographyResponse;
-  gempolinRt: GempolinByRegionResponse;
+  summary: SummaryResponse | null;
+  sources: SourcesStatusResponse | null;
+  demographyRt: DemographyResponse | null;
+  gempolinRt: GempolinByRegionResponse | null;
 }
 
 const SOURCE_TYPES: Record<string, { source: DataSourceType; label: string }> = {
@@ -32,14 +33,15 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
   statuses: DataSourceStatus[];
   rows: RtMonitoringRow[];
 } {
-  const list = (sources.data?.sources ?? []).filter((s) => s.active.dataset_type in SOURCE_TYPES);
+  const list = (sources?.data?.sources ?? []).filter((s) => s.active.dataset_type in SOURCE_TYPES);
   const attempts = list.flatMap((s) => (s.latest_attempt ? [s.latest_attempt] : []));
   const lastReceived = attempts
     .map((a) => a.received_at)
     .filter((d): d is string => Boolean(d))
     .sort()
     .at(-1);
-  const gem = summary.data?.gempolin;
+  // BR-07: sumber tidak tersedia → null ("Data tidak tersedia"), bukan 0 kg.
+  const gem = summary?.meta.sources.gempolin.available ? (summary.data?.gempolin ?? null) : null;
 
   const statuses = list.flatMap((s): DataSourceStatus[] => {
     const type = SOURCE_TYPES[s.active.dataset_type];
@@ -61,11 +63,11 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
   });
 
   const gemByRt = new Map(
-    (gempolinRt.data?.regions ?? []).map((r) => [`${r.region.rw}-${r.region.rt}`, r]),
+    (gempolinRt?.meta.source.available ? (gempolinRt.data?.regions ?? []) : []).map((r) => [`${r.region.rw}-${r.region.rt}`, r]),
   );
-  const updated = formatWibTimestamp(demographyRt.meta.source.received_at);
+  const updated = formatWibTimestamp(demographyRt?.meta.source.received_at);
 
-  const demographyRows = (demographyRt.data?.regions ?? []).flatMap(({ region, counts, complete }): RtMonitoringRow[] => {
+  const demographyRows = (demographyRt?.meta.source.available ? (demographyRt.data?.regions ?? []) : []).flatMap(({ region, counts, indicators, complete }): RtMonitoringRow[] => {
     if (!region.rw || !region.rt) return [];
     const g = gemByRt.get(`${region.rw}-${region.rt}`);
     return [
@@ -80,8 +82,12 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
         totalWarga: counts.residents_total,
         rumahMemilah: counts.houses_sorting,
         rumahMengolah: counts.houses_processing,
-        partisipasiMemilahPct: calculateParticipationRate(counts.houses_sorting, counts.houses_total),
-        partisipasiMengolahPct: calculateParticipationRate(counts.houses_processing, counts.houses_total),
+        partisipasiMemilahPct: indicators.houses_sorting.available
+          ? calculateParticipationRate(counts.houses_sorting, counts.houses_total)
+          : null,
+        partisipasiMengolahPct: indicators.houses_processing.available
+          ? calculateParticipationRate(counts.houses_processing, counts.houses_total)
+          : null,
         gempolinRequests: g?.request_count ?? null,
         gempolinProcessedKg: g?.processed_weight_kg ?? null,
         statusKualitas: counts.houses_total === 0 ? "kosong" : complete ? "lengkap" : "ditandai",
@@ -92,7 +98,7 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
 
   // RT yang hanya ada di Gempolin tetap tampil; demografinya null, bukan 0 (BR-07).
   const demographyIds = new Set(demographyRows.map((r) => r.id));
-  const gempolinUpdated = formatWibTimestamp(gempolinRt.meta.source.received_at);
+  const gempolinUpdated = formatWibTimestamp(gempolinRt?.meta.source.received_at);
   const gempolinOnlyRows = [...gemByRt].flatMap(([id, g]): RtMonitoringRow[] => {
     if (!g.region.rw || !g.region.rt || demographyIds.has(id)) return [];
     return [
@@ -119,11 +125,12 @@ export function buildAdminDashboard({ summary, sources, demographyRt, gempolinRt
 
   return {
     metrics: {
-      totalRequests: gem?.request_count ?? 0,
-      totalProcessedWeightKg: gem?.processed_weight_kg ?? 0,
-      verifiedWeightKg: gem?.verified_weight_kg ?? 0,
-      flaggedRowsCount: attempts.reduce((n, a) => n + a.flagged_rows, 0),
-      rejectedRowsCount: attempts.reduce((n, a) => n + a.rejected_rows, 0),
+      totalRequests: gem?.request_count ?? null,
+      totalProcessedWeightKg: gem?.processed_weight_kg ?? null,
+      verifiedWeightKg: gem?.verified_weight_kg ?? null,
+      // Belum ada riwayat impor → null, bukan 0 baris.
+      flaggedRowsCount: attempts.length > 0 ? attempts.reduce((n, a) => n + a.flagged_rows, 0) : null,
+      rejectedRowsCount: attempts.length > 0 ? attempts.reduce((n, a) => n + a.rejected_rows, 0) : null,
       lastImportDate: lastReceived ? formatWibTimestamp(lastReceived) : "-",
     },
     statuses,

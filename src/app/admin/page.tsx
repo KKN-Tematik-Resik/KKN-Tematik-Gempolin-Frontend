@@ -13,6 +13,7 @@ import {
   getSourcesStatus,
   getSummary,
 } from "@/lib/api/report";
+import { ApiError } from "@/lib/api/client";
 import { requireToken, withAuthRedirect } from "@/lib/auth/dal";
 
 export const metadata: Metadata = {
@@ -21,13 +22,23 @@ export const metadata: Metadata = {
     "Monitoring Operasional, Status Integrasi Sumber Data, dan Kelengkapan Data Wilayah Kelurahan Gempolsari",
 };
 
+/** Satu endpoint gagal → null agar bagian lain tetap tampil (NFR-22); 401 tetap ke login. */
+async function optional<T>(promise: Promise<T>): Promise<T | null> {
+  try {
+    return await withAuthRedirect(promise);
+  } catch (error) {
+    if (error instanceof ApiError) return null;
+    throw error;
+  }
+}
+
 export default async function AdminDashboardPage() {
   const token = await requireToken();
   const [summary, sources, demographyRt, gempolinRt] = await Promise.all([
-    withAuthRedirect(getSummary({}, token)),
-    withAuthRedirect(getSourcesStatus(token)),
-    withAuthRedirect(getDemographyParticipation({ level: "rt" }, token)),
-    withAuthRedirect(getGempolinByRegion({ level: "rt" }, token)),
+    optional(getSummary({}, token)),
+    optional(getSourcesStatus(token)),
+    optional(getDemographyParticipation({ level: "rt" }, token)),
+    optional(getGempolinByRegion({ level: "rt" }, token)),
   ]);
   const { metrics, statuses, rows } = buildAdminDashboard({ summary, sources, demographyRt, gempolinRt });
 

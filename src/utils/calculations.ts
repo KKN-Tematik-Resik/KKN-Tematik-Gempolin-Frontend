@@ -115,13 +115,18 @@ export function getParticipationColor(
 }
 
 /**
- * Format persentase untuk tampilan UI (menambahkan class tabular-nums)
+ * Format persentase satu desimal sesuai locale ("85,4%" untuk id-ID). Sisi publik meneruskan
+ * locale aktif (FS-10); antarmuka internal memakai bawaan id-ID.
  */
-export function formatPercentage(percentage: number | null): string {
+export function formatPercentage(percentage: number | null, locale = "id-ID"): string {
   if (percentage === null) {
     return "Data tidak tersedia";
   }
-  return `${percentage.toFixed(1)}%`;
+  return new Intl.NumberFormat(locale, {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(percentage / 100);
 }
 
 /**

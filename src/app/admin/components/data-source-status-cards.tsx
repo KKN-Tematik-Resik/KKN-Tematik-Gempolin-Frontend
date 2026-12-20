@@ -116,7 +116,7 @@ export default function DataSourceStatusCards({
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <dt className="text-gray-500 dark:text-gray-400">
-                      Terakhir Impor
+                      Upaya impor terakhir
                     </dt>
                     <dd className="text-end font-medium text-gray-800 tabular-nums dark:text-gray-200">
                       {item.lastImportAt}

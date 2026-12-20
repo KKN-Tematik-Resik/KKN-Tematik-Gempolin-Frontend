@@ -152,11 +152,11 @@ export default function SyncAuditTable({
     <Card className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs lg:p-6 dark:border-gray-800 dark:bg-white/3">
       <div className="flex flex-col gap-1 border-b border-gray-100 pb-4 dark:border-gray-800">
         <h3 className="text-base font-semibold text-gray-800 sm:text-lg dark:text-white/90">
-          Riwayat Pembaruan &amp; Audit Log Transaksi
+          Percobaan Terakhir per Sumber
         </h3>
         <p className="text-xs text-gray-500 sm:text-sm dark:text-gray-400">
-          Catatan riil setiap aktivitas impor berkas. Seluruh transaksi bersifat
-          atomik dengan rollback penuh apabila ditemukan kesalahan.
+          Percobaan impor terakhir per sumber, termasuk yang gagal. Riwayat
+          lengkap setiap impor belum dikirim oleh sumber data.
         </p>
       </div>
 
@@ -229,7 +229,7 @@ export default function SyncAuditTable({
                 isHeader
                 className="whitespace-nowrap py-3.5 ps-4 pe-4 text-start"
               >
-                Waktu Impor (WIB)
+                Upaya Impor (WIB)
               </TableCell>
               <TableCell
                 isHeader

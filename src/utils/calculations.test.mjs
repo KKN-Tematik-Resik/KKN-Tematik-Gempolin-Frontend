@@ -51,7 +51,8 @@ test("getParticipationColor returns WCAG-compliant colors", () => {
 });
 
 test("formatPercentage formats numbers and null safely", () => {
-  assert.equal(formatPercentage(85.42), "85.4%");
-  assert.equal(formatPercentage(0), "0.0%");
+  assert.equal(formatPercentage(85.42), "85,4%");
+  assert.equal(formatPercentage(0), "0,0%");
+  assert.equal(formatPercentage(85.42, "en"), "85.4%");
   assert.equal(formatPercentage(null), "Data tidak tersedia");
 });

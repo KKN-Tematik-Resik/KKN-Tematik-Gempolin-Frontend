@@ -29,6 +29,7 @@ export default async function DemografiPage() {
     map.meta.geometry_available !== false && map.data?.geojson
       ? toRtFeatureCollection(map.data.geojson)
       : null;
+  // Meta diteruskan agar flag `available` indikator dihormati seperti peta publik (BR-07).
   // Di-spread karena prop opsionalnya baru ditambahkan ke DemografiClientProps saat integrasi Sprint 3.
   const sourceProps = {
     demografiSource: buildDemografiSourceStatus(sources, map.meta.source),
@@ -40,7 +41,7 @@ export default async function DemografiPage() {
       <PageBreadcrumb pageTitle="Demografi & 6 Indikator Partisipasi" />
       <DemografiClient
         initialData={buildDemografiDataset(regions, map.meta.source)}
-        records={toParticipationRecords(regions)}
+        records={toParticipationRecords(regions, map.meta)}
         geojson={geojson}
         {...sourceProps}
       />

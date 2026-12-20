@@ -57,6 +57,26 @@ test("zero denominator gives null not 0 (BR-07)", () => {
   assert.equal(vm.demografi.indicators.rumahMemilah.percentage, null);
 });
 
+test("indicator available:false gives null even with a denominator", () => {
+  const raw = fx("public-summary.json");
+  raw.data.demography_and_participation.regions[0].indicators.houses_sorting.available = false;
+  const vm = svc.buildPublicDashboard({ summary: s.summaryResponseSchema.parse(raw), trend, byRegion }, D);
+  assert.equal(vm.demografi.indicators.rumahMemilah.percentage, null);
+  assert.notEqual(vm.demografi.indicators.rumahMengolah.percentage, null);
+});
+
+test("composition: anorganik = non_organik; incomplete or unknown category gives null", () => {
+  const item = (category, kg) => ({ category, verified_weight_kg: kg });
+  assert.deepEqual(svc.splitComposition([item("organik", 6), item("anorganik", 4)], 10), { organikKg: 6, nonOrganikKg: 4 });
+  assert.deepEqual(svc.splitComposition([item("organik", 6), item("non_organik", 4)], 10), { organikKg: 6, nonOrganikKg: 4 });
+  const none = { organikKg: null, nonOrganikKg: null };
+  assert.deepEqual(svc.splitComposition([item("organik", 6), item("b3", 4)], 10), none);
+  assert.deepEqual(svc.splitComposition([], 10), none); // array kosong bukan 0 kg
+  assert.deepEqual(svc.splitComposition([item("organik", 6)], 10), none); // tidak cocok dengan berat terverifikasi
+  assert.deepEqual(svc.splitComposition([], 0), { organikKg: 0, nonOrganikKg: 0 }); // nol sah
+  assert.deepEqual(svc.splitComposition(undefined, 10), none);
+});
+
 test("partial coverage marks stale", () => {
   const raw = fx("public-summary.json");
   raw.meta.sources.gempolin.coverage = { status: "partial" };

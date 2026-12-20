@@ -1,4 +1,5 @@
 import type { RtMonitoringRow } from "@/types/admin-dashboard";
+import { formatPercentage } from "@/utils/calculations";
 
 export type SortKey =
   | "rw"
@@ -16,14 +17,13 @@ export interface SortState {
 
 export const QUALITY_LABEL: Record<RtMonitoringRow["statusKualitas"], string> = {
   lengkap: "Lengkap",
-  ditandai: "Ditandai",
+  ditandai: "Belum Lengkap",
   kosong: "Kosong",
 };
 
 /** Teks gabungan semua kolom tabel, dalam format yang sama dengan tampilan, untuk pencarian global. */
 export function getRowSearchText(row: RtMonitoringRow): string {
-  const pct = (value: number | null) =>
-    value !== null ? `${value.toFixed(1)}%` : "";
+  const pct = (value: number | null) => (value !== null ? formatPercentage(value) : "");
   return [
     row.rw,
     row.rt,

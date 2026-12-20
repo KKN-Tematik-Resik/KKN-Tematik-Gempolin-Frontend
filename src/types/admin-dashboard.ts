@@ -15,12 +15,13 @@ export interface DataSourceStatus {
   isOutdated: boolean;
 }
 
+// null = sumber tidak tersedia / belum ada impor (BR-07), berbeda dari 0 yang sah.
 export interface OperationalMetrics {
-  totalRequests: number;
-  totalProcessedWeightKg: number;
-  verifiedWeightKg: number;
-  flaggedRowsCount: number;
-  rejectedRowsCount: number;
+  totalRequests: number | null;
+  totalProcessedWeightKg: number | null;
+  verifiedWeightKg: number | null;
+  flaggedRowsCount: number | null;
+  rejectedRowsCount: number | null;
   lastImportDate: string;
 }
 

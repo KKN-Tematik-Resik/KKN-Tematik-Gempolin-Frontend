@@ -258,6 +258,7 @@ export const sourcesStatusResponseSchema = envelope(
       z.object({
         code: z.string(),
         name: z.string(),
+        integration_mode: z.string().optional(), // "pending" = sumber belum diintegrasikan
         active: sourceMetaSchema,
         latest_attempt: z
           .object({
