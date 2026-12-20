@@ -303,7 +303,7 @@ export default function ArticleTable({
                   </TableCell>
 
                   <TableCell className="py-3.5 ps-3 pe-4 text-end">
-                    <div className="flex items-center justify-end gap-2">
+                    <div className="relative flex items-center justify-end gap-2">
                       <Link
                         href={`/aktivitas/${article.slug}`}
                         target="_blank"

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Map as MapLibreMap, MapLayerMouseEvent, LayerSpecification, StyleSpecification } from "maplibre-gl";
-import { getParticipationColor } from "@/utils/calculations";
+import { formatPercentage, getParticipationColor } from "@/utils/calculations";
 import type { SpatialSummaryItem } from "@/types/spatial";
 import type { RtFeatureCollection } from "@/lib/spatial-service";
 import { useTheme } from "@/context/theme-context";
@@ -153,9 +153,10 @@ function buildFillColorExpression(
   if (!records.length) return ["to-color", neutral];
   const visible = new Map(items.map((item) => [item.rw + item.rt, item]));
   const colors: unknown[] = ["match", ["concat", ["get", "RW"], ["get", "RT"]]];
-  for (const { rw, rt } of records) {
-    const item = visible.get(rw + rt);
-    colors.push(rw + rt, item ? getParticipationColor(item.participationClass, isDark) : "transparent");
+  const labels = new Set(records.map(({ rw, rt }) => rw + rt));
+  for (const label of labels) {
+    const item = visible.get(label);
+    colors.push(label, item ? getParticipationColor(item.participationClass, isDark) : "transparent");
   }
   return [...colors, neutral];
 }
@@ -559,7 +560,7 @@ export default function SpatialMapInner({
               {hoverItem.statusLabel}
             </span>
             <span className="font-bold text-gray-900 text-xs tabular-nums dark:text-white">
-              {hoverItem.percentage !== null ? `${hoverItem.percentage.toFixed(1)}%` : null}
+              {hoverItem.percentage !== null ? formatPercentage(hoverItem.percentage) : null}
             </span>
           </div>
           {hoverItem.percentage !== null ? (

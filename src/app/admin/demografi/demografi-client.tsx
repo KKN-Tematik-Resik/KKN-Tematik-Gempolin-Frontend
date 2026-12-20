@@ -20,7 +20,7 @@ import type {
   ObjekType,
 } from "@/types/demografi";
 import type { ParticipationIndicatorKey, RtParticipationRecord } from "@/types/spatial";
-import { aggregateDemografiMetrics, calculateParticipationRate, formatNumber } from "@/utils";
+import { aggregateDemografiMetrics, calculateMetricsRate, formatNumber } from "@/utils";
 import React, { useMemo, useState } from "react";
 import { z } from "zod";
 
@@ -104,39 +104,41 @@ export default function DemografiClient({
   // State lokal untuk interaksi peta spasial
   const [selectedRt, setSelectedRt] = useState<SelectedRtInfo | null>(null);
 
+  // Sumber tanpa statistik RT dapat tetap mengirim wilayah dan hitungan mentah.
+  const dataRw = useMemo(
+    () => records.length > 0 ? initialData.daftarRw.filter((rw) => rw.daftarRt.length > 0) : [],
+    [initialData.daftarRw, records.length],
+  );
+  const summary = dataRw.length > 0 ? initialData.summary : null;
+
   // Opsi dropdown RW
   const rwOptions = useMemo(() => {
-    return initialData.daftarRw.map((rw) => ({
+    return dataRw.map((rw) => ({
       value: rw.kodeRw.replace(/\s+/g, "").toLowerCase(),
       label: rw.namaRw,
     }));
-  }, [initialData.daftarRw]);
+  }, [dataRw]);
 
   // Saring data berdasarkan RW yang dipilih untuk indikator aktif
   const filteredRwList = useMemo(() => {
     if (!selectedRw || selectedRw === "all") {
-      return initialData.daftarRw;
+      return dataRw;
     }
-    return initialData.daftarRw.filter(
+    return dataRw.filter(
       (rw) =>
         rw.kodeRw.replace(/\s+/g, "").toLowerCase() ===
         selectedRw.replace(/\s+/g, "").toLowerCase(),
     );
-  }, [initialData.daftarRw, selectedRw]);
+  }, [dataRw, selectedRw]);
 
   // Agregasi capaian indikator aktif
   const activeMetrics = useMemo(() => {
     const list = filteredRwList.map((rw) => rw[activeObjek]);
-    const summary = aggregateDemografiMetrics(list);
-    const rateMemilah = calculateParticipationRate(summary.memilah, summary.terdata);
-    const rateMengolah = calculateParticipationRate(summary.mengolah, summary.terdata);
-
+    const metrics = aggregateDemografiMetrics(list);
     return {
-      terdata: summary.terdata,
-      memilah: summary.memilah,
-      mengolah: summary.mengolah,
-      rateMemilah,
-      rateMengolah,
+      ...metrics,
+      rateMemilah: calculateMetricsRate(metrics, "memilah"),
+      rateMengolah: calculateMetricsRate(metrics, "mengolah"),
     };
   }, [filteredRwList, activeObjek]);
 
@@ -207,7 +209,7 @@ export default function DemografiClient({
     ...DEMOGRAFI_SOURCE,
     periodeLaporan: initialData.label,
   };
-  const sourceStatus = source.status === "mutakhir" ? "Terkini" : "Perlu Diperbarui";
+  const sourceStatus = source.status === "mutakhir" ? "Aktif" : "Perlu Diperbarui";
   const importSubtitle = [
     `Periode aktif: ${source.periodeLaporan}`,
     demografiSource ? sourceStatus : null,
@@ -239,21 +241,21 @@ export default function DemografiClient({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
         <MetricCard
           title="Total Rumah Terdata"
-          value={initialData.summary.rumah.terdata}
+          value={summary?.rumah.terdata ?? null}
           unit="Rumah"
-          sublabel={`Tercatat di ${initialData.daftarRw.length} RW Kelurahan Gempolsari`}
+          sublabel={summary ? `Tercatat di ${dataRw.length} RW Kelurahan Gempolsari` : undefined}
           icon={<BoxIcon className="size-5" />}
         />
         <MetricCard
           title="Total Kepala Keluarga (KK)"
-          value={initialData.summary.kk.terdata}
+          value={summary?.kk.terdata ?? null}
           unit="KK"
           sublabel="Kepala Keluarga terdaftar resmi"
           icon={<UsersIcon className="size-5" />}
         />
         <MetricCard
           title="Total Warga Terdata (Jiwa)"
-          value={initialData.summary.warga.terdata}
+          value={summary?.warga.terdata ?? null}
           unit="Jiwa"
           sublabel="Penduduk terdata di sistem pilah-olah"
           icon={<UserCircleIcon className="size-5" />}
@@ -402,7 +404,7 @@ export default function DemografiClient({
         </div>
       ) : (
         <DemografiHierarchyTable
-          dataRw={initialData.daftarRw}
+          dataRw={dataRw}
           activeObjek={activeObjek}
           selectedRwFilter={selectedRw}
         />

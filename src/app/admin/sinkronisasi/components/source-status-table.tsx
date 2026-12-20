@@ -14,6 +14,10 @@ export interface SourceStatusTableProps {
   sources: SourceStatusItem[];
 }
 
+function isPendingIntegration(id: string, status: SourceStatusItem["status"] | "belum_terintegrasi") {
+  return status === "belum_terintegrasi" || id === "bank_sampah";
+}
+
 export default function SourceStatusTable({ sources }: SourceStatusTableProps) {
   return (
     <Card className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs lg:p-6 dark:border-gray-800 dark:bg-white/3">
@@ -22,8 +26,7 @@ export default function SourceStatusTable({ sources }: SourceStatusTableProps) {
           Status Kemutakhiran per Sumber Data
         </h3>
         <p className="mt-0.5 text-xs text-gray-500 sm:text-sm dark:text-gray-400">
-          Pemantauan berkala dengan pemisahan periode data, waktu sumber
-          lapangan, dan waktu impor sistem
+          Periode laporan, waktu pembaruan di sumber, dan waktu sistem menerima data aktif.
         </p>
       </div>
 
@@ -53,7 +56,7 @@ export default function SourceStatusTable({ sources }: SourceStatusTableProps) {
                 isHeader
                 className="whitespace-nowrap px-4 py-3.5 text-start"
               >
-                Waktu Impor (WIB)
+                Data Aktif Diterima (WIB)
               </TableCell>
               <TableCell
                 isHeader
@@ -79,7 +82,7 @@ export default function SourceStatusTable({ sources }: SourceStatusTableProps) {
                     <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                       {item.kategori} · Siklus: {item.frekuensi}
                     </p>
-                    <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+                    <p className="mt-1 text-xs text-gray-700 tabular-nums dark:text-gray-300">
                       {item.keterangan}
                     </p>
                   </div>
@@ -95,17 +98,21 @@ export default function SourceStatusTable({ sources }: SourceStatusTableProps) {
                   {item.waktuSumber}
                 </TableCell>
 
-                {/* BR-11: Waktu 3 — Waktu Impor Sistem */}
+                {/* BR-11: Waktu penerimaan data aktif, terpisah dari waktu terbit */}
                 <TableCell className="whitespace-nowrap px-4 py-4 text-xs tabular-nums text-gray-600 dark:text-gray-400">
                   {item.waktuImpor}
                 </TableCell>
 
                 {/* Status */}
                 <TableCell className="whitespace-nowrap py-4 ps-4 pe-4 text-end">
-                  {item.status === "mutakhir" ? (
+                  {isPendingIntegration(item.id, item.status) ? (
+                    <Badge variant="light" color="gray" size="sm">
+                      Belum terintegrasi
+                    </Badge>
+                  ) : item.status === "mutakhir" ? (
                     <Badge variant="light" color="success" size="sm">
                       <CheckCircleIcon className="size-3" />
-                      <span>Terkini</span>
+                      <span>Aktif</span>
                     </Badge>
                   ) : (
                     <Badge variant="light" color="warning" size="sm">
