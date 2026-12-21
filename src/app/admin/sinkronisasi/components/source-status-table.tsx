@@ -14,8 +14,8 @@ export interface SourceStatusTableProps {
   sources: SourceStatusItem[];
 }
 
-function isPendingIntegration(id: string, status: SourceStatusItem["status"] | "belum_terintegrasi") {
-  return status === "belum_terintegrasi" || id === "bank_sampah";
+function isPendingIntegration(status: SourceStatusItem["status"] | "belum_terintegrasi") {
+  return status === "belum_terintegrasi";
 }
 
 export default function SourceStatusTable({ sources }: SourceStatusTableProps) {
@@ -105,7 +105,7 @@ export default function SourceStatusTable({ sources }: SourceStatusTableProps) {
 
                 {/* Status */}
                 <TableCell className="whitespace-nowrap py-4 ps-4 pe-4 text-end">
-                  {isPendingIntegration(item.id, item.status) ? (
+                  {isPendingIntegration(item.status) ? (
                     <Badge variant="light" color="gray" size="sm">
                       Belum terintegrasi
                     </Badge>
