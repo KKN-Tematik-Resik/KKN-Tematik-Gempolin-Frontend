@@ -22,7 +22,9 @@ export function toActionError(
 
   const fieldErrors: Record<string, string> = {};
   for (const field of Object.keys(error.fieldErrors)) {
-    if (fieldMessages[field]) fieldErrors[field] = fieldMessages[field];
+    // Laravel melaporkan kesalahan berkas per indeks, misalnya gallery_images.0.
+    const key = Object.hasOwn(fieldMessages, field) ? field : field.replace(/\.\d+$/, "");
+    if (Object.hasOwn(fieldMessages, key)) fieldErrors[key] = fieldMessages[key];
   }
   return Object.keys(fieldErrors).length > 0
     ? { ok: false, message, fieldErrors }

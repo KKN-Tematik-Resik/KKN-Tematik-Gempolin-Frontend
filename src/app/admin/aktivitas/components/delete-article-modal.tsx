@@ -16,7 +16,7 @@ import type { ArticleRecord } from "@/types/article";
 interface DeleteArticleModalProps {
   articleData: ArticleRecord | null;
   onClose: () => void;
-  onConfirm: (id: string) => void;
+  onConfirm: (id: number) => void;
 }
 
 export default function DeleteArticleModal({

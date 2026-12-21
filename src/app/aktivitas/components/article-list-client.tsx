@@ -1,71 +1,47 @@
 "use client";
 
+import ArticleCoverPlaceholder from "@/components/shared/article-cover-placeholder";
+import ArticlePagination from "@/components/shared/article-pagination";
 import { Badge } from "@/components/ui/badge";
+import { useArticleFilters } from "@/hooks/use-article-filters";
 import { Link } from "@/i18n/navigation";
 import { MapIcon, RegenerateIcon, SearchIcon } from "@/icons";
 import { useDynamicTranslations } from "@/lib/dynamic-translate";
-import type { ArticleCategory, PublicArticleSummary } from "@/types/article";
+import type { PublicArticleList } from "@/types/article";
+import { cn } from "@/utils";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
-import { useMemo, useState } from "react";
-
-interface ArticleListClientProps {
-  articles: PublicArticleSummary[];
-  categories: ArticleCategory[];
-}
+import { useMemo } from "react";
 
 export default function ArticleListClient({
   articles,
-  categories,
-}: ArticleListClientProps) {
+  options,
+  pagination,
+}: PublicArticleList) {
   const locale = useLocale();
   const t = useTranslations("public.articles");
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const { search, setSearch, category, location, change, reset, setPage, isPending } =
+    useArticleFilters();
+  const isFiltered = Boolean(category || search || location);
 
   const dynamicTexts = useMemo(() => {
-    const items: string[] = [];
+    const items = [...options.categories, ...options.locations];
     for (const article of articles) {
       items.push(
         article.title,
-        article.excerpt,
+        article.excerpt ?? "",
         article.location,
         article.publishedAtWib,
         article.category,
       );
     }
     return items;
-  }, [articles]);
+  }, [articles, options]);
 
   const tr = useDynamicTranslations(dynamicTexts, locale);
 
-  const filteredArticles = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return articles.filter((item) => {
-      if (selectedCategory !== "all" && item.category !== selectedCategory) {
-        return false;
-      }
-      if (!query) return true;
-      return (
-        item.title.toLowerCase().includes(query) ||
-        tr(item.title).toLowerCase().includes(query) ||
-        item.location.toLowerCase().includes(query) ||
-        tr(item.location).toLowerCase().includes(query) ||
-        item.category.toLowerCase().includes(query) ||
-        tr(item.category).toLowerCase().includes(query)
-      );
-    });
-  }, [articles, selectedCategory, searchQuery, tr]);
-
-  const isFiltered = selectedCategory !== "all" || searchQuery.trim() !== "";
-
-  const handleReset = () => {
-    setSelectedCategory("all");
-    setSearchQuery("");
-  };
-
   return (
-    <div data-no-translate="true" className="space-y-6">
+    <div aria-busy={isPending} data-no-translate="true" className="space-y-6">
       {/* Header & Pencarian Ringkas */}
       <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-gray-900">
         <div className="flex flex-col gap-4 border-b border-gray-100 pb-4 lg:flex-row lg:items-center lg:justify-between dark:border-gray-800">
@@ -79,24 +55,36 @@ export default function ArticleListClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-60 flex-1 sm:flex-none">
+            <div className="relative w-full sm:w-60">
               <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-gray-400">
                 <SearchIcon className="size-4" />
               </span>
               <input
                 type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
                 placeholder={t("searchPlaceholder")}
                 aria-label={t("searchAria")}
                 className="h-10 w-full rounded-lg border border-gray-200 bg-white ps-9 pe-3 text-sm text-gray-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
               />
             </div>
 
+            <select
+              aria-label={t("location")}
+              value={location}
+              onChange={(e) => change("location", e.target.value)}
+              className="h-10 w-full min-w-0 rounded-lg border border-gray-200 bg-white ps-3 pe-8 text-sm text-gray-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:w-48 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-brand-400"
+            >
+              <option value="">{t("allLocations")}</option>
+              {options.locations.map((item) => (
+                <option key={item} value={item}>{tr(item)}</option>
+              ))}
+            </select>
+
             {isFiltered && (
               <button
                 type="button"
-                onClick={handleReset}
+                onClick={reset}
                 className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm font-medium text-gray-700 transition hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
               >
                 <RegenerateIcon className="size-4 text-gray-500 dark:text-gray-400" />
@@ -108,46 +96,37 @@ export default function ArticleListClient({
 
         {/* Filter Kategori */}
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            aria-pressed={selectedCategory === "all"}
-            onClick={() => setSelectedCategory("all")}
-            className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
-              selectedCategory === "all"
-                ? "bg-brand-700 text-white dark:bg-brand-700"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-            }`}
-          >
-            {t("allCategories")}
-          </button>
-          {categories.map((cat) => (
+          {["", ...options.categories].map((cat) => (
             <button
               key={cat}
               type="button"
-              aria-pressed={selectedCategory === cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
-                selectedCategory === cat
-                  ? "bg-brand-700 text-white dark:bg-brand-700"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-              }`}
+              aria-pressed={category === cat}
+              onClick={() => change("category", cat)}
+              className={cn(
+                "min-h-10 max-w-full rounded-lg px-3 py-1.5 text-xs font-semibold wrap-anywhere transition sm:text-sm",
+                category === cat
+                  ? "bg-brand-700 text-white dark:bg-brand-700 dark:text-white"
+                  : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700",
+              )}
             >
-              {tr(cat)}
+              {cat ? tr(cat) : t("allCategories")}
             </button>
           ))}
         </div>
       </section>
 
       {/* Daftar Aktivitas */}
-      {filteredArticles.length === 0 ? (
+      {articles.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center dark:border-gray-700 dark:bg-gray-900">
           <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            {articles.length === 0 ? t("emptyPublished") : t("emptySearch")}
+            {pagination.currentPage > pagination.lastPage
+              ? t("missingPage")
+              : isFiltered ? t("emptySearch") : t("emptyPublished")}
           </p>
           {isFiltered && (
             <button
               type="button"
-              onClick={handleReset}
+              onClick={reset}
               className="mt-3 min-h-10 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-400"
             >
               {t("showAll")}
@@ -156,9 +135,9 @@ export default function ArticleListClient({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredArticles.map((article) => {
+          {articles.map((article) => {
             const titleText = tr(article.title);
-            const excerptText = tr(article.excerpt);
+            const excerptText = tr(article.excerpt ?? "");
             const locationText = tr(article.location);
             const dateText = tr(article.publishedAtWib);
             const categoryText = tr(article.category);
@@ -167,16 +146,20 @@ export default function ArticleListClient({
               <Link
                 key={article.id}
                 href={`/aktivitas/${article.slug}`}
+                prefetch={false} // GET detail dihitung sebagai klik di backend
                 className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-theme-md dark:border-gray-800 dark:bg-gray-900 dark:hover:border-brand-700"
               >
                 <div className="relative aspect-video w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
-                  <Image
-                    src={article.coverImage}
-                    alt={titleText}
-                    fill
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
+                  {article.coverImageUrl ? (
+                    <Image
+                      src={article.coverImageUrl}
+                      alt={titleText}
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      unoptimized
+                      className="object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  ) : <ArticleCoverPlaceholder />}
                 </div>
 
                 <div className="flex flex-1 flex-col justify-between p-5">
@@ -205,6 +188,8 @@ export default function ArticleListClient({
           })}
         </div>
       )}
+
+      <ArticlePagination pagination={pagination} onPageChange={setPage} />
     </div>
   );
 }

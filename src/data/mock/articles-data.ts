@@ -1,6 +1,4 @@
-import type { ArticleRecord } from "@/types/article";
-
-export const mockArticlesData: ArticleRecord[] = [
+export const mockArticlesData = [
   {
     id: "art-001",
     slug: "panduan-pilah-sampah-organik-dan-non-organik-dari-rumah",

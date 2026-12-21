@@ -1,7 +1,8 @@
 import { Link } from "@/i18n/navigation";
 import { ArrowLeftIcon, PageIcon } from "@/icons";
 import PublicLayout from "@/layout/public-layout";
-import { getPublishedPublicArticleBySlug } from "@/lib/article-service";
+import { fetchPublicArticleBySlug } from "@/lib/article-api";
+import type { PublicArticleDetail } from "@/types/article";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import ArticleDetailClient from "../components/article-detail-client";
@@ -14,7 +15,13 @@ export async function generateMetadata({
   params,
 }: ArticleDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const article = getPublishedPublicArticleBySlug(slug);
+  let article: PublicArticleDetail | null;
+  try {
+    article = await fetchPublicArticleBySlug(slug);
+  } catch {
+    // Halaman melempar galat yang sama (cache per request) dan menampilkan error.tsx.
+    return { title: "Aktivitas Publik | Gempolin Kelurahan Gempolsari" };
+  }
 
   if (!article) {
     return {
@@ -24,25 +31,23 @@ export async function generateMetadata({
     };
   }
 
+  const description = article.excerpt ?? undefined;
+  const images = article.coverImageUrl ? [{ url: article.coverImageUrl, alt: article.title }] : [];
+
   return {
     title: `${article.title} | Gempolin Kelurahan Gempolsari`,
-    description: article.excerpt,
+    description,
     openGraph: {
       title: article.title,
-      description: article.excerpt,
+      description,
       type: "article",
-      images: [
-        {
-          url: article.coverImage,
-          alt: article.title,
-        },
-      ],
+      images,
     },
     twitter: {
       card: "summary_large_image",
       title: article.title,
-      description: article.excerpt,
-      images: [article.coverImage],
+      description,
+      images,
     },
   };
 }
@@ -52,8 +57,10 @@ export default async function ArticleDetailPage({
   params,
 }: ArticleDetailPageProps) {
   const { slug } = await params;
-  const article = getPublishedPublicArticleBySlug(slug);
-  const t = await getTranslations("public.articles");
+  const [article, t] = await Promise.all([
+    fetchPublicArticleBySlug(slug),
+    getTranslations("public.articles"),
+  ]);
 
   return (
     <PublicLayout>
@@ -70,7 +77,7 @@ export default async function ArticleDetailPage({
           </p>
           <Link
             href="/aktivitas"
-            className="mt-6 inline-flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white transition hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-600"
+            className="mt-6 inline-flex h-10 items-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white transition hover:bg-brand-800 dark:bg-brand-700 dark:hover:bg-brand-800"
           >
             <ArrowLeftIcon className="size-4" />
             <span>{t("backToList")}</span>

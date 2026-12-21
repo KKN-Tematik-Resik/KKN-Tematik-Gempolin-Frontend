@@ -149,11 +149,8 @@
     "toggleSidebar": "Buka/Tutup Sidebar",
     "notifications": {
       "title": "Notifikasi",
-      "requestsPermission": "meminta izin untuk mengubah",
-      "project": "Proyek",
-      "minAgo": "{count} mnt lalu",
-      "hrAgo": "{count} jam lalu",
-      "viewAll": "Lihat Semua Notifikasi"
+      "close": "Tutup notifikasi",
+      "empty": "Belum ada notifikasi."
     }
   },
   "userDropdown": {
@@ -880,6 +877,36 @@
       }
     }
   },
+  "adminArticles": {
+    "total": "Total Aktivitas",
+    "breakdown": "{published, number} terbit · {draft, number} draf",
+    "list": "Daftar Aktivitas",
+    "search": "Cari judul aktivitas",
+    "category": "Kategori",
+    "location": "Lokasi",
+    "allCategories": "Semua Kategori",
+    "allLocations": "Semua Lokasi",
+    "status": "Status",
+    "allStatuses": "Semua Status",
+    "draft": "Draf",
+    "published": "Terbit",
+    "sort": "Urutkan aktivitas",
+    "latest": "Terbaru",
+    "mostClicked": "Klik terbanyak",
+    "reset": "Reset Filter",
+    "missingPage": "Halaman ini tidak tersedia.",
+    "emptySearch": "Tidak ada aktivitas yang sesuai.",
+    "empty": "Belum ada aktivitas tersimpan.",
+    "filterHint": "Coba ubah kata kunci atau filter.",
+    "addHint": "Gunakan tombol Tambah Aktivitas untuk membuat aktivitas baru.",
+    "author": "Penulis",
+    "editHint": "Perbarui isi dan status publikasi aktivitas.",
+    "createHint": "Simpan sebagai draf atau terbitkan di portal publik.",
+    "saving": "Menyimpan…",
+    "save": "Simpan Perubahan",
+    "saveDraft": "Simpan Draf",
+    "publish": "Simpan & Publikasikan"
+  },
   "public": {
     "brandSubtitle": "Kelurahan Gempolsari",
     "nav": {
@@ -926,6 +953,12 @@
       "searchAria": "Cari aktivitas",
       "reset": "Atur Ulang",
       "allCategories": "Semua",
+      "location": "Lokasi",
+      "allLocations": "Semua Lokasi",
+      "noCover": "Sampul belum tersedia",
+      "range": "Menampilkan {from}–{to} dari {total} aktivitas",
+      "missingPage": "Halaman ini tidak tersedia.",
+      "lastPage": "Ke halaman terakhir",
       "emptyPublished": "Belum ada aktivitas yang dipublikasikan.",
       "emptySearch": "Tidak ada aktivitas yang sesuai dengan pencarian.",
       "showAll": "Tampilkan semua aktivitas",

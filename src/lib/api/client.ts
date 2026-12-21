@@ -30,6 +30,8 @@ export interface ApiRequest<T> {
   query?: Record<string, string | number | boolean | null | undefined>;
   body?: Record<string, unknown> | FormData;
   token?: string;
+  /** GET publik yang tidak boleh di-cache (mis. dihitung per kunjungan). */
+  noStore?: boolean;
   timeoutMs?: number;
 }
 
@@ -79,7 +81,7 @@ export async function apiFetch<T>(req: ApiRequest<T>): Promise<T> {
 
   // Data publik sama untuk semua pengunjung → aman di-cache; data ber-token selalu segar.
   const cacheOptions =
-    method === "GET" && !req.token
+    method === "GET" && !req.token && !req.noStore
       ? { next: { revalidate: 300, tags: [REPORT_TAG] } }
       : { cache: "no-store" as const };
 

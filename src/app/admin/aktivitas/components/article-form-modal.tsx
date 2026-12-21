@@ -13,26 +13,26 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { UploadIcon, XIcon } from "@/icons";
-import type {
-  ArticleCategory,
-  ArticleFormValues,
-  ArticleRecord,
-} from "@/types/article";
+import type { ActionResult } from "@/lib/api/action-result";
+import { articleImageSchema, MAX_ARTICLE_GALLERY_IMAGES } from "@/lib/api/article-schemas";
+import type { ArticleFormValues, ArticleRecordDetail } from "@/types/article";
 import { cn } from "@/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { articleFormSchema, type ArticleFormData } from "./article-schema";
+import { articleEditSchema, articleFormFields, articleFormSchema, type ArticleFormData } from "./article-schema";
 
 interface ArticleFormModalProps {
+  categories: string[];
   mode: "create" | "edit";
-  articleData: ArticleRecord | null;
+  articleData: ArticleRecordDetail | null;
   onClose: () => void;
-  onSave: (values: ArticleFormValues, id?: string) => void;
+  onSave: (values: ArticleFormValues, id?: number) => Promise<ActionResult>;
 }
 
-const CATEGORIES: ArticleCategory[] = [
+const CATEGORIES = [
   "Edukasi",
   "Kegiatan Warga",
   "Pengumuman",
@@ -40,6 +40,7 @@ const CATEGORIES: ArticleCategory[] = [
 ];
 
 const DEMO_COVER_IMAGE = "/images/cards/card-01.png";
+const DEFAULT_AUTHOR_NAME = "Admin Kelurahan Gempolsari";
 
 function readImageAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -57,15 +58,23 @@ function readImageAsDataUrl(file: File): Promise<string> {
 }
 
 export default function ArticleFormModal({
+  categories: categoryOptions,
   mode,
   articleData,
   onClose,
   onSave,
 }: ArticleFormModalProps) {
+  const t = useTranslations("adminArticles");
   const isEdit = mode === "edit";
+  const formBody = useRef<HTMLDivElement>(null);
 
   const [isDraggingCover, setIsDraggingCover] = useState(false);
   const [isDraggingGallery, setIsDraggingGallery] = useState(false);
+  // Pratinjau data URL → berkas asli yang dikirim; gambar lama dari server tidak ada di sini.
+  const filesRef = useRef(new Map<string, File>());
+  const categories = Array.from(
+    new Set([...categoryOptions, ...CATEGORIES, ...(articleData ? [articleData.category] : [])]),
+  );
 
   // Modal dipasang ulang setiap dibuka, jadi defaultValues cukup dihitung sekali.
   const {
@@ -73,23 +82,30 @@ export default function ArticleFormModal({
     handleSubmit,
     setValue,
     getValues,
+    setError,
+    clearErrors,
     control,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<ArticleFormData>({
-    resolver: zodResolver(articleFormSchema),
+    resolver: zodResolver(isEdit ? articleEditSchema : articleFormSchema),
+    shouldFocusError: false,
     defaultValues:
       isEdit && articleData
         ? {
+            authorName: articleData.authorName,
+            status: articleData.status,
             title: articleData.title,
-            subtitle: articleData.subtitle,
+            subtitle: articleData.subtitle ?? "",
             category: articleData.category,
             location: articleData.location,
-            excerpt: articleData.excerpt,
+            excerpt: articleData.excerpt ?? "",
             content: articleData.content.join("\n\n"),
-            coverImage: articleData.coverImage,
-            galleryImages: articleData.galleryImages ?? [],
+            coverImage: articleData.coverImageUrl ?? "",
+            galleryImages: articleData.galleryImages,
           }
         : {
+            authorName: DEFAULT_AUTHOR_NAME,
+            status: "published",
             title: "",
             subtitle: "",
             category: "Kegiatan Warga",
@@ -100,29 +116,61 @@ export default function ArticleFormModal({
             galleryImages: [],
           },
   });
+  const status = useWatch({ control, name: "status" });
   const coverImage = useWatch({ control, name: "coverImage" });
   const galleryImages = useWatch({ control, name: "galleryImages" });
 
+  function fieldProps(name: keyof ArticleFormData) {
+    return {
+      ...register(name),
+      "aria-invalid": Boolean(errors[name]),
+      "aria-describedby": errors[name] ? `error-${name}` : undefined,
+    };
+  }
+
   const setCoverImage = (value: string) =>
-    setValue("coverImage", value, { shouldValidate: value !== "" });
+    setValue("coverImage", value, { shouldValidate: true });
 
   async function handleCoverFile(file: File | undefined) {
-    if (!file || !file.type.startsWith("image/")) return;
+    if (!file) return;
+    const checked = articleImageSchema.safeParse(file);
+    if (!checked.success) {
+      setError("coverImage", { message: checked.error.issues[0].message });
+      return;
+    }
     const dataUrl = await readImageAsDataUrl(file);
+    filesRef.current.set(dataUrl, file);
     setCoverImage(dataUrl);
+  }
+
+  async function handleDemoCover() {
+    const blob = await (await fetch(DEMO_COVER_IMAGE)).blob();
+    await handleCoverFile(new File([blob], "contoh-sampul.png", { type: blob.type }));
   }
 
   async function handleGalleryFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
-    const imageFiles = Array.from(fileList).filter((f) =>
-      f.type.startsWith("image/"),
-    );
-    if (imageFiles.length === 0) return;
-    const urls = await Promise.all(imageFiles.map(readImageAsDataUrl));
+    clearErrors("galleryImages");
+    const files = Array.from(fileList);
+    for (const file of files) {
+      const checked = articleImageSchema.safeParse(file);
+      if (!checked.success) {
+        setError("galleryImages", { message: checked.error.issues[0].message });
+        return;
+      }
+    }
+    const urls = await Promise.all(files.map(readImageAsDataUrl));
+    urls.forEach((url, i) => filesRef.current.set(url, files[i]));
     // getValues: daftar terbaru setelah await, bukan snapshot render.
     const merged = [...getValues("galleryImages")];
     for (const u of urls) {
       if (!merged.includes(u)) merged.push(u);
+    }
+    if (merged.filter((u) => filesRef.current.has(u)).length > MAX_ARTICLE_GALLERY_IMAGES) {
+      setError("galleryImages", {
+        message: `Gambar dokumentasi maksimal ${MAX_ARTICLE_GALLERY_IMAGES} berkas.`,
+      });
+      return;
     }
     setValue("galleryImages", merged);
   }
@@ -134,59 +182,79 @@ export default function ArticleFormModal({
     );
   }
 
-  const onSubmit = handleSubmit((values) => {
-    const paragraphs = values.content
-      .split(/\n+/)
-      .map((p) => p.trim())
-      .filter((p) => p.length > 0);
+  function showFirstError() {
+    requestAnimationFrame(() => {
+      const body = formBody.current;
+      body?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus({ preventScroll: true });
+      body?.querySelector('[role="alert"]')?.scrollIntoView({ block: "center" });
+    });
+  }
 
-    onSave(
-      { ...values, content: paragraphs },
+  async function submitArticle(values: ArticleFormData) {
+    const files = filesRef.current;
+    const result = await onSave(
+      {
+        ...values,
+        coverImage: files.get(values.coverImage),
+        galleryImages: values.galleryImages.flatMap((url) => files.get(url) ?? []),
+      },
       isEdit && articleData ? articleData.id : undefined,
     );
-    onClose();
-  });
+    if (result.ok) {
+      onClose();
+      return;
+    }
+    const otherMessages = [result.message];
+    for (const [key, message] of Object.entries(result.fieldErrors ?? {})) {
+      const field = articleFormFields[key];
+      if (!field) {
+        otherMessages.push(message);
+        continue;
+      }
+      setError(field, { type: "server", message });
+    }
+    setError("root", { message: otherMessages.join(" ") });
+    showFirstError();
+  }
 
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !isSubmitting) onClose();
       }}
     >
-      <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+      <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-clip p-0 sm:max-w-2xl">
         {/* Header Modal Tetap */}
         <DialogHeader className="shrink-0 border-b border-gray-100 px-6 py-4 pe-12 dark:border-gray-800">
           <DialogTitle>
             {isEdit ? "Ubah Aktivitas" : "Tambah Aktivitas"}
           </DialogTitle>
           <DialogDescription>
-            {isEdit
-              ? "Perbarui konten aktivitas yang tampil di Portal Publik."
-              : "Publikasikan aktivitas baru untuk masyarakat Kelurahan Gempolsari."}
+            {isEdit ? t("editHint") : t("createHint")}
           </DialogDescription>
         </DialogHeader>
 
         {/* Body Form Scrollable */}
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
+        <div ref={formBody} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
           <Field>
             <Label htmlFor="aktivitas-title">Judul</Label>
             <Input
               id="aktivitas-title"
-              {...register("title")}
+              {...fieldProps("title")}
               placeholder="Contoh: Kerja Bakti Pemilahan Sampah RW 04"
             />
-            <FieldError errors={[errors.title]} />
+            <FieldError id="error-title" errors={[errors.title]} />
           </Field>
 
           <Field>
             <Label htmlFor="aktivitas-subtitle">Sub Judul</Label>
             <Input
               id="aktivitas-subtitle"
-              {...register("subtitle")}
+              {...fieldProps("subtitle")}
               placeholder="Contoh: Kolaborasi warga memilah sampah organik dan non-organik"
             />
-            <FieldError errors={[errors.subtitle]} />
+            <FieldError id="error-subtitle" errors={[errors.subtitle]} />
           </Field>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -194,25 +262,46 @@ export default function ArticleFormModal({
               <Label htmlFor="aktivitas-category">Kategori</Label>
               <select
                 id="aktivitas-category"
-                {...register("category")}
-                className="h-10.5 w-full rounded-[10px] border border-gray-300 bg-white ps-3 pe-9 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                {...fieldProps("category")}
+                className="h-10.5 w-full rounded-lg border border-gray-300 bg-white ps-3 pe-9 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
               >
-                {CATEGORIES.map((cat) => (
+                {categories.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
                   </option>
                 ))}
               </select>
+              <FieldError id="error-category" errors={[errors.category]} />
             </Field>
 
             <Field>
               <Label htmlFor="aktivitas-location">Lokasi</Label>
               <Input
                 id="aktivitas-location"
-                {...register("location")}
+                {...fieldProps("location")}
                 placeholder="Contoh: RW 04 · Kelurahan Gempolsari"
               />
-              <FieldError errors={[errors.location]} />
+              <FieldError id="error-location" errors={[errors.location]} />
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field>
+              <Label htmlFor="aktivitas-author">{t("author")}</Label>
+              <Input id="aktivitas-author" aria-required="true" {...fieldProps("authorName")} />
+              <FieldError id="error-authorName" errors={[errors.authorName]} />
+            </Field>
+            <Field>
+              <Label htmlFor="aktivitas-status">{t("status")}</Label>
+              <select
+                id="aktivitas-status"
+                {...fieldProps("status")}
+                className="h-11 w-full rounded-lg border border-gray-300 bg-white ps-3 pe-9 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+              >
+                <option value="draft">{t("draft")}</option>
+                <option value="published">{t("published")}</option>
+              </select>
+              <FieldError id="error-status" errors={[errors.status]} />
             </Field>
           </div>
 
@@ -221,10 +310,10 @@ export default function ArticleFormModal({
             <Textarea
               id="aktivitas-excerpt"
               rows={2}
-              {...register("excerpt")}
+              {...fieldProps("excerpt")}
               placeholder="Ringkasan singkat yang muncul pada daftar aktivitas publik..."
             />
-            <FieldError errors={[errors.excerpt]} />
+            <FieldError id="error-excerpt" errors={[errors.excerpt]} />
           </Field>
 
           <Field>
@@ -232,10 +321,10 @@ export default function ArticleFormModal({
             <Textarea
               id="aktivitas-content"
               rows={4}
-              {...register("content")}
+              {...fieldProps("content")}
               placeholder="Tulis isi lengkap aktivitas. Pisahkan paragraf dengan Enter."
             />
-            <FieldError errors={[errors.content]} />
+            <FieldError id="error-content" errors={[errors.content]} />
           </Field>
 
           {/* Dropzone Upload Gambar Sampul Utama */}
@@ -248,10 +337,7 @@ export default function ArticleFormModal({
                   alt="Preview gambar sampul"
                   fill
                   sizes="(max-width: 640px) 100vw, 600px"
-                  unoptimized={
-                    coverImage.startsWith("data:") ||
-                    coverImage.startsWith("blob:")
-                  }
+                  unoptimized
                   className="object-cover"
                 />
                 <div className="absolute end-3 top-3 flex items-center gap-2">
@@ -261,19 +347,23 @@ export default function ArticleFormModal({
                   >
                     Ganti Gambar
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setCoverImage("")}
-                    aria-label="Hapus gambar sampul"
-                    className="flex size-7 items-center justify-center rounded-lg bg-gray-900/75 text-white transition hover:bg-red-600"
-                  >
-                    <XIcon className="size-4" />
-                  </button>
+                  {coverImage.startsWith("data:") ? (
+                    <button
+                      type="button"
+                      onClick={() => setCoverImage(articleData?.coverImageUrl ?? "")}
+                      aria-label="Hapus gambar sampul"
+                      className="flex size-7 items-center justify-center rounded-lg bg-gray-900/75 text-white transition hover:bg-red-600"
+                    >
+                      <XIcon className="size-4" />
+                    </button>
+                  ) : null}
                 </div>
                 <input
                   id="aktivitas-cover-upload"
+                  aria-invalid={Boolean(errors.coverImage)}
+                  aria-describedby={errors.coverImage ? "error-coverImage" : undefined}
                   type="file"
-                  accept="image/*"
+                  accept="image/png,image/jpeg,image/webp"
                   className="sr-only"
                   onChange={(e) => void handleCoverFile(e.target.files?.[0])}
                 />
@@ -300,8 +390,10 @@ export default function ArticleFormModal({
               >
                 <input
                   id="aktivitas-cover-upload"
+                  aria-invalid={Boolean(errors.coverImage)}
+                  aria-describedby={errors.coverImage ? "error-coverImage" : undefined}
                   type="file"
-                  accept="image/*"
+                  accept="image/png,image/jpeg,image/webp"
                   className="sr-only"
                   onChange={(e) => void handleCoverFile(e.target.files?.[0])}
                 />
@@ -318,7 +410,7 @@ export default function ArticleFormModal({
                   type="button"
                   onClick={(e) => {
                     e.preventDefault();
-                    setCoverImage(DEMO_COVER_IMAGE);
+                    void handleDemoCover();
                   }}
                   className="mt-2.5 text-xs font-medium text-brand-600 underline hover:text-brand-700 dark:text-brand-400"
                 >
@@ -326,11 +418,7 @@ export default function ArticleFormModal({
                 </button>
               </label>
             )}
-            {errors.coverImage ? (
-              <p className="text-xs text-red-600 dark:text-red-400">
-                {errors.coverImage.message}
-              </p>
-            ) : null}
+            <FieldError id="error-coverImage" errors={[errors.coverImage]} />
           </div>
 
           {/* Dropzone Upload Gambar Dokumentasi Tambahan */}
@@ -359,8 +447,10 @@ export default function ArticleFormModal({
             >
               <input
                 id="aktivitas-gallery-upload"
+                aria-invalid={Boolean(errors.galleryImages)}
+                aria-describedby={errors.galleryImages ? "error-galleryImages" : undefined}
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp"
                 multiple
                 className="sr-only"
                 onChange={(e) => void handleGalleryFiles(e.target.files)}
@@ -375,6 +465,7 @@ export default function ArticleFormModal({
                 Bisa pilih lebih dari satu gambar (PNG, JPG, WebP)
               </p>
             </label>
+            <FieldError id="error-galleryImages" errors={[errors.galleryImages]} />
 
             {galleryImages.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-1">
@@ -388,20 +479,20 @@ export default function ArticleFormModal({
                       alt="Dokumentasi tambahan"
                       fill
                       sizes="96px"
-                      unoptimized={
-                        imgPath.startsWith("data:") ||
-                        imgPath.startsWith("blob:")
-                      }
+                      unoptimized
                       className="object-cover"
                     />
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveGalleryImage(imgPath)}
-                      aria-label="Hapus gambar dokumentasi"
-                      className="absolute end-1 top-1 flex size-5 items-center justify-center rounded-full bg-gray-900/75 text-white hover:bg-red-600"
-                    >
-                      <XIcon className="size-3" />
-                    </button>
+                    {/* API belum bisa menghapus satu gambar yang sudah tersimpan */}
+                    {imgPath.startsWith("data:") ? (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveGalleryImage(imgPath)}
+                        aria-label="Hapus gambar dokumentasi"
+                        className="absolute end-1 top-1 flex size-5 items-center justify-center rounded-full bg-gray-900/75 text-white hover:bg-red-600"
+                      >
+                        <XIcon className="size-3" />
+                      </button>
+                    ) : null}
                   </div>
                 ))}
               </div>
@@ -409,13 +500,19 @@ export default function ArticleFormModal({
           </div>
         </div>
 
+        {errors.root ? (
+          <p role="alert" className="shrink-0 px-6 py-3 text-sm text-red-600 dark:text-red-400">
+            {errors.root.message}
+          </p>
+        ) : null}
+
         {/* Footer Modal Tetap (Tidak Ikut Scrolling, bebas negative margin bawaan DialogFooter) */}
         <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-gray-100 bg-gray-50/70 px-6 py-4 sm:flex-row sm:justify-end dark:border-gray-800 dark:bg-gray-900/60">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
             Batal
           </Button>
-          <Button type="button" onClick={() => void onSubmit()}>
-            {isEdit ? "Simpan Perubahan" : "Simpan & Publikasikan"}
+          <Button type="button" onClick={() => void handleSubmit(submitArticle, showFirstError)()} disabled={isSubmitting}>
+            {isSubmitting ? t("saving") : isEdit ? t("save") : status === "draft" ? t("saveDraft") : t("publish")}
           </Button>
         </div>
       </DialogContent>
