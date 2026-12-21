@@ -20,12 +20,13 @@ import {
   SearchIcon,
   TrashBinIcon,
 } from "@/icons";
-import type { ArticleCategory, ArticleRecord } from "@/types/article";
+import type { ArticleRecord } from "@/types/article";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 
 interface ArticleTableProps {
   articles: ArticleRecord[];
+  categories: string[];
   onAddNew: () => void;
   onEdit: (article: ArticleRecord) => void;
   onDelete: (article: ArticleRecord) => void;
@@ -33,15 +34,9 @@ interface ArticleTableProps {
 
 const ITEMS_PER_PAGE = 10;
 
-const CATEGORY_OPTIONS: ArticleCategory[] = [
-  "Edukasi",
-  "Kegiatan Warga",
-  "Pengumuman",
-  "Inovasi",
-];
-
 export default function ArticleTable({
   articles,
+  categories,
   onAddNew,
   onEdit,
   onDelete,
@@ -59,7 +54,7 @@ export default function ArticleTable({
       if (!query) return true;
       return (
         item.title.toLowerCase().includes(query) ||
-        item.subtitle.toLowerCase().includes(query) ||
+        (item.subtitle ?? "").toLowerCase().includes(query) ||
         item.location.toLowerCase().includes(query)
       );
     });
@@ -145,7 +140,7 @@ export default function ArticleTable({
             className="h-10 w-full rounded-lg border border-gray-300 bg-white ps-3 pe-9 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
           >
             <option value="all">Semua Kategori</option>
-            {CATEGORY_OPTIONS.map((cat) => (
+            {categories.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
               </option>
@@ -247,24 +242,23 @@ export default function ArticleTable({
                   <TableCell className="py-3.5 ps-4 pe-3">
                     <div className="flex items-center gap-3">
                       <div className="relative h-10 w-16 shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-gray-100 dark:border-gray-700 dark:bg-gray-800">
-                        <Image
-                          src={article.coverImage}
-                          alt={article.title}
-                          fill
-                          sizes="64px"
-                          unoptimized={
-                            article.coverImage.startsWith("data:") ||
-                            article.coverImage.startsWith("blob:")
-                          }
-                          className="object-cover"
-                        />
+                        {article.coverImageUrl ? (
+                          <Image
+                            src={article.coverImageUrl}
+                            alt={article.title}
+                            fill
+                            sizes="64px"
+                            unoptimized
+                            className="object-cover"
+                          />
+                        ) : null}
                       </div>
                       <div className="min-w-0">
                         <p className="line-clamp-1 font-medium text-gray-900 dark:text-white">
                           {article.title}
                         </p>
                         <p className="line-clamp-1 text-xs text-gray-500 dark:text-gray-400">
-                          {article.subtitle}
+                          {article.subtitle ?? "—"}
                         </p>
                       </div>
                     </div>
@@ -290,14 +284,14 @@ export default function ArticleTable({
 
                   <TableCell className="px-3 py-3.5 text-end">
                     <span className="text-sm font-semibold text-gray-900 tabular-nums dark:text-white">
-                      {article.clickCount.toLocaleString("id-ID")}
+                      {article.clicksCount.toLocaleString("id-ID")}
                     </span>{" "}
                     <span className="text-xs text-gray-400">klik</span>
                   </TableCell>
 
                   <TableCell className="px-3 py-3.5 text-end">
                     <span className="text-sm font-semibold text-gray-900 tabular-nums dark:text-white">
-                      {article.shareCount.toLocaleString("id-ID")}
+                      {article.sharesCount.toLocaleString("id-ID")}
                     </span>{" "}
                     <span className="text-xs text-gray-400">kali</span>
                   </TableCell>
@@ -307,6 +301,7 @@ export default function ArticleTable({
                       <Link
                         href={`/aktivitas/${article.slug}`}
                         target="_blank"
+                        prefetch={false} // GET detail dihitung sebagai klik di backend
                         title="Lihat Halaman Publik"
                         className="inline-flex size-10 items-center justify-center rounded-lg text-gray-600 transition hover:bg-gray-100 hover:text-brand-600 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-brand-400"
                       >

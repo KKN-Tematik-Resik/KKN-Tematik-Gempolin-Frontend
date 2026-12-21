@@ -1,39 +1,49 @@
 "use client";
 
 import MetricCard from "@/components/shared/metric-card";
-import { CheckCircleIcon, EyeIcon, PageIcon, ShareIcon } from "@/icons";
-import {
-  createAdminArticle,
-  deleteAdminArticle,
-  getAdminArticles,
-  updateAdminArticle,
-} from "@/lib/article-service";
-import type { ArticleFormValues, ArticleRecord } from "@/types/article";
+import { useRouter } from "@/i18n/navigation";
+import { AlertIcon, CheckCircleIcon, EyeIcon, PageIcon, ShareIcon } from "@/icons";
+import type { ActionResult } from "@/lib/api/action-result";
+import { buildArticleFormData } from "@/lib/article-service";
+import type {
+  ArticleFormValues,
+  ArticleRecord,
+  ArticleRecordDetail,
+  ArticleSummaryMeta,
+} from "@/types/article";
+import { cn } from "@/utils";
 import { useState } from "react";
+import { createArticle, deleteArticle, getArticleDetail, updateArticle } from "../actions";
 import ArticleFormModal from "./article-form-modal";
 import ArticleTable from "./article-table";
 import DeleteArticleModal from "./delete-article-modal";
 
 interface AdminArticleShellProps {
-  initialArticles: ArticleRecord[];
+  articles: ArticleRecord[];
+  summary: ArticleSummaryMeta;
+  categories: string[];
+}
+
+interface StatusMessage {
+  ok: boolean;
+  text: string;
 }
 
 export default function AdminArticleShell({
-  initialArticles,
+  articles,
+  summary,
+  categories,
 }: AdminArticleShellProps) {
-  const [articles, setArticles] = useState<ArticleRecord[]>(initialArticles);
+  const router = useRouter();
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
-  const [editingArticle, setEditingArticle] = useState<ArticleRecord | null>(
+  const [editingArticle, setEditingArticle] = useState<ArticleRecordDetail | null>(
     null,
   );
   const [deletingArticle, setDeletingArticle] = useState<ArticleRecord | null>(
     null,
   );
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
-
-  const totalClicks = articles.reduce((sum, item) => sum + item.clickCount, 0);
-  const totalShares = articles.reduce((sum, item) => sum + item.shareCount, 0);
+  const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null);
 
   function handleAddNew() {
     setFormMode("create");
@@ -41,29 +51,32 @@ export default function AdminArticleShell({
     setFormOpen(true);
   }
 
-  function handleEdit(article: ArticleRecord) {
+  // Daftar admin tidak memuat isi artikel, jadi detail diambil dulu sebelum form dibuka.
+  async function handleEdit(article: ArticleRecord) {
+    const result = await getArticleDetail(article.id);
+    if (!result.ok) {
+      setStatusMessage({ ok: false, text: result.message });
+      return;
+    }
     setFormMode("edit");
-    setEditingArticle(article);
+    setEditingArticle(result.data);
     setFormOpen(true);
   }
 
-  function handleSave(values: ArticleFormValues, id?: string) {
-    if (id) {
-      updateAdminArticle(id, values);
-      setStatusMessage("Aktivitas berhasil diperbarui.");
-    } else {
-      createAdminArticle(values);
-      setStatusMessage("Aktivitas berhasil ditambahkan.");
+  async function handleSave(values: ArticleFormValues, id?: number): Promise<ActionResult> {
+    const body = buildArticleFormData(values);
+    const result = id ? await updateArticle(id, body) : await createArticle(body);
+    if (result.ok) {
+      setStatusMessage({ ok: true, text: result.message });
+      router.refresh();
     }
-    setArticles(getAdminArticles());
+    return result;
   }
 
-  function handleConfirmDelete(id: string) {
-    const deleted = deleteAdminArticle(id);
-    if (deleted) {
-      setArticles(getAdminArticles());
-      setStatusMessage("Aktivitas berhasil dihapus.");
-    }
+  async function handleConfirmDelete(id: number) {
+    const result = await deleteArticle(id);
+    setStatusMessage({ ok: result.ok, text: result.message });
+    if (result.ok) router.refresh();
   }
 
   return (
@@ -72,7 +85,7 @@ export default function AdminArticleShell({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6">
         <MetricCard
           title="Aktivitas Dipublikasikan"
-          value={articles.length}
+          value={summary.totalPublished}
           unit="aktivitas"
           sublabel="Ditampilkan pada Portal Publik (/aktivitas)"
           icon={
@@ -82,7 +95,7 @@ export default function AdminArticleShell({
 
         <MetricCard
           title="Total Klik Pembaca"
-          value={totalClicks}
+          value={summary.totalClicks}
           unit="klik"
           sublabel="Statistik agregat anonim (khusus Admin Kelurahan)"
           icon={<EyeIcon className="size-5 text-sky-600 dark:text-sky-400" />}
@@ -90,7 +103,7 @@ export default function AdminArticleShell({
 
         <MetricCard
           title="Total Dibagikan"
-          value={totalShares}
+          value={summary.totalShares}
           unit="kali"
           sublabel="Dipicu dari aksi Bagikan / Salin Tautan publik"
           icon={
@@ -102,12 +115,21 @@ export default function AdminArticleShell({
       {/* Notifikasi Status Operasi (UC-24, UC-25, UC-26) */}
       {statusMessage && (
         <div
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800 dark:border-green-900/50 dark:bg-green-950/30 dark:text-green-300"
+          role={statusMessage.ok ? "status" : "alert"}
+          className={cn(
+            "flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium",
+            statusMessage.ok
+              ? "border-green-200 bg-green-50 text-green-800 dark:border-green-900/50 dark:bg-green-950/30 dark:text-green-300"
+              : "border-red-200 bg-red-50 text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300",
+          )}
         >
           <span className="flex items-center gap-2">
-            <CheckCircleIcon className="size-4 shrink-0" />
-            <span>{statusMessage}</span>
+            {statusMessage.ok ? (
+              <CheckCircleIcon className="size-4 shrink-0" />
+            ) : (
+              <AlertIcon className="size-4 shrink-0" />
+            )}
+            <span>{statusMessage.text}</span>
           </span>
           <button
             type="button"
@@ -121,8 +143,9 @@ export default function AdminArticleShell({
 
       <ArticleTable
         articles={articles}
+        categories={categories}
         onAddNew={handleAddNew}
-        onEdit={handleEdit}
+        onEdit={(article) => void handleEdit(article)}
         onDelete={(article) => setDeletingArticle(article)}
       />
 
@@ -138,7 +161,7 @@ export default function AdminArticleShell({
       <DeleteArticleModal
         articleData={deletingArticle}
         onClose={() => setDeletingArticle(null)}
-        onConfirm={handleConfirmDelete}
+        onConfirm={(id) => void handleConfirmDelete(id)}
       />
     </div>
   );

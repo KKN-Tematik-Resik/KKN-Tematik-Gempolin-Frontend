@@ -4,14 +4,14 @@ import { Badge } from "@/components/ui/badge";
 import { Link } from "@/i18n/navigation";
 import { MapIcon, RegenerateIcon, SearchIcon } from "@/icons";
 import { useDynamicTranslations } from "@/lib/dynamic-translate";
-import type { ArticleCategory, PublicArticleSummary } from "@/types/article";
+import type { PublicArticleSummary } from "@/types/article";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 
 interface ArticleListClientProps {
   articles: PublicArticleSummary[];
-  categories: ArticleCategory[];
+  categories: string[];
 }
 
 export default function ArticleListClient({
@@ -28,7 +28,7 @@ export default function ArticleListClient({
     for (const article of articles) {
       items.push(
         article.title,
-        article.excerpt,
+        article.excerpt ?? "",
         article.location,
         article.publishedAtWib,
         article.category,
@@ -158,7 +158,7 @@ export default function ArticleListClient({
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filteredArticles.map((article) => {
             const titleText = tr(article.title);
-            const excerptText = tr(article.excerpt);
+            const excerptText = tr(article.excerpt ?? "");
             const locationText = tr(article.location);
             const dateText = tr(article.publishedAtWib);
             const categoryText = tr(article.category);
@@ -167,16 +167,20 @@ export default function ArticleListClient({
               <Link
                 key={article.id}
                 href={`/aktivitas/${article.slug}`}
+                prefetch={false} // GET detail dihitung sebagai klik di backend
                 className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-theme-md dark:border-gray-800 dark:bg-gray-900 dark:hover:border-brand-700"
               >
                 <div className="relative aspect-video w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
-                  <Image
-                    src={article.coverImage}
-                    alt={titleText}
-                    fill
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
+                  {article.coverImageUrl ? (
+                    <Image
+                      src={article.coverImageUrl}
+                      alt={titleText}
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      unoptimized
+                      className="object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  ) : null}
                 </div>
 
                 <div className="flex flex-1 flex-col justify-between p-5">

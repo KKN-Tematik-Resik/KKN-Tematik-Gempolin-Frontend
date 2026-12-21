@@ -13,26 +13,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { UploadIcon, XIcon } from "@/icons";
-import type {
-  ArticleCategory,
-  ArticleFormValues,
-  ArticleRecord,
-} from "@/types/article";
+import type { ActionResult } from "@/lib/api/action-result";
+import { articleImageSchema, MAX_ARTICLE_GALLERY_IMAGES } from "@/lib/api/article-schemas";
+import type { ArticleFormValues, ArticleRecordDetail } from "@/types/article";
 import { cn } from "@/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { articleFormSchema, type ArticleFormData } from "./article-schema";
 
 interface ArticleFormModalProps {
   mode: "create" | "edit";
-  articleData: ArticleRecord | null;
+  articleData: ArticleRecordDetail | null;
   onClose: () => void;
-  onSave: (values: ArticleFormValues, id?: string) => void;
+  onSave: (values: ArticleFormValues, id?: number) => Promise<ActionResult>;
 }
 
-const CATEGORIES: ArticleCategory[] = [
+const CATEGORIES = [
   "Edukasi",
   "Kegiatan Warga",
   "Pengumuman",
@@ -40,6 +38,8 @@ const CATEGORIES: ArticleCategory[] = [
 ];
 
 const DEMO_COVER_IMAGE = "/images/cards/card-01.png";
+// shortcut: form belum punya isian penulis padahal API mewajibkannya; ganti saat field Penulis ditambahkan.
+const DEFAULT_AUTHOR_NAME = "Admin Kelurahan Gempolsari";
 
 function readImageAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -66,6 +66,11 @@ export default function ArticleFormModal({
 
   const [isDraggingCover, setIsDraggingCover] = useState(false);
   const [isDraggingGallery, setIsDraggingGallery] = useState(false);
+  // Pratinjau data URL → berkas asli yang dikirim; gambar lama dari server tidak ada di sini.
+  const filesRef = useRef(new Map<string, File>());
+  const categories = Array.from(
+    new Set([...CATEGORIES, ...(articleData ? [articleData.category] : [])]),
+  );
 
   // Modal dipasang ulang setiap dibuka, jadi defaultValues cukup dihitung sekali.
   const {
@@ -73,21 +78,23 @@ export default function ArticleFormModal({
     handleSubmit,
     setValue,
     getValues,
+    setError,
+    clearErrors,
     control,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<ArticleFormData>({
     resolver: zodResolver(articleFormSchema),
     defaultValues:
       isEdit && articleData
         ? {
             title: articleData.title,
-            subtitle: articleData.subtitle,
+            subtitle: articleData.subtitle ?? "",
             category: articleData.category,
             location: articleData.location,
-            excerpt: articleData.excerpt,
+            excerpt: articleData.excerpt ?? "",
             content: articleData.content.join("\n\n"),
-            coverImage: articleData.coverImage,
-            galleryImages: articleData.galleryImages ?? [],
+            coverImage: articleData.coverImageUrl ?? "",
+            galleryImages: articleData.galleryImages,
           }
         : {
             title: "",
@@ -107,22 +114,45 @@ export default function ArticleFormModal({
     setValue("coverImage", value, { shouldValidate: value !== "" });
 
   async function handleCoverFile(file: File | undefined) {
-    if (!file || !file.type.startsWith("image/")) return;
+    if (!file) return;
+    const checked = articleImageSchema.safeParse(file);
+    if (!checked.success) {
+      setError("coverImage", { message: checked.error.issues[0].message });
+      return;
+    }
     const dataUrl = await readImageAsDataUrl(file);
+    filesRef.current.set(dataUrl, file);
     setCoverImage(dataUrl);
+  }
+
+  async function handleDemoCover() {
+    const blob = await (await fetch(DEMO_COVER_IMAGE)).blob();
+    await handleCoverFile(new File([blob], "contoh-sampul.png", { type: blob.type }));
   }
 
   async function handleGalleryFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
-    const imageFiles = Array.from(fileList).filter((f) =>
-      f.type.startsWith("image/"),
-    );
-    if (imageFiles.length === 0) return;
-    const urls = await Promise.all(imageFiles.map(readImageAsDataUrl));
+    clearErrors("galleryImages");
+    const files = Array.from(fileList);
+    for (const file of files) {
+      const checked = articleImageSchema.safeParse(file);
+      if (!checked.success) {
+        setError("galleryImages", { message: checked.error.issues[0].message });
+        return;
+      }
+    }
+    const urls = await Promise.all(files.map(readImageAsDataUrl));
+    urls.forEach((url, i) => filesRef.current.set(url, files[i]));
     // getValues: daftar terbaru setelah await, bukan snapshot render.
     const merged = [...getValues("galleryImages")];
     for (const u of urls) {
       if (!merged.includes(u)) merged.push(u);
+    }
+    if (merged.filter((u) => filesRef.current.has(u)).length > MAX_ARTICLE_GALLERY_IMAGES) {
+      setError("galleryImages", {
+        message: `Gambar dokumentasi maksimal ${MAX_ARTICLE_GALLERY_IMAGES} berkas.`,
+      });
+      return;
     }
     setValue("galleryImages", merged);
   }
@@ -134,24 +164,32 @@ export default function ArticleFormModal({
     );
   }
 
-  const onSubmit = handleSubmit((values) => {
-    const paragraphs = values.content
-      .split(/\n+/)
-      .map((p) => p.trim())
-      .filter((p) => p.length > 0);
-
-    onSave(
-      { ...values, content: paragraphs },
+  async function submitArticle(values: ArticleFormData) {
+    const files = filesRef.current;
+    const result = await onSave(
+      {
+        ...values,
+        coverImage: files.get(values.coverImage),
+        galleryImages: values.galleryImages.flatMap((url) => files.get(url) ?? []),
+        // Ubah: status & penulis tidak dikirim supaya nilai di server tetap.
+        ...(isEdit ? {} : { authorName: DEFAULT_AUTHOR_NAME, status: "published" as const }),
+      },
       isEdit && articleData ? articleData.id : undefined,
     );
-    onClose();
-  });
+    if (result.ok) {
+      onClose();
+      return;
+    }
+    setError("root", {
+      message: [result.message, ...Object.values(result.fieldErrors ?? {})].join(" "),
+    });
+  }
 
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !isSubmitting) onClose();
       }}
     >
       <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
@@ -197,7 +235,7 @@ export default function ArticleFormModal({
                 {...register("category")}
                 className="h-10.5 w-full rounded-[10px] border border-gray-300 bg-white ps-3 pe-9 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
               >
-                {CATEGORIES.map((cat) => (
+                {categories.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
                   </option>
@@ -248,10 +286,7 @@ export default function ArticleFormModal({
                   alt="Preview gambar sampul"
                   fill
                   sizes="(max-width: 640px) 100vw, 600px"
-                  unoptimized={
-                    coverImage.startsWith("data:") ||
-                    coverImage.startsWith("blob:")
-                  }
+                  unoptimized
                   className="object-cover"
                 />
                 <div className="absolute end-3 top-3 flex items-center gap-2">
@@ -318,7 +353,7 @@ export default function ArticleFormModal({
                   type="button"
                   onClick={(e) => {
                     e.preventDefault();
-                    setCoverImage(DEMO_COVER_IMAGE);
+                    void handleDemoCover();
                   }}
                   className="mt-2.5 text-xs font-medium text-brand-600 underline hover:text-brand-700 dark:text-brand-400"
                 >
@@ -375,6 +410,11 @@ export default function ArticleFormModal({
                 Bisa pilih lebih dari satu gambar (PNG, JPG, WebP)
               </p>
             </label>
+            {errors.galleryImages ? (
+              <p className="text-xs text-red-600 dark:text-red-400">
+                {errors.galleryImages.message}
+              </p>
+            ) : null}
 
             {galleryImages.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-1">
@@ -388,20 +428,20 @@ export default function ArticleFormModal({
                       alt="Dokumentasi tambahan"
                       fill
                       sizes="96px"
-                      unoptimized={
-                        imgPath.startsWith("data:") ||
-                        imgPath.startsWith("blob:")
-                      }
+                      unoptimized
                       className="object-cover"
                     />
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveGalleryImage(imgPath)}
-                      aria-label="Hapus gambar dokumentasi"
-                      className="absolute end-1 top-1 flex size-5 items-center justify-center rounded-full bg-gray-900/75 text-white hover:bg-red-600"
-                    >
-                      <XIcon className="size-3" />
-                    </button>
+                    {/* API belum bisa menghapus satu gambar yang sudah tersimpan */}
+                    {imgPath.startsWith("data:") ? (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveGalleryImage(imgPath)}
+                        aria-label="Hapus gambar dokumentasi"
+                        className="absolute end-1 top-1 flex size-5 items-center justify-center rounded-full bg-gray-900/75 text-white hover:bg-red-600"
+                      >
+                        <XIcon className="size-3" />
+                      </button>
+                    ) : null}
                   </div>
                 ))}
               </div>
@@ -409,13 +449,19 @@ export default function ArticleFormModal({
           </div>
         </div>
 
+        {errors.root ? (
+          <p role="alert" className="shrink-0 px-6 py-3 text-sm text-red-600 dark:text-red-400">
+            {errors.root.message}
+          </p>
+        ) : null}
+
         {/* Footer Modal Tetap (Tidak Ikut Scrolling, bebas negative margin bawaan DialogFooter) */}
         <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-gray-100 bg-gray-50/70 px-6 py-4 sm:flex-row sm:justify-end dark:border-gray-800 dark:bg-gray-900/60">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
             Batal
           </Button>
-          <Button type="button" onClick={() => void onSubmit()}>
-            {isEdit ? "Simpan Perubahan" : "Simpan & Publikasikan"}
+          <Button type="button" onClick={() => void handleSubmit(submitArticle)()} disabled={isSubmitting}>
+            {isSubmitting ? "Menyimpan…" : isEdit ? "Simpan Perubahan" : "Simpan & Publikasikan"}
           </Button>
         </div>
       </DialogContent>

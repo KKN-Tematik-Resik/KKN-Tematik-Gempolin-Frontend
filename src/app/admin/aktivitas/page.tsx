@@ -1,5 +1,6 @@
 import PageBreadcrumb from "@/components/common/page-breadcrumb";
-import { getAdminArticles } from "@/lib/article-service";
+import { fetchAdminArticles } from "@/lib/article-api";
+import { requireToken, withAuthRedirect } from "@/lib/auth/dal";
 import type { Metadata } from "next";
 import AdminArticleShell from "./components/admin-article-shell";
 
@@ -10,13 +11,17 @@ export const metadata: Metadata = {
 };
 
 // Server Component (Pre-Task Checklist #1: page.tsx wajib Server Component)
-export default function AdminAktivitasPage() {
-  const initialArticles = getAdminArticles();
+export default async function AdminAktivitasPage() {
+  const token = await requireToken();
+  // shortcut: hanya 100 artikel terbaru karena filter & paginasi tabel masih lokal; pakai query server saat tabel digerakkan URL.
+  const { articles, summary, options } = await withAuthRedirect(
+    fetchAdminArticles({ sort: "latest", perPage: 100 }, token),
+  );
 
   return (
     <div className="space-y-6">
       <PageBreadcrumb pageTitle="Manajemen Aktivitas" />
-      <AdminArticleShell initialArticles={initialArticles} />
+      <AdminArticleShell articles={articles} summary={summary} categories={options.categories} />
     </div>
   );
 }

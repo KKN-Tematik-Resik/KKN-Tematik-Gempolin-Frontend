@@ -54,6 +54,8 @@ test("form lengkap lolos", () => {
   assert.equal(articleFormSchema.safeParse(full).success, true);
 });
 
-test("kategori di luar empat pilihan ditolak", () => {
-  assert.equal(articleFormSchema.safeParse({ ...full, category: "Lain" }).success, false);
+test("kategori bebas sesuai API, tetapi tidak boleh kosong atau lebih dari 100 karakter", () => {
+  assert.equal(articleFormSchema.safeParse({ ...full, category: "Lain" }).success, true);
+  assert.equal(articleFormSchema.safeParse({ ...full, category: " " }).success, false);
+  assert.equal(articleFormSchema.safeParse({ ...full, category: "x".repeat(101) }).success, false);
 });

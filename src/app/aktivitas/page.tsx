@@ -1,8 +1,5 @@
 import PublicLayout from "@/layout/public-layout";
-import {
-  getPublishedPublicArticles,
-  getPublicArticleCategories,
-} from "@/lib/article-service";
+import { fetchPublicArticles } from "@/lib/article-api";
 import type { Metadata } from "next";
 import ArticleListClient from "./components/article-list-client";
 
@@ -13,13 +10,13 @@ export const metadata: Metadata = {
 };
 
 // Server Component (Pre-Task Checklist #1)
-export default function PublicArticlesPage() {
-  const articles = getPublishedPublicArticles();
-  const categories = getPublicArticleCategories();
+export default async function PublicArticlesPage() {
+  // shortcut: hanya 100 artikel pertama karena pencarian & filter masih lokal; pakai query server saat daftar digerakkan URL.
+  const { articles, options } = await fetchPublicArticles({ perPage: 100 });
 
   return (
     <PublicLayout>
-      <ArticleListClient articles={articles} categories={categories} />
+      <ArticleListClient articles={articles} categories={options.categories} />
     </PublicLayout>
   );
 }
