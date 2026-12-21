@@ -140,6 +140,7 @@ export default function ChangePasswordCard({
             <div className="relative">
               <Input
                 id="current_password"
+                autoComplete="current-password"
                 type={showCurrentPassword ? "text" : "password"}
                 {...register("current_password")}
                 placeholder="Masukkan kata sandi saat ini"
@@ -149,7 +150,7 @@ export default function ChangePasswordCard({
               <button
                 type="button"
                 onClick={() => setShowCurrentPassword((prev) => !prev)}
-                className="absolute inset-y-0 end-0 flex items-center pe-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                className="absolute inset-y-0 end-0 flex min-h-10 w-11 items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                 aria-label={
                   showCurrentPassword
                     ? "Sembunyikan kata sandi saat ini"
@@ -172,6 +173,7 @@ export default function ChangePasswordCard({
             <div className="relative">
               <Input
                 id="new_password"
+                autoComplete="new-password"
                 type={showNewPassword ? "text" : "password"}
                 {...register("new_password")}
                 placeholder="Minimal 8 karakter, 1 huruf kapital, 1 angka"
@@ -181,7 +183,7 @@ export default function ChangePasswordCard({
               <button
                 type="button"
                 onClick={() => setShowNewPassword((prev) => !prev)}
-                className="absolute inset-y-0 end-0 flex items-center pe-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                className="absolute inset-y-0 end-0 flex min-h-10 w-11 items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                 aria-label={
                   showNewPassword
                     ? "Sembunyikan kata sandi baru"
@@ -209,6 +211,7 @@ export default function ChangePasswordCard({
             <div className="relative">
               <Input
                 id="new_password_confirmation"
+                autoComplete="new-password"
                 type={showConfirmPassword ? "text" : "password"}
                 {...register("new_password_confirmation")}
                 placeholder="Ketik ulang kata sandi baru"
@@ -218,7 +221,7 @@ export default function ChangePasswordCard({
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword((prev) => !prev)}
-                className="absolute inset-y-0 end-0 flex items-center pe-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                className="absolute inset-y-0 end-0 flex min-h-10 w-11 items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                 aria-label={
                   showConfirmPassword
                     ? "Sembunyikan konfirmasi kata sandi"

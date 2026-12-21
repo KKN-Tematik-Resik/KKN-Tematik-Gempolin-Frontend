@@ -1,5 +1,6 @@
 "use client";
 
+import { PaginationControls } from "@/components/ui/pagination";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -22,6 +23,8 @@ import {
   formatPercentage,
 } from "@/utils";
 import React, { useMemo, useState } from "react";
+
+const PAGE_SIZE = 10;
 
 export interface DemografiHierarchyTableProps {
   dataRw: DemografiRwData[];
@@ -91,12 +94,25 @@ export default function DemografiHierarchyTable({
     });
   };
 
+  const [requestedPage, setPage] = useState(1);
+  const totalPages = Math.ceil(filteredDataRw.length / PAGE_SIZE);
+  const page = Math.min(requestedPage, Math.max(1, totalPages));
+  const start = (page - 1) * PAGE_SIZE;
+  const end = Math.min(start + PAGE_SIZE, filteredDataRw.length);
+  const visibleRws = filteredDataRw.slice(start, end);
+
+  const allExpanded = filteredDataRw.length > 0 &&
+    filteredDataRw.every((rw) => expandedRws.has(rw.kodeRw));
+
   const toggleExpandAll = () => {
-    if (expandedRws.size === filteredDataRw.length) {
-      setExpandedRws(new Set());
-    } else {
-      setExpandedRws(new Set(filteredDataRw.map((rw) => rw.kodeRw)));
-    }
+    setExpandedRws((previous) => {
+      const next = new Set(previous);
+      for (const rw of filteredDataRw) {
+        if (allExpanded) next.delete(rw.kodeRw);
+        else next.add(rw.kodeRw);
+      }
+      return next;
+    });
   };
 
   // Kalkulasi total agregat kelurahan (sum pembilang / sum penyebut)
@@ -115,8 +131,6 @@ export default function DemografiHierarchyTable({
   }, [filteredDataRw, activeObjek]);
 
   const headerConfig = OBJEK_HEADER_LABELS[activeObjek];
-  const allExpanded =
-    filteredDataRw.length > 0 && expandedRws.size === filteredDataRw.length;
 
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
@@ -134,7 +148,7 @@ export default function DemografiHierarchyTable({
         <button
           type="button"
           onClick={toggleExpandAll}
-          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
+          className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
         >
           {allExpanded ? "Tutup Semua RT" : "Buka Semua RT"}
         </button>
@@ -185,7 +199,7 @@ export default function DemografiHierarchyTable({
           </TableHeader>
 
           <TableBody className="divide-y divide-gray-100 dark:divide-gray-800/60">
-            {filteredDataRw.map((rw) => {
+            {visibleRws.map((rw) => {
               const isExpanded = expandedRws.has(rw.kodeRw);
               const rwMetrics = rw[activeObjek];
               const rwRateMemilah = calculateMetricsRate(rwMetrics, "memilah");
@@ -195,11 +209,15 @@ export default function DemografiHierarchyTable({
                 <React.Fragment key={rw.id}>
                   {/* Baris Tingkat RW (Agregat) */}
                   <TableRow
-                    onClick={() => toggleExpand(rw.kodeRw)}
-                    className="cursor-pointer bg-gray-50/40 font-semibold transition-colors hover:bg-gray-100/70 dark:bg-gray-800/30 dark:hover:bg-gray-800/60"
+                    className="bg-gray-50/40 font-semibold transition-colors hover:bg-gray-100/70 dark:bg-gray-800/30 dark:hover:bg-gray-800/60"
                   >
                     <TableCell className="py-3.5 ps-5 pe-4 sm:ps-6">
-                      <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() => toggleExpand(rw.kodeRw)}
+                        className="flex min-h-10 items-center gap-2 rounded-lg text-start tabular-nums focus-visible:outline-2 focus-visible:outline-brand-700 dark:focus-visible:outline-brand-400"
+                      >
                         <span className="flex size-5 items-center justify-center rounded text-gray-500 dark:text-gray-400">
                           {isExpanded ? (
                             <ChevronDownIcon className="size-4" />
@@ -213,7 +231,7 @@ export default function DemografiHierarchyTable({
                         <span className="ms-1 rounded-full bg-gray-200/80 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
                           {rw.daftarRt.length} RT
                         </span>
-                      </div>
+                      </button>
                     </TableCell>
                     <TableCell className="px-4 py-3.5 text-end font-semibold text-gray-900 tabular-nums dark:text-white">
                       {formatNumber(rwMetrics.terdata)}
@@ -340,10 +358,11 @@ export default function DemografiHierarchyTable({
       </div>
 
       {/* Footer Ringkasan Data */}
-      <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800 dark:text-gray-400">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800 dark:text-gray-400">
         <span className="tabular-nums">
-          Menampilkan {filteredDataRw.length} RW ({kelurahanAggregate.totalRt} RT terdaftar)
+          Menampilkan {end ? `${start + 1}–${end}` : "0"} dari {filteredDataRw.length} RW ({kelurahanAggregate.totalRt} RT terdaftar)
         </span>
+        <PaginationControls page={page} total={totalPages} onPageChange={setPage} />
       </div>
     </div>
   );

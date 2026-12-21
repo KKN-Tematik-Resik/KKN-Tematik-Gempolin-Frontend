@@ -1,8 +1,8 @@
 "use client";
 
+import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -13,7 +13,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertIcon } from "@/icons";
 import { deleteAdmin } from "@/lib/superadmin/actions";
 import type { AdminUser } from "@/types/super-admin";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
 interface DeleteConfirmModalProps {
   adminData: AdminUser | null;
@@ -26,6 +26,7 @@ export default function DeleteConfirmModal({
   onClose,
   onDeleted,
 }: DeleteConfirmModalProps) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -41,8 +42,12 @@ export default function DeleteConfirmModal({
   };
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open && !isPending) onClose(); }}>
-      <DialogContent className="sm:max-w-md">
+    <AlertDialog.Root open onOpenChange={(open) => { if (!open && !isPending) onClose(); }}>
+      <DialogContent
+        initialFocus={cancelRef}
+        showCloseButton={false}
+        className="max-h-[90dvh] overflow-y-auto break-words sm:max-w-md"
+      >
         <DialogHeader>
           <div className="flex items-center gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400">
@@ -72,8 +77,8 @@ export default function DeleteConfirmModal({
           </Alert>
         ) : null}
 
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isPending}>
+        <DialogFooter className="gap-4">
+          <Button ref={cancelRef} variant="outline" onClick={onClose} disabled={isPending}>
             Batal
           </Button>
           <Button variant="destructive" onClick={handleConfirm} disabled={isPending}>
@@ -81,6 +86,6 @@ export default function DeleteConfirmModal({
           </Button>
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AlertDialog.Root>
   );
 }

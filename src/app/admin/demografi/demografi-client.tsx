@@ -20,7 +20,7 @@ import type {
   ObjekType,
 } from "@/types/demografi";
 import type { ParticipationIndicatorKey, RtParticipationRecord } from "@/types/spatial";
-import { aggregateDemografiMetrics, calculateParticipationRate, formatNumber } from "@/utils";
+import { aggregateDemografiMetrics, calculateMetricsRate, formatNumber } from "@/utils";
 import React, { useMemo, useState } from "react";
 import { z } from "zod";
 
@@ -104,39 +104,41 @@ export default function DemografiClient({
   // State lokal untuk interaksi peta spasial
   const [selectedRt, setSelectedRt] = useState<SelectedRtInfo | null>(null);
 
+  // Sumber tanpa statistik RT dapat tetap mengirim wilayah dan hitungan mentah.
+  const dataRw = useMemo(
+    () => records.length > 0 ? initialData.daftarRw.filter((rw) => rw.daftarRt.length > 0) : [],
+    [initialData.daftarRw, records.length],
+  );
+  const summary = dataRw.length > 0 ? initialData.summary : null;
+
   // Opsi dropdown RW
   const rwOptions = useMemo(() => {
-    return initialData.daftarRw.map((rw) => ({
+    return dataRw.map((rw) => ({
       value: rw.kodeRw.replace(/\s+/g, "").toLowerCase(),
       label: rw.namaRw,
     }));
-  }, [initialData.daftarRw]);
+  }, [dataRw]);
 
   // Saring data berdasarkan RW yang dipilih untuk indikator aktif
   const filteredRwList = useMemo(() => {
     if (!selectedRw || selectedRw === "all") {
-      return initialData.daftarRw;
+      return dataRw;
     }
-    return initialData.daftarRw.filter(
+    return dataRw.filter(
       (rw) =>
         rw.kodeRw.replace(/\s+/g, "").toLowerCase() ===
         selectedRw.replace(/\s+/g, "").toLowerCase(),
     );
-  }, [initialData.daftarRw, selectedRw]);
+  }, [dataRw, selectedRw]);
 
   // Agregasi capaian indikator aktif
   const activeMetrics = useMemo(() => {
     const list = filteredRwList.map((rw) => rw[activeObjek]);
-    const summary = aggregateDemografiMetrics(list);
-    const rateMemilah = calculateParticipationRate(summary.memilah, summary.terdata);
-    const rateMengolah = calculateParticipationRate(summary.mengolah, summary.terdata);
-
+    const metrics = aggregateDemografiMetrics(list);
     return {
-      terdata: summary.terdata,
-      memilah: summary.memilah,
-      mengolah: summary.mengolah,
-      rateMemilah,
-      rateMengolah,
+      ...metrics,
+      rateMemilah: calculateMetricsRate(metrics, "memilah"),
+      rateMengolah: calculateMetricsRate(metrics, "mengolah"),
     };
   }, [filteredRwList, activeObjek]);
 
@@ -151,13 +153,13 @@ export default function DemografiClient({
   const spatialIndicatorKey: ParticipationIndicatorKey =
     `${activeObjek}_${activeAktivitas}` as ParticipationIndicatorKey;
 
-  // Data spasial 67 RT untuk indikator aktif
-  const allSpatialItems = useMemo(() => {
+  // Cakupan legenda mengikuti RW, sebelum kelas partisipasi disaring.
+  const rwSpatialItems = useMemo(() => {
     return getSpatialParticipationList(records, {
       indicator: spatialIndicatorKey,
-      rw: "all",
+      rw: normalizedRwForSpatial,
     });
-  }, [records, spatialIndicatorKey]);
+  }, [records, spatialIndicatorKey, normalizedRwForSpatial]);
 
   // Rekap jumlah RT per kelas klasifikasi untuk legenda peta
   const countsByClass = useMemo(() => {
@@ -169,7 +171,7 @@ export default function DemografiClient({
       5: 0,
       none: 0,
     };
-    allSpatialItems.forEach((item) => {
+    rwSpatialItems.forEach((item) => {
       if (item.participationClass === null) {
         counts.none += 1;
       } else {
@@ -178,16 +180,14 @@ export default function DemografiClient({
       }
     });
     return counts;
-  }, [allSpatialItems]);
+  }, [rwSpatialItems]);
 
-  // Data spasial yang sudah difilter berdasarkan RW aktif
-  const filteredSpatialItems = useMemo(() => {
-    return getSpatialParticipationList(records, {
-      indicator: spatialIndicatorKey,
-      rw: normalizedRwForSpatial,
-      classes: activeClasses,
-    });
-  }, [records, spatialIndicatorKey, normalizedRwForSpatial, activeClasses]);
+  const filteredSpatialItems = useMemo(
+    () => rwSpatialItems.filter(({ participationClass }) =>
+      participationClass === null || activeClasses.includes(participationClass),
+    ),
+    [rwSpatialItems, activeClasses],
+  );
 
   const handleToggleClass = (classNum: number) => {
     const currentClasses = parseLegendClasses(new URLSearchParams(window.location.search).get("kelas"));
@@ -209,7 +209,7 @@ export default function DemografiClient({
     ...DEMOGRAFI_SOURCE,
     periodeLaporan: initialData.label,
   };
-  const sourceStatus = source.status === "mutakhir" ? "Terkini" : "Perlu Diperbarui";
+  const sourceStatus = source.status === "mutakhir" ? "Aktif" : "Perlu Diperbarui";
   const importSubtitle = [
     `Periode aktif: ${source.periodeLaporan}`,
     demografiSource ? sourceStatus : null,
@@ -241,21 +241,21 @@ export default function DemografiClient({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
         <MetricCard
           title="Total Rumah Terdata"
-          value={initialData.summary.rumah.terdata}
+          value={summary?.rumah.terdata ?? null}
           unit="Rumah"
-          sublabel={`Tercatat di ${initialData.daftarRw.length} RW Kelurahan Gempolsari`}
+          sublabel={summary ? `Tercatat di ${dataRw.length} RW Kelurahan Gempolsari` : undefined}
           icon={<BoxIcon className="size-5" />}
         />
         <MetricCard
           title="Total Kepala Keluarga (KK)"
-          value={initialData.summary.kk.terdata}
+          value={summary?.kk.terdata ?? null}
           unit="KK"
           sublabel="Kepala Keluarga terdaftar resmi"
           icon={<UsersIcon className="size-5" />}
         />
         <MetricCard
           title="Total Warga Terdata (Jiwa)"
-          value={initialData.summary.warga.terdata}
+          value={summary?.warga.terdata ?? null}
           unit="Jiwa"
           sublabel="Penduduk terdata di sistem pilah-olah"
           icon={<UserCircleIcon className="size-5" />}
@@ -323,18 +323,19 @@ export default function DemografiClient({
             </div>
 
             {/* Sub-kontrol Aktivitas */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
                 Aktivitas:
               </span>
               <div className="inline-flex rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
                 <button
                   type="button"
+                  aria-pressed={activeAktivitas === "memilah"}
                   onClick={() => setDemografiFilter("aktivitas", "memilah")}
                   disabled={isPending}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeAktivitas === "memilah"
-                      ? "bg-brand-600 text-white shadow-xs dark:bg-brand-500"
+                      ? "bg-brand-700 text-white shadow-xs dark:bg-brand-700"
                       : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
                   }`}
                 >
@@ -342,11 +343,12 @@ export default function DemografiClient({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={activeAktivitas === "mengolah"}
                   onClick={() => setDemografiFilter("aktivitas", "mengolah")}
                   disabled={isPending}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeAktivitas === "mengolah"
-                      ? "bg-brand-600 text-white shadow-xs dark:bg-brand-500"
+                      ? "bg-brand-700 text-white shadow-xs dark:bg-brand-700"
                       : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
                   }`}
                 >
@@ -359,11 +361,11 @@ export default function DemografiClient({
           {/* Body Card: Kanvas Peta + Legenda Mengambang */}
           <div className="p-4 sm:p-5">
             <div className="relative overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 dark:bg-gray-900">
-              {geojson ? (
+              {geojson?.features.length ? (
                 <SpatialMapCanvas
                   geojson={geojson}
                   items={filteredSpatialItems}
-                  activeClasses={activeClasses}
+                  records={records}
                   onSelectRt={(info) => setSelectedRt(info)}
                 />
               ) : (
@@ -372,21 +374,22 @@ export default function DemografiClient({
                 </p>
               )}
 
-              {/* Floating Legend Overlay */}
-              <div className="pointer-events-auto absolute bottom-4 start-4 z-10 max-w-xs">
-                <SpatialLegend
-                  activeClasses={activeClasses}
-                  onToggleClass={handleToggleClass}
-                  countsByClass={countsByClass}
-                />
-              </div>
+              {geojson?.features.length ? (
+                <div className="lg:absolute lg:bottom-4 lg:end-4 lg:z-10 lg:max-w-xs">
+                  <SpatialLegend
+                    activeClasses={activeClasses}
+                    onToggleClass={handleToggleClass}
+                    countsByClass={countsByClass}
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
 
           {/* Footer Card */}
           <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800 dark:text-gray-400">
             <span className="tabular-nums">
-              Menampilkan {filteredSpatialItems.length} poligon RT ({wilayahLabel})
+              Menampilkan {geojson?.features.length ? filteredSpatialItems.length : 0} poligon RT ({wilayahLabel})
             </span>
           </div>
 
@@ -401,7 +404,7 @@ export default function DemografiClient({
         </div>
       ) : (
         <DemografiHierarchyTable
-          dataRw={initialData.daftarRw}
+          dataRw={dataRw}
           activeObjek={activeObjek}
           selectedRwFilter={selectedRw}
         />

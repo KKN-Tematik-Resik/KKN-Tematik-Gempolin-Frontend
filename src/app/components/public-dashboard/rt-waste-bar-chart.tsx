@@ -1,10 +1,11 @@
 "use client";
 
+import { cn } from "@/utils";
 import { useTheme } from "@/context/theme-context";
 import type { RtWasteBreakdownItem } from "@/types/public-dashboard";
 import type { ApexOptions } from "apexcharts";
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import IndicatorHelp from "./indicator-help";
 
 const ReactApexChart = dynamic(() => import("react-apexcharts"), {
@@ -20,15 +21,28 @@ type SortOption = "highest" | "lowest" | "name";
 type DisplayScope = "top10" | "all";
 
 interface RtWasteBarChartProps {
+  activeRt?: string;
   available: boolean;
   rtItems: RtWasteBreakdownItem[];
 }
 
+function subscribeToWidth(onChange: () => void) {
+  const query = window.matchMedia("(min-width: 40rem)");
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
 export default function RtWasteBarChart({
+  activeRt,
   available,
   rtItems,
 }: RtWasteBarChartProps) {
   const { theme } = useTheme();
+  const desktop = useSyncExternalStore(
+    subscribeToWidth,
+    () => window.matchMedia("(min-width: 40rem)").matches,
+    () => false,
+  );
   const isDark = theme === "dark";
 
   const uniqueRws = useMemo(() => {
@@ -64,18 +78,18 @@ export default function RtWasteBarChart({
     }
 
     const shouldSlice =
-      activeRwFilter === "all" && displayScope === "top10" && list.length > 10;
+      !isSingleRw && activeRwFilter === "all" && (!desktop || displayScope === "top10") && list.length > 10;
 
     return {
       fullFilteredList: list,
       visibleList: shouldSlice ? list.slice(0, 10) : list,
     };
-  }, [rtItems, isSingleRw, activeRwFilter, sortBy, displayScope]);
+  }, [rtItems, isSingleRw, activeRwFilter, sortBy, displayScope, desktop]);
 
   const { categories, seriesData, totalKg } = useMemo(() => {
     const cats = visibleList.map((item) =>
       isSingleRw || activeRwFilter !== "all"
-        ? item.rt
+        ? item.rt === activeRt ? `${item.rt} ✓` : item.rt
         : `${item.rt} (${item.rw})`,
     );
     const vals = visibleList.map((item) => item.verifiedKg);
@@ -86,8 +100,10 @@ export default function RtWasteBarChart({
       seriesData: vals,
       totalKg: total,
     };
-  }, [visibleList, fullFilteredList, isSingleRw, activeRwFilter]);
+  }, [visibleList, fullFilteredList, isSingleRw, activeRwFilter, activeRt]);
 
+  const maxKg = Math.max(...seriesData) || 1;
+  const comparisonRw = isSingleRw ? uniqueRws[0] : activeRwFilter;
   const options: ApexOptions = {
     chart: {
       type: "bar",
@@ -95,9 +111,13 @@ export default function RtWasteBarChart({
       toolbar: { show: false },
       zoom: { enabled: false },
     },
-    colors: [isDark ? "#34D399" : "#059669"],
+    colors: visibleList.map((item) => item.rt === activeRt
+      ? (isDark ? "#7DD3FC" : "#0369A1")
+      : (isDark ? "#34D399" : "#059669")),
+    legend: { show: false },
     plotOptions: {
       bar: {
+        distributed: true,
         horizontal: false,
         columnWidth: categories.length <= 10 ? "44%" : "58%",
         borderRadius: 5,
@@ -153,7 +173,7 @@ export default function RtWasteBarChart({
             opts?.dataPointIndex !== undefined
               ? visibleList[opts.dataPointIndex]
               : undefined;
-          const pct = ((val / (totalKg || 1)) * 100).toFixed(1);
+          const pct = ((val / (totalKg || 1)) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 });
           const reqPart = item
             ? ` · ${item.requestCount.toLocaleString("id-ID")} request`
             : "";
@@ -184,11 +204,12 @@ export default function RtWasteBarChart({
 
         <div className="flex flex-wrap items-center gap-2">
           {!isSingleRw && activeRwFilter === "all" && fullFilteredList.length > 10 && (
-            <div className="inline-flex rounded-lg bg-gray-100 p-0.5 dark:bg-gray-800">
+            <div className="hidden rounded-lg bg-gray-100 sm:inline-flex p-0.5 dark:bg-gray-800">
               <button
                 type="button"
+                aria-pressed={displayScope === "top10"}
                 onClick={() => setDisplayScope("top10")}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                className={`min-h-10 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                   displayScope === "top10"
                     ? "bg-white text-gray-900 shadow-xs dark:bg-gray-700 dark:text-white"
                     : "text-gray-600 dark:text-gray-400"
@@ -198,8 +219,9 @@ export default function RtWasteBarChart({
               </button>
               <button
                 type="button"
+                aria-pressed={displayScope === "all"}
                 onClick={() => setDisplayScope("all")}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                className={`min-h-10 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                   displayScope === "all"
                     ? "bg-white text-gray-900 shadow-xs dark:bg-gray-700 dark:text-white"
                     : "text-gray-600 dark:text-gray-400"
@@ -215,7 +237,7 @@ export default function RtWasteBarChart({
               aria-label="Filter RW pada grafik per RT"
               value={activeRwFilter}
               onChange={(e) => setSelectedRwFilter(e.target.value)}
-              className="h-8.5 rounded-lg border border-gray-300 bg-white ps-3 pe-9 text-xs font-medium text-gray-700 focus:border-brand-500 focus:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
+              className="h-10 rounded-lg border border-gray-300 bg-white ps-3 pe-9 text-xs font-medium text-gray-700 focus:border-brand-500 focus:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
             >
               <option value="all">Semua RW</option>
               {uniqueRws.map((rw) => (
@@ -230,7 +252,7 @@ export default function RtWasteBarChart({
             aria-label="Urutkan grafik per RT"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="h-8.5 rounded-lg border border-gray-300 bg-white ps-3 pe-9 text-xs font-medium text-gray-700 focus:border-brand-500 focus:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
+            className="h-10 rounded-lg border border-gray-300 bg-white ps-3 pe-9 text-xs font-medium text-gray-700 focus:border-brand-500 focus:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
           >
             <option value="highest">Tertinggi</option>
             <option value="lowest">Terendah</option>
@@ -239,9 +261,47 @@ export default function RtWasteBarChart({
         </div>
       </div>
 
+      {comparisonRw && comparisonRw !== "all" ? (
+        <p className="mt-3 text-sm font-medium text-gray-700 tabular-nums dark:text-gray-200">
+          Perbandingan seluruh RT di {comparisonRw}
+          {activeRt ? (
+            <span className="ms-2 font-semibold text-sky-700 dark:text-sky-300">
+              {activeRt} terpilih
+            </span>
+          ) : null}
+        </p>
+      ) : null}
       {!available || seriesData.length === 0 ? (
         <div className="mt-4 flex h-56 items-center justify-center text-sm text-gray-500 dark:text-gray-400">
           Data belum tersedia
+        </div>
+      ) : !desktop ? (
+        <div className="mt-4 text-xs tabular-nums">
+          <ol className="space-y-3">
+            {visibleList.map((item, index) => (
+              <li key={item.id}>
+                <div className="flex flex-wrap justify-between gap-x-2 font-medium text-gray-700 dark:text-gray-200">
+                  <span>{categories[index]}</span>
+                  <strong>{item.verifiedKg.toLocaleString("id-ID")} kg</strong>
+                </div>
+                <div className="mt-1 h-2 rounded-full bg-gray-100 dark:bg-gray-800" aria-hidden="true">
+                  <div
+                    className={cn("h-full rounded-full", activeRt === item.rt
+                      ? "bg-sky-700 dark:bg-sky-300" : "bg-brand-700 dark:bg-brand-400")}
+                    style={{ width: `${100 * item.verifiedKg / maxKg}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ol>
+          {fullFilteredList.length > visibleList.length ? (
+            <a
+              href="#rekap-rt"
+              className="mt-3 inline-flex min-h-10 items-center font-semibold text-brand-700 underline dark:text-brand-400"
+            >
+              Semua ({fullFilteredList.length}) · Lihat tabel per RT
+            </a>
+          ) : null}
         </div>
       ) : (
         <div className="mt-4 overflow-x-auto">

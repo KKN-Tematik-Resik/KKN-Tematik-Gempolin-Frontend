@@ -23,7 +23,7 @@ export default function IndicatorHelp({
       <PopoverTrigger
         aria-label={`Bantuan istilah ${title}`}
         title={`Penjelasan ${title}`}
-        className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-brand-400"
+        className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-brand-400"
       >
         <InfoCircleIcon className="size-3.5" />
       </PopoverTrigger>

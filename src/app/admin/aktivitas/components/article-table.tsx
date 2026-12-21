@@ -2,15 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import { PaginationControls } from "@/components/ui/pagination";
 import {
   Table,
   TableBody,
@@ -47,22 +39,6 @@ const CATEGORY_OPTIONS: ArticleCategory[] = [
   "Pengumuman",
   "Inovasi",
 ];
-
-function buildPageRange(current: number, total: number): (number | string)[] {
-  if (total <= 5) {
-    return Array.from({ length: total }, (_, idx) => idx + 1);
-  }
-  const pages: (number | string)[] = [1];
-  if (current > 3) pages.push("ellipsis-start");
-  const start = Math.max(2, current - 1);
-  const end = Math.min(total - 1, current + 1);
-  for (let p = start; p <= end; p++) {
-    pages.push(p);
-  }
-  if (current < total - 2) pages.push("ellipsis-end");
-  pages.push(total);
-  return pages;
-}
 
 export default function ArticleTable({
   articles,
@@ -114,7 +90,6 @@ export default function ArticleTable({
     startIndex + ITEMS_PER_PAGE,
     filteredArticles.length,
   );
-  const pageNumbers = buildPageRange(activePage, totalPages);
 
   return (
     <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-white/[0.03]">
@@ -151,7 +126,7 @@ export default function ArticleTable({
             }}
             placeholder="Cari judul, sub judul, atau lokasi aktivitas..."
             aria-label="Cari aktivitas"
-            className="h-9 w-full rounded-lg border border-gray-300 bg-white ps-8 pe-3 text-xs text-gray-800 placeholder-gray-400 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            className="h-10 w-full rounded-lg border border-gray-300 bg-white ps-8 pe-3 text-xs text-gray-800 placeholder-gray-400 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
           />
           <SearchIcon className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
         </div>
@@ -167,7 +142,7 @@ export default function ArticleTable({
               setSelectedCategory(e.target.value);
               setCurrentPage(1);
             }}
-            className="h-9 w-full rounded-lg border border-gray-300 bg-white ps-3 pe-9 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            className="h-10 w-full rounded-lg border border-gray-300 bg-white ps-3 pe-9 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
           >
             <option value="all">Semua Kategori</option>
             {CATEGORY_OPTIONS.map((cat) => (
@@ -184,7 +159,7 @@ export default function ArticleTable({
           size="sm"
           disabled={!hasActiveFilters}
           onClick={handleResetFilters}
-          className="h-9 shrink-0 gap-1.5 text-xs"
+          className="h-10 shrink-0 gap-1.5 text-xs"
         >
           <RegenerateIcon className="size-3.5" />
           <span>Reset Filter</span>
@@ -328,12 +303,12 @@ export default function ArticleTable({
                   </TableCell>
 
                   <TableCell className="py-3.5 ps-3 pe-4 text-end">
-                    <div className="flex items-center justify-end gap-1">
+                    <div className="relative flex items-center justify-end gap-2">
                       <Link
                         href={`/aktivitas/${article.slug}`}
                         target="_blank"
                         title="Lihat Halaman Publik"
-                        className="inline-flex size-8 items-center justify-center rounded-lg text-gray-600 transition hover:bg-gray-100 hover:text-brand-600 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-brand-400"
+                        className="inline-flex size-10 items-center justify-center rounded-lg text-gray-600 transition hover:bg-gray-100 hover:text-brand-600 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-brand-400"
                       >
                         <EyeIcon className="size-4" />
                         <span className="sr-only">Lihat</span>
@@ -341,7 +316,7 @@ export default function ArticleTable({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
+                        size="icon"
                         onClick={() => onEdit(article)}
                         className="text-gray-600 hover:text-brand-600 dark:text-gray-400 dark:hover:text-brand-400"
                         title="Ubah Aktivitas"
@@ -352,7 +327,7 @@ export default function ArticleTable({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
+                        size="icon"
                         onClick={() => onDelete(article)}
                         className="text-gray-600 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400"
                         title="Hapus Aktivitas"
@@ -383,77 +358,11 @@ export default function ArticleTable({
           aktivitas
         </p>
 
-        {totalPages > 1 ? (
-          <>
-            <div className="flex items-center gap-2 sm:hidden">
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                disabled={activePage <= 1}
-                onClick={() => setCurrentPage(Math.max(1, activePage - 1))}
-              >
-                Sebelumnya
-              </Button>
-              <span className="text-xs font-medium text-gray-700 tabular-nums dark:text-gray-300">
-                Hal. {activePage} dari {totalPages}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                disabled={activePage >= totalPages}
-                onClick={() =>
-                  setCurrentPage(Math.min(totalPages, activePage + 1))
-                }
-              >
-                Berikutnya
-              </Button>
-            </div>
-
-            <Pagination className="mx-0 hidden w-auto justify-end sm:flex">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    text="Sebelumnya"
-                    onClick={() => setCurrentPage(Math.max(1, activePage - 1))}
-                    disabled={activePage <= 1}
-                    className="cursor-pointer text-xs"
-                  />
-                </PaginationItem>
-
-                {pageNumbers.map((page) =>
-                  typeof page === "string" ? (
-                    <PaginationItem key={page}>
-                      <PaginationEllipsis />
-                    </PaginationItem>
-                  ) : (
-                    <PaginationItem key={page}>
-                      <PaginationLink
-                        isActive={page === activePage}
-                        onClick={() => setCurrentPage(page)}
-                        className="cursor-pointer text-xs tabular-nums"
-                      >
-                        {page}
-                      </PaginationLink>
-                    </PaginationItem>
-                  ),
-                )}
-
-                <PaginationItem>
-                  <PaginationNext
-                    text="Berikutnya"
-                    onClick={() =>
-                      setCurrentPage(Math.min(totalPages, activePage + 1))
-                    }
-                    disabled={activePage >= totalPages}
-                    className="cursor-pointer text-xs"
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </>
-        ) : null}
+        <PaginationControls
+          page={activePage}
+          total={totalPages}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </section>
   );

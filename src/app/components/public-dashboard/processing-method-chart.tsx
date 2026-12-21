@@ -32,6 +32,9 @@ export default function ProcessingMethodChart({
   const totalRequests = methods.reduce((sum, m) => sum + m.requestCount, 0);
   const maxRequests = methods.reduce((max, m) => Math.max(max, m.requestCount), 0);
 
+  const step = Math.max(1, Math.ceil(maxRequests / 4));
+  const ticks = Math.ceil(maxRequests / step) + 1;
+
   const chartOptions: ApexOptions = {
     chart: {
       type: "bar",
@@ -67,10 +70,13 @@ export default function ProcessingMethodChart({
     },
     xaxis: {
       categories: methods.map((m) => m.method),
-      max: maxRequests > 0 ? Math.ceil(maxRequests * 1.28) : undefined,
+      min: 0,
+      max: ticks * step,
+      stepSize: step,
+      tickAmount: ticks,
       labels: {
         formatter: (val: string) =>
-          `${Math.round(Number(val)).toLocaleString("id-ID")}`,
+          `${Number(val).toLocaleString("id-ID")}`,
         style: {
           colors: isDark ? "#CBD5E1" : "#475569",
           fontSize: "11px",
@@ -93,7 +99,7 @@ export default function ProcessingMethodChart({
       y: {
         formatter: (val: number) => {
           const pct =
-            totalRequests > 0 ? ((val / totalRequests) * 100).toFixed(1) : "0.0";
+            totalRequests > 0 ? ((val / totalRequests) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 }) : "0";
           return `${val.toLocaleString("id-ID")} request (${pct}%)`;
         },
       },
@@ -128,6 +134,10 @@ export default function ProcessingMethodChart({
           <div className="flex h-60 items-center justify-center text-xs text-gray-500 dark:text-gray-400">
             Data belum tersedia untuk rincian metode pengolahan.
           </div>
+        ) : maxRequests === 0 ? (
+          <p role="status" className="flex h-60 items-center justify-center text-sm text-gray-600 tabular-nums dark:text-gray-300">
+            0 permintaan tercatat menurut metode
+          </p>
         ) : (
           <ReactApexChart
             options={chartOptions}

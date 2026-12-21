@@ -9,7 +9,8 @@ import type { SelectedRtInfo } from "./spatial-map-inner";
 interface SpatialMapCanvasProps {
   geojson: RtFeatureCollection;
   items: SpatialSummaryItem[];
-  activeClasses: number[];
+  records: Pick<SpatialSummaryItem, "rt" | "rw">[];
+  focusArea?: { rt: string; rw: string };
   onSelectRt?: (info: SelectedRtInfo) => void;
 }
 
@@ -32,14 +33,16 @@ const SpatialMapInner = dynamic(() => import("./spatial-map-inner"), {
 export default function SpatialMapCanvas({
   geojson,
   items,
-  activeClasses,
+  records,
+  focusArea,
   onSelectRt,
 }: SpatialMapCanvasProps) {
   return (
     <SpatialMapInner
       geojson={geojson}
       items={items}
-      activeClasses={activeClasses}
+      records={records}
+      focusArea={focusArea}
       onSelectRt={onSelectRt}
     />
   );

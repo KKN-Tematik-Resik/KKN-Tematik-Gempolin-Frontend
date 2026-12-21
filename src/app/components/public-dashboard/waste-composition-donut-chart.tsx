@@ -1,6 +1,7 @@
 "use client";
 
 import { useTheme } from "@/context/theme-context";
+import { formatPercentage } from "@/utils/calculations";
 import type { ApexOptions } from "apexcharts";
 import dynamic from "next/dynamic";
 import IndicatorHelp from "./indicator-help";
@@ -35,8 +36,8 @@ export default function WasteCompositionDonutChart({
   const totalKg = org + nonOrg;
   const hasValues = available && organikKg !== null && nonOrganikKg !== null;
 
-  const organikPct = totalKg > 0 ? (org / totalKg) * 100 : 0;
-  const nonOrganikPct = totalKg > 0 ? (nonOrg / totalKg) * 100 : 0;
+  const organikPct = formatPercentage(totalKg > 0 ? (org / totalKg) * 100 : null);
+  const nonOrganikPct = formatPercentage(totalKg > 0 ? (nonOrg / totalKg) * 100 : null);
 
   const chartOptions: ApexOptions = {
     chart: {
@@ -67,9 +68,7 @@ export default function WasteCompositionDonutChart({
             : "#0284C7";
         const label = isOrganik ? "Organik" : "Non-organik";
         const val = isOrganik ? org : nonOrg;
-        const pct = isOrganik
-          ? organikPct.toFixed(1)
-          : nonOrganikPct.toFixed(1);
+        const pct = isOrganik ? organikPct : nonOrganikPct;
 
         const titleColor = isDark ? "#cbd5e1" : "#334155";
         const labelColor = isDark ? "#94a3b8" : "#475569";
@@ -83,7 +82,7 @@ export default function WasteCompositionDonutChart({
             <div style="margin-top: 5px; display: flex; align-items: center; gap: 7px; font-size: 12px; line-height: 1.3; white-space: nowrap;">
               <span style="width: 8px; height: 8px; border-radius: 50%; background-color: ${color}; flex-shrink: 0; display: inline-block;"></span>
               <span style="color: ${labelColor};">${label}:</span>
-              <span style="font-weight: 600; color: ${valColor};">${val.toLocaleString("id-ID")} kg (${pct}%)</span>
+              <span style="font-weight: 600; color: ${valColor};">${val.toLocaleString("id-ID")} kg (${pct})</span>
             </div>
           </div>
         `;
@@ -173,7 +172,7 @@ export default function WasteCompositionDonutChart({
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
                 <span className="text-gray-600 dark:text-gray-300">Organik</span>
                 <span className="font-semibold text-gray-900 tabular-nums dark:text-white">
-                  {organikPct.toFixed(1)}% ({org.toLocaleString("id-ID")} kg)
+                  {organikPct} ({org.toLocaleString("id-ID")} kg)
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -182,7 +181,7 @@ export default function WasteCompositionDonutChart({
                   Non-organik
                 </span>
                 <span className="font-semibold text-gray-900 tabular-nums dark:text-white">
-                  {nonOrganikPct.toFixed(1)}% ({nonOrg.toLocaleString("id-ID")} kg)
+                  {nonOrganikPct} ({nonOrg.toLocaleString("id-ID")} kg)
                 </span>
               </div>
             </div>

@@ -110,10 +110,11 @@ export default function ArticleListClient({
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
             type="button"
+            aria-pressed={selectedCategory === "all"}
             onClick={() => setSelectedCategory("all")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
+            className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
               selectedCategory === "all"
-                ? "bg-brand-600 text-white dark:bg-brand-500"
+                ? "bg-brand-700 text-white dark:bg-brand-700"
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
             }`}
           >
@@ -123,10 +124,11 @@ export default function ArticleListClient({
             <button
               key={cat}
               type="button"
+              aria-pressed={selectedCategory === cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
+              className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
                 selectedCategory === cat
-                  ? "bg-brand-600 text-white dark:bg-brand-500"
+                  ? "bg-brand-700 text-white dark:bg-brand-700"
                   : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
               }`}
             >
@@ -146,7 +148,7 @@ export default function ArticleListClient({
             <button
               type="button"
               onClick={handleReset}
-              className="mt-3 text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400"
+              className="mt-3 min-h-10 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-400"
             >
               {t("showAll")}
             </button>
