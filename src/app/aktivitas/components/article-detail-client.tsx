@@ -1,5 +1,6 @@
 "use client";
 
+import ArticleCoverPlaceholder from "@/components/shared/article-cover-placeholder";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "@/i18n/navigation";
 import {
@@ -53,7 +54,7 @@ export default function ArticleDetailClient({
 
   const images = useMemo(() => {
     const merged = [article.coverImageUrl, ...article.galleryImages];
-    return Array.from(new Set(merged.filter((src): src is string => Boolean(src))));
+    return Array.from(new Set(merged));
   }, [article.coverImageUrl, article.galleryImages]);
 
   const safeIndex = activeIndex < images.length ? activeIndex : 0;
@@ -193,7 +194,7 @@ export default function ArticleDetailClient({
               unoptimized
               className="object-cover"
             />
-          ) : null}
+          ) : <ArticleCoverPlaceholder />}
 
           {hasMultipleImages && (
             <>
@@ -241,14 +242,16 @@ export default function ArticleDetailClient({
                       : "opacity-65 hover:opacity-100"
                   }`}
                 >
-                  <Image
-                    src={imgSrc}
-                    alt={`${translatedTitle} - Thumbnail ${idx + 1}`}
-                    fill
-                    sizes="96px"
-                    unoptimized
-                    className="object-cover"
-                  />
+                  {imgSrc ? (
+                    <Image
+                      src={imgSrc}
+                      alt={`${translatedTitle} - Thumbnail ${idx + 1}`}
+                      fill
+                      sizes="96px"
+                      unoptimized
+                      className="object-cover"
+                    />
+                  ) : <ArticleCoverPlaceholder compact />}
                 </button>
               );
             })}

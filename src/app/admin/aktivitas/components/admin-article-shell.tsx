@@ -6,23 +6,18 @@ import { AlertIcon, CheckCircleIcon, EyeIcon, PageIcon, ShareIcon } from "@/icon
 import type { ActionResult } from "@/lib/api/action-result";
 import { buildArticleFormData } from "@/lib/article-service";
 import type {
+  AdminArticleList,
   ArticleFormValues,
   ArticleRecord,
   ArticleRecordDetail,
-  ArticleSummaryMeta,
 } from "@/types/article";
 import { cn } from "@/utils";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { createArticle, deleteArticle, getArticleDetail, updateArticle } from "../actions";
 import ArticleFormModal from "./article-form-modal";
 import ArticleTable from "./article-table";
 import DeleteArticleModal from "./delete-article-modal";
-
-interface AdminArticleShellProps {
-  articles: ArticleRecord[];
-  summary: ArticleSummaryMeta;
-  categories: string[];
-}
 
 interface StatusMessage {
   ok: boolean;
@@ -32,9 +27,11 @@ interface StatusMessage {
 export default function AdminArticleShell({
   articles,
   summary,
-  categories,
-}: AdminArticleShellProps) {
+  options,
+  pagination,
+}: AdminArticleList) {
   const router = useRouter();
+  const t = useTranslations("adminArticles");
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
   const [editingArticle, setEditingArticle] = useState<ArticleRecordDetail | null>(
@@ -81,13 +78,16 @@ export default function AdminArticleShell({
 
   return (
     <div className="space-y-6">
-      {/* KPI Ringkas Admin (FS-10: jumlah klik & dibagikan hanya terlihat admin) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6">
+      {/* KPI Ringkas Admin (FS-09: jumlah klik & dibagikan hanya terlihat admin) */}
+      <div className="grid grid-cols-1 gap-4 tabular-nums sm:grid-cols-3 md:gap-6">
         <MetricCard
-          title="Aktivitas Dipublikasikan"
-          value={summary.totalPublished}
+          title={t("total")}
+          value={summary.totalArticles}
           unit="aktivitas"
-          sublabel="Ditampilkan pada Portal Publik (/aktivitas)"
+          sublabel={t("breakdown", {
+            published: summary.totalPublished,
+            draft: summary.totalDraft,
+          })}
           icon={
             <PageIcon className="size-5 text-brand-600 dark:text-brand-400" />
           }
@@ -143,7 +143,8 @@ export default function AdminArticleShell({
 
       <ArticleTable
         articles={articles}
-        categories={categories}
+        options={options}
+        pagination={pagination}
         onAddNew={handleAddNew}
         onEdit={(article) => void handleEdit(article)}
         onDelete={(article) => setDeletingArticle(article)}
@@ -152,6 +153,7 @@ export default function AdminArticleShell({
       {formOpen && (
         <ArticleFormModal
           mode={formMode}
+          categories={options.categories}
           articleData={editingArticle}
           onClose={() => setFormOpen(false)}
           onSave={handleSave}

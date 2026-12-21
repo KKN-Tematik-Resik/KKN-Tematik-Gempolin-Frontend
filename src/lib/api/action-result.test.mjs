@@ -31,6 +31,15 @@ test("toActionError uses form-owned field messages", () => {
   });
 });
 
+test("toActionError maps indexed upload errors to their field", () => {
+  const error = new ApiError("http", 422, "", {
+    "gallery_images.0": ["bad file"],
+    "gallery_images.2": ["bad file"],
+  });
+  const messages = { gallery_images: "Gambar belum sesuai." };
+  assert.deepEqual(toActionError(error, messages).fieldErrors, messages);
+});
+
 test("toActionError hides technical messages", () => {
   assert.deepEqual(toActionError(new Error("ECONNRESET")), {
     ok: false,
