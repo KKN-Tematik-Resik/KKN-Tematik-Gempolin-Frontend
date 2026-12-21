@@ -46,7 +46,6 @@ export default function IndicatorCard({
 
   const isAvailable = percentage !== null;
   const objectUnit = OBJECT_LABELS[objectType];
-  const progressValue = isAvailable ? Math.min(Math.max(percentage, 0), 100) : 0;
 
   return (
     <div className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-5 shadow-xs transition-shadow duration-200 hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
@@ -79,14 +78,18 @@ export default function IndicatorCard({
         <p className="mt-1 text-xs text-gray-500 tabular-nums dark:text-gray-400">
           {isAvailable
             ? `${formatNumber(numerator)} dari ${formatNumber(denominator)} ${objectUnit}`
-            : `Penyebut belum terdata (0 ${objectUnit})`}
+            : denominator <= 0
+              ? `Penyebut belum terdata (0 ${objectUnit})`
+              : "Indikator belum tersedia"}
         </p>
       </div>
 
       <div className="mt-5">
-        <Progress value={progressValue} className="w-full" />
+        {isAvailable ? (
+          <Progress value={Math.min(Math.max(percentage, 0), 100)} className="w-full" />
+        ) : null}
         {sublabel ? (
-          <p className="mt-2 text-xs text-gray-400 dark:text-gray-500">
+          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
             {sublabel}
           </p>
         ) : null}

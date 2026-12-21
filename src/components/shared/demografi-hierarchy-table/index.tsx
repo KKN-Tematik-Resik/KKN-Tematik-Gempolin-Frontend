@@ -226,7 +226,7 @@ export default function DemografiHierarchyTable({
                     </TableCell>
                     <TableCell className="px-4 py-3.5 text-end font-semibold tabular-nums">
                       {rwRateMemilah !== null ? (
-                        <span className="text-brand-600 dark:text-brand-400">
+                        <span className="text-brand-700 dark:text-brand-400">
                           {formatPercentage(rwRateMemilah)}
                         </span>
                       ) : (
@@ -237,7 +237,7 @@ export default function DemografiHierarchyTable({
                     </TableCell>
                     <TableCell className="py-3.5 ps-4 pe-5 text-end font-semibold tabular-nums sm:pe-6">
                       {rwRateMengolah !== null ? (
-                        <span className="text-brand-600 dark:text-brand-400">
+                        <span className="text-brand-700 dark:text-brand-400">
                           {formatPercentage(rwRateMengolah)}
                         </span>
                       ) : (
@@ -328,10 +328,10 @@ export default function DemografiHierarchyTable({
               <TableCell className="px-4 py-4 text-end text-gray-900 tabular-nums dark:text-white">
                 {formatCount(kelurahanAggregate.metrics, "mengolah")}
               </TableCell>
-              <TableCell className="px-4 py-4 text-end text-brand-600 tabular-nums dark:text-brand-400">
+              <TableCell className="px-4 py-4 text-end text-brand-700 tabular-nums dark:text-brand-400">
                 {formatPercentage(kelurahanAggregate.rateMemilah)}
               </TableCell>
-              <TableCell className="py-4 ps-4 pe-5 text-end text-brand-600 tabular-nums sm:pe-6 dark:text-brand-400">
+              <TableCell className="py-4 ps-4 pe-5 text-end text-brand-700 tabular-nums sm:pe-6 dark:text-brand-400">
                 {formatPercentage(kelurahanAggregate.rateMengolah)}
               </TableCell>
             </TableRow>

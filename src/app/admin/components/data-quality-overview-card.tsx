@@ -58,7 +58,7 @@ export default function DataQualityOverviewCard({
               Kelengkapan Data RT
             </span>
             {lengkapPct !== null ? (
-              <span className="font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+              <span className="font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
                 {formatPercentage(lengkapPct)} Lengkap
               </span>
             ) : (
@@ -91,7 +91,7 @@ export default function DataQualityOverviewCard({
               </div>
               <p className="mt-1 text-base font-bold text-gray-900 tabular-nums dark:text-white">
                 {lengkapCount}{" "}
-                <span className="text-xs font-normal text-gray-400">RT</span>
+                <span className="text-xs font-normal text-gray-500 dark:text-gray-400">RT</span>
               </p>
             </div>
 
@@ -102,7 +102,7 @@ export default function DataQualityOverviewCard({
               </div>
               <p className="mt-1 text-base font-bold text-amber-600 tabular-nums dark:text-amber-400">
                 {ditandaiCount}{" "}
-                <span className="text-xs font-normal text-gray-400">RT</span>
+                <span className="text-xs font-normal text-gray-500 dark:text-gray-400">RT</span>
               </p>
             </div>
 
@@ -113,7 +113,7 @@ export default function DataQualityOverviewCard({
               </div>
               <p className="mt-1 text-base font-bold text-gray-700 tabular-nums dark:text-gray-300">
                 {kosongCount}{" "}
-                <span className="text-xs font-normal text-gray-400">RT</span>
+                <span className="text-xs font-normal text-gray-500 dark:text-gray-400">RT</span>
               </p>
             </div>
           </div>
