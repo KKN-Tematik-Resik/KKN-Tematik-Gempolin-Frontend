@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useMemo, useRef } from "react";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { XIcon, CheckCircleIcon } from "@/icons";
@@ -8,14 +9,16 @@ import {
   formatPercentage,
   getParticipationColor,
 } from "@/utils/calculations";
-import { getRtFullReport } from "@/data/mock/spatial-participation";
+import { getRtFullReport, type SpatialRecord } from "@/lib/spatial-service";
 import { useTheme } from "@/context/theme-context";
 import type { ParticipationClass } from "@/types/spatial";
 
 export interface SpatialDrawerProps {
+  records: SpatialRecord[];
   rt: string | null;
   rw: string | null;
   isOpen: boolean;
+  onShowMap?: () => void;
   onClose: () => void;
 }
 
@@ -29,10 +32,12 @@ function getBadgeVariant(
 }
 
 export default function SpatialDrawer({
+  records,
   rt,
   rw,
   isOpen,
   onClose,
+  onShowMap,
 }: SpatialDrawerProps) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
@@ -40,59 +45,32 @@ export default function SpatialDrawer({
   // Ambil profil lengkap RT secara reaktif
   const report = useMemo(() => {
     if (!rt || !rw) return null;
-    return getRtFullReport(rt, rw);
-  }, [rt, rw]);
+    return getRtFullReport(records, rt, rw);
+  }, [records, rt, rw]);
 
-  // Kunci scroll halaman belakang dan tangani tombol Escape
-  useEffect(() => {
-    if (!isOpen) return;
+  const closeRef = useRef<HTMLButtonElement>(null);
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, onClose]);
-
-  if (!isOpen || !report) return null;
+  if (!report) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="spatial-drawer-title"
-    >
-      {/* Backdrop semi-transparan */}
-      <div
-        className="fixed inset-0 bg-gray-900/40 backdrop-blur-xs transition-opacity duration-300 dark:bg-black/60"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      {/* Panel Slide-over Drawer */}
-      <div className="relative z-10 flex h-full w-full max-w-lg flex-col border-s border-gray-200 bg-white shadow-2xl transition-transform duration-300 ease-in-out dark:border-gray-800 dark:bg-gray-900">
+    <Sheet open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <SheetContent
+        showCloseButton={false}
+        initialFocus={closeRef}
+        finalFocus
+        className="max-h-dvh gap-0 p-0 motion-reduce:animate-none! data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
+      >
         {/* Header Drawer */}
         <div className="flex items-start justify-between border-b border-gray-100 p-5 sm:p-6 dark:border-gray-800">
           <div className="flex flex-col gap-1">
             <span className="text-xs font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">
               Rapor Partisipasi RT
             </span>
-            <h2
-              id="spatial-drawer-title"
+            <SheetTitle
               className="text-xl font-bold text-gray-900 sm:text-2xl dark:text-white"
             >
               {report.rt} / {report.rw}
-            </h2>
+            </SheetTitle>
             <p className="text-xs text-gray-500 sm:text-sm dark:text-gray-400">
               Kelurahan Gempolsari, Kec. Bandung Kulon
             </p>
@@ -100,7 +78,8 @@ export default function SpatialDrawer({
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
+            ref={closeRef}
+            size="icon"
             onClick={onClose}
             aria-label="Tutup panel rapor RT"
             className="rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-white"
@@ -198,7 +177,7 @@ export default function SpatialDrawer({
                         {formatPercentage(ind.percentage)}
                       </span>
                       <span className="text-xs text-gray-500 tabular-nums dark:text-gray-400">
-                        {ind.denominator > 0 ? (
+                        {ind.percentage !== null ? (
                           <>
                             <strong className="text-gray-800 dark:text-gray-200">
                               {ind.numerator.toLocaleString("id-ID")}
@@ -206,9 +185,7 @@ export default function SpatialDrawer({
                             dari {ind.denominator.toLocaleString("id-ID")}{" "}
                             {unitLabel}
                           </>
-                        ) : (
-                          "Belum ada data warga terdaftar"
-                        )}
+                        ) : null}
                       </span>
                     </div>
 
@@ -216,12 +193,13 @@ export default function SpatialDrawer({
                     <div
                       className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
                       role="progressbar"
-                      aria-valuenow={ind.percentage ?? 0}
+                      aria-label={ind.label}
+                      aria-valuenow={ind.percentage ?? undefined}
                       aria-valuemin={0}
                       aria-valuemax={100}
                     >
                       <div
-                        className="h-full rounded-full transition-all duration-500 ease-out"
+                        className="h-full rounded-full transition-all duration-500 ease-out motion-reduce:transition-none"
                         style={{
                           width: `${Math.min(ind.percentage ?? 0, 100)}%`,
                           backgroundColor: colorHex,
@@ -253,6 +231,11 @@ export default function SpatialDrawer({
           <div className="mb-3 text-start text-[11px] text-gray-400 dark:text-gray-500">
             *Data diperbarui secara periodik • Waktu Indonesia Barat (WIB)
           </div>
+          {onShowMap ? (
+            <Button type="button" onClick={onShowMap} className="mb-2 w-full bg-brand-700 hover:bg-brand-800 dark:bg-brand-700 dark:hover:bg-brand-800">
+              Lihat di peta
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="outline"
@@ -262,7 +245,7 @@ export default function SpatialDrawer({
             Tutup Rapor RT
           </Button>
         </div>
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }

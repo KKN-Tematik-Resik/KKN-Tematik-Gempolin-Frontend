@@ -140,7 +140,8 @@
     "widget": {
       "title": "Kelurahan Gempolsari",
       "description": "Sistem Informasi Pengelolaan Sampah v1.0",
-      "purchasePlan": "Tentang Sistem"
+      "purchasePlan": "Tentang Sistem",
+      "credit": "Sistem Informasi Itenas · KKN Itenas Resik"
     }
   },
   "header": {
@@ -148,11 +149,8 @@
     "toggleSidebar": "Buka/Tutup Sidebar",
     "notifications": {
       "title": "Notifikasi",
-      "requestsPermission": "meminta izin untuk mengubah",
-      "project": "Proyek",
-      "minAgo": "{count} mnt lalu",
-      "hrAgo": "{count} jam lalu",
-      "viewAll": "Lihat Semua Notifikasi"
+      "close": "Tutup notifikasi",
+      "empty": "Belum ada notifikasi."
     }
   },
   "userDropdown": {
@@ -879,12 +877,50 @@
       }
     }
   },
+  "adminArticles": {
+    "total": "Total Aktivitas",
+    "breakdown": "{published, number} terbit · {draft, number} draf",
+    "list": "Daftar Aktivitas",
+    "search": "Cari judul aktivitas",
+    "category": "Kategori",
+    "location": "Lokasi",
+    "allCategories": "Semua Kategori",
+    "allLocations": "Semua Lokasi",
+    "status": "Status",
+    "allStatuses": "Semua Status",
+    "draft": "Draf",
+    "published": "Terbit",
+    "sort": "Urutkan aktivitas",
+    "latest": "Terbaru",
+    "mostClicked": "Klik terbanyak",
+    "reset": "Reset Filter",
+    "missingPage": "Halaman ini tidak tersedia.",
+    "emptySearch": "Tidak ada aktivitas yang sesuai.",
+    "empty": "Belum ada aktivitas tersimpan.",
+    "filterHint": "Coba ubah kata kunci atau filter.",
+    "addHint": "Gunakan tombol Tambah Aktivitas untuk membuat aktivitas baru.",
+    "author": "Penulis",
+    "editHint": "Perbarui isi dan status publikasi aktivitas.",
+    "createHint": "Simpan sebagai draf atau terbitkan di portal publik.",
+    "saving": "Menyimpan…",
+    "save": "Simpan Perubahan",
+    "saveDraft": "Simpan Draf",
+    "publish": "Simpan & Publikasikan"
+  },
   "public": {
     "brandSubtitle": "Kelurahan Gempolsari",
     "nav": {
+      "label": "Navigasi utama",
+      "home": "Beranda Gempolin",
+      "skipToContent": "Lewati ke konten utama",
       "dashboard": "Dashboard",
       "participationMap": "Peta Partisipasi",
       "activities": "Aktivitas"
+    },
+    "controls": {
+      "language": "Pilih bahasa",
+      "lightTheme": "Gunakan tema terang",
+      "darkTheme": "Gunakan tema gelap"
     },
     "help": {
       "button": "Bantuan & Rumus",
@@ -901,6 +937,14 @@
         "gempolinDesc": "Menyajikan rekapitulasi sampah terolah melalui fasilitas Gempolin berdasarkan tanggal diolah (WIB)."
       }
     },
+    "about": {
+      "button": "Tentang",
+      "title": "Tentang Aplikasi & Pengembang",
+      "description": "Informasi sistem pengelolaan sampah Kelurahan Gempolsari dan tim pengembang.",
+      "teamTitle": "Tim Pengembang",
+      "teamDesc": "Dikembangkan oleh <strong>Tim KKN Tematik Itenas Resik</strong> — Program Studi <strong>Sistem Informasi, Institut Teknologi Nasional (Itenas) Bandung</strong>, bekerja sama dengan Pemerintah Kelurahan Gempolsari."
+    },
+    "supportedBy": "Didukung oleh",
     "footer": "© {year} Kelurahan Gempolsari. Gempolin — Sistem Informasi Pengelolaan Sampah.",
     "articles": {
       "title": "Aktivitas Publik",
@@ -909,6 +953,12 @@
       "searchAria": "Cari aktivitas",
       "reset": "Atur Ulang",
       "allCategories": "Semua",
+      "location": "Lokasi",
+      "allLocations": "Semua Lokasi",
+      "noCover": "Sampul belum tersedia",
+      "range": "Menampilkan {from}–{to} dari {total} aktivitas",
+      "missingPage": "Halaman ini tidak tersedia.",
+      "lastPage": "Ke halaman terakhir",
       "emptyPublished": "Belum ada aktivitas yang dipublikasikan.",
       "emptySearch": "Tidak ada aktivitas yang sesuai dengan pencarian.",
       "showAll": "Tampilkan semua aktivitas",

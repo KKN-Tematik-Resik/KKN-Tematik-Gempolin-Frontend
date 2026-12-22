@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState, useTransition } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogClose,
@@ -13,13 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { useRouter } from "@/i18n/navigation";
 import {
   AlertIcon,
   ArrowLeftIcon,
@@ -28,27 +23,23 @@ import {
   DownloadIcon,
   UploadIcon,
 } from "@/icons";
+import { confirmImport, stageImport } from "@/lib/import/actions";
+import {
+  formatImportFileSize,
+  importStatusLabel,
+  importUploadSchema,
+  type DatasetType,
+  type ImportBatch,
+} from "@/lib/import/schemas";
 import type { SourceStatusItem } from "@/types/sinkronisasi";
 import { cn, formatNumber } from "@/utils";
-import { formatImportFileSize, validateImportFile } from "./import-file";
-
-export interface ImportPreviewColumn {
-  key: string;
-  label: string;
-  align?: "start" | "end";
-}
-
-export interface ImportPreviewData {
-  columns: ImportPreviewColumn[];
-  rows: Array<Record<string, string | number> & { id: string }>;
-  totalRows: number;
-}
+import ImportIssuesTable from "./import-issues-table";
 
 interface ImportDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   source: SourceStatusItem | null;
-  preview?: ImportPreviewData;
+  datasetType: DatasetType;
   onSuccess?: (fileName: string) => void;
 }
 
@@ -56,51 +47,43 @@ export default function ImportDialog({
   isOpen,
   onOpenChange,
   source,
-  preview,
+  datasetType,
   onSuccess,
 }: ImportDialogProps) {
-  const [selectedFile, setSelectedFile] = useState<{
-    name: string;
-    size: string;
-  } | null>(null);
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState<boolean>(false);
-  const [step, setStep] = useState<"upload" | "confirm">("upload");
-  const [isSuccess, setIsSuccess] = useState<boolean>(false);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-    };
-  }, []);
+  const [step, setStep] = useState<"upload" | "review">("upload");
+  const [batch, setBatch] = useState<ImportBatch | null>(null);
+  const [ackWarnings, setAckWarnings] = useState(false);
+  const [coverageConflict, setCoverageConflict] = useState<string | null>(null);
+  const [acceptCoverage, setAcceptCoverage] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const resetState = () => {
-    if (closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
     setSelectedFile(null);
     setFileError(null);
     setIsDragging(false);
     setStep("upload");
-    setIsSuccess(false);
+    setBatch(null);
+    setAckWarnings(false);
+    setCoverageConflict(null);
+    setAcceptCoverage(false);
+    setActionError(null);
   };
 
   const acceptFile = (file: File) => {
-    const error = validateImportFile(file);
-    if (error) {
-      setFileError(error);
+    const check = importUploadSchema.safeParse({ dataset_type: datasetType, file });
+    setActionError(null);
+    if (!check.success) {
+      setFileError(check.error.issues[0].message);
       setSelectedFile(null);
       return;
     }
     setFileError(null);
-    setSelectedFile({
-      name: file.name,
-      size: formatImportFileSize(file.size),
-    });
-    setStep("upload");
-    setIsSuccess(false);
+    setSelectedFile(file);
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -116,39 +99,60 @@ export default function ImportDialog({
     if (file) acceptFile(file);
   };
 
-  const handleSimulateSelect = () => {
-    setFileError(null);
-    setSelectedFile({
-      name: `data_${source?.id ?? "sumber"}_nov_2026.xlsx`,
-      size: "248 KB",
-    });
-    setStep("upload");
-    setIsSuccess(false);
-  };
-
-  const handleProceedToConfirm = () => {
+  const handleStage = () => {
     if (!selectedFile) return;
-    setStep("confirm");
+    const formData = new FormData();
+    formData.set("dataset_type", datasetType);
+    formData.set("file", selectedFile);
+    setActionError(null);
+    startTransition(async () => {
+      const result = await stageImport(formData);
+      if (!result.ok) {
+        setActionError(result.message);
+        return;
+      }
+      setBatch(result.data);
+      setStep("review");
+    });
   };
 
   const handleConfirmImport = () => {
-    if (!selectedFile || isSuccess) return;
+    if (!batch || !selectedFile) return;
     const fileName = selectedFile.name;
-    setIsSuccess(true);
-    closeTimerRef.current = setTimeout(() => {
-      onSuccess?.(fileName);
-      resetState();
-      onOpenChange(false);
-    }, 1200);
+    setActionError(null);
+    startTransition(async () => {
+      const result = await confirmImport(batch.id, {
+        acknowledge_warnings: ackWarnings,
+        accept_coverage_change: acceptCoverage,
+      });
+      if (result.ok) {
+        onSuccess?.(fileName);
+        resetState();
+        onOpenChange(false);
+        router.refresh();
+        return;
+      }
+      if (result.code === "coverage_conflict") {
+        setCoverageConflict(result.message);
+        return;
+      }
+      setActionError(result.message);
+    });
   };
 
   const handleOpenChange = (open: boolean) => {
+    if (isPending) return;
     if (!open) resetState();
     onOpenChange(open);
   };
 
-  const hasPreview = Boolean(preview && preview.rows.length > 0);
-  const showWideDialog = step === "upload" && Boolean(selectedFile) && hasPreview;
+  const needsAck = (batch?.flagged_rows ?? 0) > 0;
+  const canConfirm =
+    batch?.status === "staged" &&
+    !isPending &&
+    (!needsAck || ackWarnings) &&
+    (!coverageConflict || acceptCoverage);
+  const showWideDialog = step === "review" && (batch?.issues.length ?? 0) > 0;
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
@@ -160,14 +164,14 @@ export default function ImportDialog({
       >
         <DialogHeader className="gap-1.5 text-start">
           <DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-white/90">
-            {step === "confirm"
-              ? "Konfirmasi Impor Data"
+            {step === "review"
+              ? "Hasil Pemeriksaan Berkas"
               : "Impor Data Pembaruan"}
           </DialogTitle>
           <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">
-            {step === "confirm"
-              ? "Tinjau kembali detail berkas sebelum data periode aktif diganti."
-              : "Unggah berkas spreadsheet Excel (.xlsx) untuk melihat pratinjau sebelum memperbarui data."}
+            {step === "review"
+              ? "Tinjau hasil pemeriksaan sebelum data aktif diganti."
+              : "Unggah berkas spreadsheet Excel (.xlsx). Sistem memeriksa isinya sebelum data diperbarui."}
           </DialogDescription>
         </DialogHeader>
 
@@ -206,7 +210,7 @@ export default function ImportDialog({
               <Button
                 type="button"
                 variant="outline"
-                size="xs"
+                size="default"
                 className="gap-1.5"
               >
                 <DownloadIcon className="size-3.5" />
@@ -232,7 +236,7 @@ export default function ImportDialog({
                         {selectedFile.name}
                       </p>
                       <p className="text-xs text-gray-500 tabular-nums dark:text-gray-400">
-                        Ukuran: {selectedFile.size} • Format valid
+                        Ukuran: {formatImportFileSize(selectedFile.size)} • Format valid
                       </p>
                     </div>
                   </div>
@@ -240,7 +244,7 @@ export default function ImportDialog({
                   <Button
                     type="button"
                     variant="outline"
-                    size="xs"
+                    size="default"
                     onClick={() => {
                       setSelectedFile(null);
                       setFileError(null);
@@ -281,16 +285,6 @@ export default function ImportDialog({
                   <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                     Format berkas: Excel (.xlsx) • Ukuran maksimal: 10 MB
                   </p>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleSimulateSelect();
-                    }}
-                    className="mt-2.5 text-xs font-medium text-brand-600 underline hover:text-brand-700 dark:text-brand-400"
-                  >
-                    Gunakan contoh berkas demo
-                  </button>
                 </label>
               )}
 
@@ -307,84 +301,34 @@ export default function ImportDialog({
               ) : null}
             </Field>
 
-            {/* 4. Pratinjau Tabel Data Setelah File Dipilih */}
-            {/* shortcut: preview displays caller-provided sample rows until client .xlsx parser or backend preview endpoint is integrated */}
-            {selectedFile && preview && preview.rows.length > 0 ? (
+            {/* 4. Pratinjau Data — isi baris menunggu dukungan backend/parser; tanpa data contoh */}
+            {selectedFile ? (
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                    Pratinjau Data yang Akan Diimpor
-                  </span>
-                  <span className="text-xs text-gray-500 tabular-nums dark:text-gray-400">
-                    Menampilkan {preview.rows.length} dari {preview.totalRows}{" "}
-                    baris
-                  </span>
-                </div>
-
-                <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
-                  <div className="max-h-52 overflow-auto">
-                    <Table className="text-xs">
-                      <TableHeader className="sticky top-0 bg-gray-50 dark:bg-gray-900">
-                        <TableRow className="border-b border-gray-200 dark:border-gray-800">
-                          {preview.columns.map((col) => (
-                            <TableCell
-                              key={col.key}
-                              isHeader
-                              className={cn(
-                                "px-3 py-2.5 font-semibold whitespace-nowrap text-gray-600 dark:text-gray-300",
-                                col.align === "end"
-                                  ? "text-end"
-                                  : "text-start",
-                              )}
-                            >
-                              {col.label}
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody className="divide-y divide-gray-100 dark:divide-gray-800/70">
-                        {preview.rows.map((row) => (
-                          <TableRow
-                            key={row.id}
-                            className="bg-white dark:bg-transparent"
-                          >
-                            {preview.columns.map((col) => {
-                              const rawVal = row[col.key];
-                              const displayVal =
-                                typeof rawVal === "number"
-                                  ? formatNumber(rawVal)
-                                  : rawVal;
-                              return (
-                                <TableCell
-                                  key={col.key}
-                                  className={cn(
-                                    "px-3 py-2 whitespace-nowrap text-gray-700 dark:text-gray-300",
-                                    col.align === "end"
-                                      ? "text-end tabular-nums"
-                                      : "text-start font-medium",
-                                  )}
-                                >
-                                  {displayVal}
-                                </TableCell>
-                              );
-                            })}
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </div>
+                <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                  Pratinjau Data yang Akan Diimpor
+                </span>
+                <p className="rounded-xl border border-dashed border-gray-200 p-4 text-center text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                  Pratinjau isi berkas belum tersedia. Ringkasan baris valid, ditandai, dan ditolak
+                  tampil setelah berkas diperiksa.
+                </p>
               </div>
             ) : null}
 
+            {actionError ? (
+              <Alert variant="destructive" role="alert">
+                <AlertIcon />
+                <AlertDescription className="text-xs">{actionError}</AlertDescription>
+              </Alert>
+            ) : null}
+
             {/* Footer Langkah 1 */}
-            <DialogFooter className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <DialogFooter className="mt-6 flex flex-col-reverse gap-4 sm:flex-row sm:justify-end">
               <DialogClose
                 render={
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
+                    size="default"
                     onClick={() => handleOpenChange(false)}
                   >
                     Batal
@@ -394,102 +338,142 @@ export default function ImportDialog({
               <Button
                 type="button"
                 variant="default"
-                size="sm"
-                disabled={!selectedFile}
-                onClick={handleProceedToConfirm}
+                size="default"
+                disabled={!selectedFile || isPending}
+                onClick={handleStage}
                 className="gap-2"
               >
                 <UploadIcon className="size-4" />
-                <span>Lanjutkan Impor</span>
+                <span>{isPending ? "Memeriksa berkas…" : "Unggah & Periksa"}</span>
               </Button>
             </DialogFooter>
           </div>
         ) : (
           <div className="mt-5 space-y-4.5">
-            {/* Warning Alert Krusial */}
-            <Alert variant="warning" className="p-4">
-              <AlertIcon />
-              <AlertTitle className="text-sm font-semibold">
-                Peringatan Tindakan Krusial
-              </AlertTitle>
-              <AlertDescription className="mt-1 text-xs leading-relaxed text-amber-900 dark:text-amber-200/90">
-                Proses impor akan mengganti seluruh data periode aktif untuk
-                sumber ini secara penuh. Pastikan isi pratinjau data sudah benar
-                karena perubahan langsung memengaruhi tampilan dashboard.
-              </AlertDescription>
-            </Alert>
-
-            {/* Ringkasan Eksekusi */}
+            {/* Ringkasan Hasil Pemeriksaan */}
             <div className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-gray-50/70 text-xs dark:divide-gray-800 dark:border-gray-800 dark:bg-white/2">
               <div className="flex items-center justify-between gap-4 px-4 py-3">
-                <span className="text-gray-500 dark:text-gray-400">
-                  Sumber Data
-                </span>
+                <span className="text-gray-500 dark:text-gray-400">Sumber Data</span>
                 <span className="text-end font-semibold text-gray-800 dark:text-white/90">
-                  {source?.namaSumber ?? "Rekap Pengolahan Gempolin"}
+                  {source?.namaSumber ?? "-"}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-4 px-4 py-3">
-                <span className="text-gray-500 dark:text-gray-400">
-                  Nama Berkas
-                </span>
+                <span className="text-gray-500 dark:text-gray-400">Nama Berkas</span>
                 <span className="truncate text-end font-semibold text-gray-800 dark:text-white/90">
                   {selectedFile?.name}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-4 px-4 py-3">
-                <span className="text-gray-500 dark:text-gray-400">
-                  Ukuran Berkas
-                </span>
-                <span className="font-medium text-gray-700 tabular-nums dark:text-gray-300">
-                  {selectedFile?.size}
+                <span className="text-gray-500 dark:text-gray-400">Status</span>
+                <span className="font-semibold text-gray-800 dark:text-white/90">
+                  {batch ? importStatusLabel(batch.status) : "-"}
                 </span>
               </div>
-              {preview && preview.totalRows > 0 ? (
-                <div className="flex items-center justify-between gap-4 px-4 py-3">
-                  <span className="text-gray-500 dark:text-gray-400">
-                    Jumlah Data
-                  </span>
-                  <span className="font-semibold text-gray-800 tabular-nums dark:text-white/90">
-                    {formatNumber(preview.totalRows)} baris
-                  </span>
-                </div>
-              ) : null}
+              <div className="grid grid-cols-3 divide-x divide-gray-200 dark:divide-gray-800">
+                {[
+                  { label: "Baris valid", value: batch?.valid_rows ?? 0, tone: "text-green-700 dark:text-green-400" },
+                  { label: "Ditandai", value: batch?.flagged_rows ?? 0, tone: "text-amber-700 dark:text-amber-400" },
+                  { label: "Ditolak", value: batch?.rejected_rows ?? 0, tone: "text-red-700 dark:text-red-400" },
+                ].map((item) => (
+                  <div key={item.label} className="px-4 py-3 text-center">
+                    <p className="text-gray-500 dark:text-gray-400">{item.label}</p>
+                    <p className={cn("mt-0.5 text-base font-bold tabular-nums", item.tone)}>
+                      {formatNumber(item.value)}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            {/* Feedback Sukses */}
-            {isSuccess ? (
-              <div className="flex items-center gap-2 rounded-xl bg-green-50 p-3 text-xs font-medium text-green-700 dark:bg-green-950/30 dark:text-green-300">
-                <CheckCircleIcon className="size-4 shrink-0" />
-                <span>Berkas berhasil divalidasi dan diimpor ke sistem.</span>
+            {batch && batch.issues.length > 0 ? <ImportIssuesTable issues={batch.issues} /> : null}
+
+            {batch?.status === "duplicate" ? (
+              <Alert variant="info">
+                <AlertIcon />
+                <AlertDescription className="text-xs">
+                  Berkas ini sama dengan data yang sedang aktif. Tidak ada data yang diubah.
+                </AlertDescription>
+              </Alert>
+            ) : batch && batch.status !== "staged" ? (
+              <Alert variant="destructive">
+                <AlertIcon />
+                <AlertDescription className="text-xs">
+                  Berkas ini tidak dapat diterbitkan. Perbaiki isi berkas sesuai keterangan lalu unggah ulang.
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <Alert variant="warning" className="p-4">
+                <AlertIcon />
+                <AlertTitle className="text-sm font-semibold">Peringatan Tindakan Krusial</AlertTitle>
+                <AlertDescription className="mt-1 text-xs leading-relaxed text-amber-900 dark:text-amber-200/90">
+                  Menerbitkan berkas ini akan mengganti seluruh data aktif untuk sumber ini dan langsung
+                  memengaruhi tampilan dashboard.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {needsAck ? (
+              <label className="flex items-start gap-2.5 text-xs text-gray-700 dark:text-gray-300">
+                <Checkbox
+                  checked={ackWarnings}
+                  onCheckedChange={(v) => setAckWarnings(v === true)}
+                  disabled={isPending}
+                />
+                <span>Saya memahami peringatan pada baris yang ditandai.</span>
+              </label>
+            ) : null}
+
+            {coverageConflict ? (
+              <div className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                <p role="alert">{coverageConflict}</p>
+                <label className="flex items-start gap-2.5">
+                  <Checkbox
+                    checked={acceptCoverage}
+                    onCheckedChange={(v) => setAcceptCoverage(v === true)}
+                    disabled={isPending}
+                  />
+                  <span>Saya setuju mengganti data dengan periode yang berbeda.</span>
+                </label>
               </div>
             ) : null}
 
+            {actionError ? (
+              <Alert variant="destructive" role="alert">
+                <AlertIcon />
+                <AlertDescription className="text-xs">{actionError}</AlertDescription>
+              </Alert>
+            ) : null}
+
             {/* Footer Langkah 2 */}
-            <DialogFooter className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <DialogFooter className="mt-6 flex flex-col-reverse gap-4 sm:flex-row sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
-                disabled={isSuccess}
-                onClick={() => setStep("upload")}
+                size="default"
+                disabled={isPending}
+                onClick={() => {
+                  setStep("upload");
+                  setBatch(null);
+                  setCoverageConflict(null);
+                  setAcceptCoverage(false);
+                  setAckWarnings(false);
+                }}
                 className="gap-1.5"
               >
                 <ArrowLeftIcon className="size-4" />
-                <span>Kembali ke Pratinjau</span>
+                <span>Unggah Berkas Lain</span>
               </Button>
               <Button
                 type="button"
                 variant="destructive"
-                size="sm"
-                disabled={isSuccess}
+                size="default"
+                disabled={!canConfirm}
                 onClick={handleConfirmImport}
                 className="gap-2"
               >
-                <UploadIcon className="size-4" />
-                <span>
-                  {isSuccess ? "Memproses Impor..." : "Ya, Konfirmasi & Impor"}
-                </span>
+                {isPending ? null : <CheckCircleIcon className="size-4" />}
+                <span>{isPending ? "Menerbitkan…" : "Ya, Terbitkan Data"}</span>
               </Button>
             </DialogFooter>
           </div>

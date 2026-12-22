@@ -38,14 +38,14 @@ export default function BasemapSwitcher({
           className="rounded-lg bg-white/95 shadow-theme-xs dark:bg-gray-900/95"
         >
           {BASEMAP_OPTIONS.map((o) => (
-            <ToggleGroupItem key={o.id} value={o.id}>
+            <ToggleGroupItem className="min-h-10 min-w-10 px-2" key={o.id} value={o.id}>
               {o.label}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
         <Toggle
           variant="outline"
-          size="icon-xs"
+          size="icon"
           pressed={polygonsVisible}
           onPressedChange={onTogglePolygons}
           // Label tetap; status tampil/sembunyi dibawa aria-pressed agar pembaca layar tidak kontradiktif

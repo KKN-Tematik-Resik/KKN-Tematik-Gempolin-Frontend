@@ -38,7 +38,7 @@ Memenuhi standar aksesibilitas WCAG 2.1 AA (kontras teks utama $\ge 4.5:1$):
 | **Text Primary** | Judul besar, angka KPI, teks aktif tabel | `#0F172A` (`text-gray-900`) | `#F8FAFC` (`dark:text-white/90`) | > 12:1 (Sangat Tinggi) |
 | **Text Secondary** | Subtitle kartu, header kolom tabel | `#475569` (`text-gray-700`) | `#CBD5E1` (`dark:text-gray-300`) | > 7:1 (AA Pass) |
 | **Text Muted** | Tanggal pembaruan, satuan unit (kg, KK) | `#64748B` (`text-gray-500`) | `#94A3B8` (`dark:text-gray-400`) | > 4.5:1 (AA Pass) |
-| **Text Inverted** | Teks di atas tombol primer | `#FFFFFF` (`text-white`) | `#FFFFFF` (`text-white`) | > 4.5:1 |
+| **Text Inverted** | Teks di atas tombol primer (`brand-700`) | `#FFFFFF` (`text-white`) | `#FFFFFF` (`text-white`) | 5,48:1 di `brand-700` (putih di `brand-600` hanya 3,77:1, di `brand-500` 2,54:1) |
 | **Tabular Numbers** | Seluruh data numerik (berat kg, %, KK) | Wajib class `tabular-nums` | Wajib class `tabular-nums` | Mencegah CLS |
 
 ---
@@ -64,10 +64,12 @@ Nilai variabel `--color-brand-*` pada Tailwind CSS v4 (`src/app/globals.css`):
 | **`brand-100`**| `#D1FAE5` | Aksen kontainer lembut | Tint kontainer sekunder |
 | **`brand-200`**| `#A7F3D0` | Garis seleksi lembut | Border badge aktif |
 | **`brand-500`**| `#10B981` | Indikator aktif, toggle switch | Link hover, ikon aksen |
-| **`brand-600`**| `#059669` | **Tombol Primer (Default)**, teks link | Tombol Primer Hover |
-| **`brand-700`**| `#047857` | **Tombol Primer Hover** | **Tombol Primer (Default)** |
-| **`brand-800`**| `#065F46` | Tombol Primer Active/Press | Aksen gelap |
+| **`brand-600`**| `#059669` | Ikon aksen, isian grafik (bukan latar teks putih kecil) | Aksen ikon |
+| **`brand-700`**| `#047857` | **Tombol Primer (Default)**, teks badge/link di latar terang | **Tombol Primer (Default)** |
+| **`brand-800`**| `#065F46` | **Tombol Primer Hover**/Active | **Tombol Primer Hover** |
 | **`brand-900`**| `#064E3B` | Teks judul kontras tinggi | Background kontras |
+
+> Tombol `destructive` memakai `red-600` (hover `red-700`): putih di `red-500` hanya 3,81:1. Badge varian `light` memakai teks tingkat 700 di tema terang tanpa bayangan teks; `info` memakai `sky-700` (latar `sky-50`).
 
 ---
 
@@ -177,7 +179,7 @@ Footer tabel wajib diletakkan langsung di dalam kontainer kartu pembungkus tabel
    - Gunakan komponen primitif resmi `@/components/ui/pagination`:
      - Tombol navigasi (`PaginationPrevious`, `PaginationNext`): `size="icon" variant="outline"` dengan ikon panah.
      - Tombol angka (`PaginationLink`): `size="icon" variant="outline"`.
-     - Tombol halaman aktif (`isActive={true}`): Berlatar belakang warna primer `brand` kontras tinggi (`bg-brand-600 text-white dark:bg-brand-500`).
+     - Tombol halaman aktif (`isActive={true}`): Berlatar belakang warna primer `brand` kontras tinggi (`bg-brand-700 text-white dark:bg-brand-700`, mengikuti varian `default` Button).
      - Pemisah Elipsis (`PaginationEllipsis`): Titik tiga halus vertikal/horizontal untuk melompati rentang halaman.
    - Status Non-Aktif (*Disabled*): Tombol Previous wajib disabled jika berada di halaman 1, dan tombol Next wajib disabled jika berada di halaman terakhir.
 

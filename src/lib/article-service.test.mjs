@@ -16,138 +16,57 @@ registerHooks({
   },
 });
 
-const { mockArticlesData } = await import("../data/mock/articles-data.ts");
 const {
-  createAdminArticle,
-  deleteAdminArticle,
-  getAdminArticles,
-  getPublishedPublicArticleBySlug,
-  getPublishedPublicArticles,
-  recordAnonymousArticleClick,
-  recordAnonymousArticleShare,
-  updateAdminArticle,
+  buildArticleFormData,
+  readArticleFormData,
+  splitParagraphs,
+  toAdminArticle,
+  toPublicArticle,
 } = await import("./article-service.ts");
 
-test("getPublishedPublicArticles returns only published articles without clickCount (FS-10)", () => {
-  const articles = getPublishedPublicArticles();
-  assert.equal(articles.length, 4);
+const dto = {
+  id: 7,
+  slug: "kerja-bakti",
+  title: "Kerja Bakti",
+  subtitle: null,
+  excerpt: "Ringkasan",
+  category: "Edukasi",
+  location: "RW 04",
+  author_name: "Admin Kelurahan",
+  cover_image_url: null,
+  gallery_images: [],
+  published_at: "2026-12-09T18:05:00Z",
+  status: "published",
+  clicks_count: 5,
+  shares_count: 2,
+  created_at: null,
+  updated_at: null,
+};
 
-  for (const item of articles) {
-    assert.equal("clickCount" in item, false);
-    assert.equal("shareCount" in item, false);
-    assert.equal("status" in item, false);
-    assert.ok(item.coverImage.length > 0);
-    assert.ok(item.title.length > 0);
-    assert.ok(item.category.length > 0);
-    assert.ok(item.location.length > 0);
-  }
+test("toPublicArticle memakai WIB dan tidak meneruskan penghitung (BR-04, BR-14)", () => {
+  const article = toPublicArticle(dto);
+  assert.equal(article.publishedAtWib, "10 Des 2026, 01.05 WIB");
+  assert.equal(article.coverImageUrl, null);
+  for (const key of ["clicksCount", "sharesCount", "status"]) assert.equal(key in article, false);
 });
 
-test("getPublishedPublicArticleBySlug returns null for deleted or missing article (UC-27 Alternatif)", () => {
-  const deleted = getPublishedPublicArticleBySlug(
-    "arsip-pengumuman-kerja-bakti-oktober",
-  );
-  assert.equal(deleted, null);
-
-  const missing = getPublishedPublicArticleBySlug("artikel-tidak-pernah-ada");
-  assert.equal(missing, null);
-
-  const active = getPublishedPublicArticleBySlug(
-    "panduan-pilah-sampah-organik-dan-non-organik-dari-rumah",
-  );
-  assert.ok(active !== null);
-  assert.equal("clickCount" in active, false);
-  assert.equal("shareCount" in active, false);
-  assert.ok(active.content.length > 0);
-  assert.equal(active.galleryImages.length, 3);
-
-  const withoutGallery = getPublishedPublicArticleBySlug(
-    "jadwal-pengangkutan-gempolin-november-2026",
-  );
-  assert.ok(withoutGallery !== null);
-  assert.deepEqual(withoutGallery.galleryImages, []);
+test("toAdminArticle memuat penghitung; draft tanpa tanggal terbit tampil —", () => {
+  const article = toAdminArticle({ ...dto, status: "draft", published_at: null });
+  assert.equal(article.publishedAtWib, "—");
+  assert.deepEqual([article.status, article.clicksCount, article.sharesCount], ["draft", 5, 2]);
 });
 
-test("recordAnonymousArticleClick increments only published articles without visitor identity (BR-14)", () => {
-  const slug = "panduan-pilah-sampah-organik-dan-non-organik-dari-rumah";
-  const record = mockArticlesData.find((a) => a.slug === slug);
-  assert.ok(record);
-  const before = record.clickCount;
-
-  const okResult = recordAnonymousArticleClick(slug);
-  assert.equal(okResult.recorded, true);
-  assert.equal(record.clickCount, before + 1);
-
-  const deletedRecord = mockArticlesData.find(
-    (a) => a.slug === "arsip-pengumuman-kerja-bakti-oktober",
-  );
-  assert.ok(deletedRecord);
-  const deletedBefore = deletedRecord.clickCount;
-
-  const deletedResult = recordAnonymousArticleClick(
-    "arsip-pengumuman-kerja-bakti-oktober",
-  );
-  assert.equal(deletedResult.recorded, false);
-  assert.equal(deletedRecord.clickCount, deletedBefore);
+test("splitParagraphs membuang baris kosong, termasuk CRLF", () => {
+  assert.deepEqual(splitParagraphs("Satu.\r\n\r\n Dua. \n"), ["Satu.", "Dua."]);
+  assert.deepEqual(splitParagraphs(""), []);
 });
 
-test("recordAnonymousArticleShare increments only published articles without visitor identity (UC-28)", () => {
-  const slug = "panduan-pilah-sampah-organik-dan-non-organik-dari-rumah";
-  const record = mockArticlesData.find((a) => a.slug === slug);
-  assert.ok(record);
-  const before = record.shareCount;
-
-  const okResult = recordAnonymousArticleShare(slug);
-  assert.equal(okResult.recorded, true);
-  assert.equal(record.shareCount, before + 1);
-
-  const deletedResult = recordAnonymousArticleShare(
-    "arsip-pengumuman-kerja-bakti-oktober",
-  );
-  assert.equal(deletedResult.recorded, false);
-});
-
-test("admin CRUD creates, updates, and deletes articles across admin and public views (UC-24..UC-26)", () => {
-  const initialAdminCount = getAdminArticles().length;
-
-  const created = createAdminArticle({
-    title: "Sosialisasi Bank Kompos RW 07",
-    subtitle: "Edukasi pemilahan sampah rumah tangga bersama warga RW 07",
-    category: "Kegiatan Warga",
-    location: "RW 07 · Kelurahan Gempolsari",
-    excerpt: "Sosialisasi pengolahan sampah organik rumah tangga.",
-    content: ["Paragraf pertama sosialisasi.", "Paragraf kedua pelaksanaan."],
-    coverImage: "/images/cards/card-01.png",
-    galleryImages: ["/images/grid-image/image-02.png"],
-  });
-
-  assert.equal(created.clickCount, 0);
-  assert.equal(created.shareCount, 0);
-  assert.equal(created.slug, "sosialisasi-bank-kompos-rw-07");
-  assert.equal(
-    created.subtitle,
-    "Edukasi pemilahan sampah rumah tangga bersama warga RW 07",
-  );
-  assert.equal(getAdminArticles().length, initialAdminCount + 1);
-  assert.ok(getPublishedPublicArticleBySlug(created.slug) !== null);
-
-  const updated = updateAdminArticle(created.id, {
-    title: "Sosialisasi Bank Kompos RW 07 (Revisi)",
-    subtitle: "Sub judul diperbarui",
-    category: "Edukasi",
-    location: "RW 07 · Gempolsari",
-    excerpt: "Ringkasan diperbarui.",
-    content: ["Paragraf baru."],
-    coverImage: "/images/cards/card-02.png",
-    galleryImages: [],
-  });
-  assert.ok(updated !== null);
-  assert.equal(updated.title, "Sosialisasi Bank Kompos RW 07 (Revisi)");
-  assert.equal(updated.subtitle, "Sub judul diperbarui");
-  assert.equal(updated.category, "Edukasi");
-
-  const deleted = deleteAdminArticle(created.id);
-  assert.equal(deleted, true);
-  assert.equal(getAdminArticles().length, initialAdminCount);
-  assert.equal(getPublishedPublicArticleBySlug(created.slug), null);
+test("buildArticleFormData ↔ readArticleFormData: kunci API, galeri berkurung siku, undefined tidak dikirim", () => {
+  const file = new File(["x"], "a.png", { type: "image/png" });
+  const body = buildArticleFormData({ title: "T", authorName: "A", subtitle: "", galleryImages: [file, file] });
+  assert.deepEqual([...body.keys()], ["title", "subtitle", "author_name", "gallery_images[]", "gallery_images[]"]);
+  const read = readArticleFormData(body);
+  assert.equal(read.author_name, "A");
+  assert.equal(read.gallery_images.length, 2);
+  assert.equal("gallery_images" in readArticleFormData(buildArticleFormData({ title: "T" })), false);
 });

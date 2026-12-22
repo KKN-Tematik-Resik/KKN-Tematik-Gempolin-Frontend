@@ -1,38 +1,39 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import type {
-  GempolinKomposisiSummary,
-  GempolinMetodeSummary,
-  GempolinStatusSummary,
-  JenisSampah,
-  RequestStatus,
-} from "@/types/gempolin";
+import type { GempolinKomposisiSummary, JenisSampah } from "@/types/gempolin";
 import { formatNumber, formatWeightKg } from "@/utils";
 import React from "react";
 
+export interface GempolinStatusBar {
+  status: "terolah" | "diproses" | "menunggu" | "ditolak" | "belum_terolah";
+  label: string;
+  count: number | null; // null = status belum dikirim API
+  persentase: number | null;
+}
+
 export interface GempolinOperationalBreakdownProps {
-  statusList: GempolinStatusSummary[];
-  metodeList: GempolinMetodeSummary[];
+  statusList: GempolinStatusBar[];
   komposisiList: GempolinKomposisiSummary[];
 }
 
-const STATUS_BAR_COLOR: Record<RequestStatus, string> = {
-  selesai: "bg-brand-600 dark:bg-brand-500",
+const STATUS_BAR_COLOR: Record<GempolinStatusBar["status"], string> = {
+  terolah: "bg-brand-600 dark:bg-brand-500",
   diproses: "bg-blue-500 dark:bg-blue-400",
   menunggu: "bg-amber-500 dark:bg-amber-400",
   ditolak: "bg-red-500 dark:bg-red-400",
+  belum_terolah: "bg-gray-400 dark:bg-gray-500",
 };
 
 const JENIS_BAR_COLOR: Record<JenisSampah, string> = {
   organik: "bg-brand-600 dark:bg-brand-500",
   anorganik: "bg-blue-500 dark:bg-blue-400",
   residu: "bg-amber-500 dark:bg-amber-400",
+  lainnya: "bg-gray-400 dark:bg-gray-500",
 };
 
 export default function GempolinOperationalBreakdown({
   statusList,
-  metodeList,
   komposisiList,
 }: GempolinOperationalBreakdownProps) {
   return (
@@ -61,17 +62,21 @@ export default function GempolinOperationalBreakdown({
                   <span className="font-medium text-gray-700 dark:text-gray-300">
                     {item.label}
                   </span>
-                  <span className="font-semibold text-gray-900 tabular-nums dark:text-white">
-                    {formatNumber(item.count)} request{" "}
-                    <span className="font-normal text-gray-500 dark:text-gray-400">
-                      ({item.persentase}%)
+                  {item.count === null ? (
+                    <span className="text-gray-500 dark:text-gray-400">Belum tersedia</span>
+                  ) : (
+                    <span className="font-semibold text-gray-900 tabular-nums dark:text-white">
+                      {formatNumber(item.count)} request{" "}
+                      <span className="font-normal text-gray-500 dark:text-gray-400">
+                        {item.persentase === null ? "(Data tidak tersedia)" : `(${item.persentase}%)`}
+                      </span>
                     </span>
-                  </span>
+                  )}
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
                   <div
                     className={`h-full rounded-full transition-all ${STATUS_BAR_COLOR[item.status]}`}
-                    style={{ width: `${Math.min(item.persentase, 100)}%` }}
+                    style={{ width: `${Math.min(item.persentase ?? 0, 100)}%` }}
                   />
                 </div>
               </div>
@@ -95,27 +100,9 @@ export default function GempolinOperationalBreakdown({
           </div>
 
           <div className="mt-4 space-y-3.5">
-            {metodeList.map((item) => (
-              <div key={item.metode} className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="truncate font-medium text-gray-700 dark:text-gray-300">
-                    {item.label}
-                  </span>
-                  <span className="shrink-0 font-semibold text-gray-900 tabular-nums dark:text-white">
-                    {formatWeightKg(item.totalTerolah)}{" "}
-                    <span className="font-normal text-gray-500 dark:text-gray-400">
-                      · {formatNumber(item.totalRequest)} req ({item.persentase}%)
-                    </span>
-                  </span>
-                </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                  <div
-                    className="h-full rounded-full bg-brand-600 transition-all dark:bg-brand-500"
-                    style={{ width: `${Math.min(item.persentase, 100)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+            <p className="flex h-24 items-center justify-center text-center text-xs text-gray-500 dark:text-gray-400">
+              Data metode pengolahan tidak tersedia dari sumber.
+            </p>
           </div>
         </div>
       </div>
@@ -129,12 +116,17 @@ export default function GempolinOperationalBreakdown({
                 Komposisi Jenis Sampah
               </h3>
               <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                Proporsi organik, anorganik, dan residu
+                Proporsi organik, anorganik, dan lainnya
               </p>
             </div>
           </div>
 
           <div className="mt-4 space-y-3.5">
+            {komposisiList.length === 0 ? (
+              <p className="flex h-24 items-center justify-center text-center text-xs text-gray-500 dark:text-gray-400">
+                Data tidak tersedia
+              </p>
+            ) : null}
             {komposisiList.map((item) => (
               <div key={item.jenis} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
@@ -144,14 +136,16 @@ export default function GempolinOperationalBreakdown({
                   <span className="font-semibold text-gray-900 tabular-nums dark:text-white">
                     {formatWeightKg(item.totalTerolah)}{" "}
                     <span className="font-normal text-gray-500 dark:text-gray-400">
-                      ({item.persentase}%)
+                      {item.persentase === null ? "Data tidak tersedia" : `(${item.persentase}%)`}
                     </span>
                   </span>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
                   <div
                     className={`h-full rounded-full transition-all ${JENIS_BAR_COLOR[item.jenis]}`}
-                    style={{ width: `${Math.min(item.persentase, 100)}%` }}
+                    style={{
+                      width: item.persentase === null ? "0%" : `${Math.min(item.persentase, 100)}%`,
+                    }}
                   />
                 </div>
               </div>

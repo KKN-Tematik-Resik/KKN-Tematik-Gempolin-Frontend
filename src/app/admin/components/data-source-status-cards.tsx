@@ -9,9 +9,11 @@ import {
   UsersIcon,
 } from "@/icons";
 import type { DataSourceStatus, DataSourceType } from "@/types/admin-dashboard";
+import LoadErrorNotice from "./load-error-notice";
 
 interface DataSourceStatusCardsProps {
   statuses: DataSourceStatus[];
+  failed: boolean;
 }
 
 function getSourceHref(source: DataSourceType): string {
@@ -20,6 +22,7 @@ function getSourceHref(source: DataSourceType): string {
 
 export default function DataSourceStatusCards({
   statuses,
+  failed,
 }: DataSourceStatusCardsProps) {
   return (
     <section className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-white/[0.03]">
@@ -41,6 +44,10 @@ export default function DataSourceStatusCards({
           <ArrowRightIcon className="size-3.5" />
         </Link>
       </div>
+
+      {failed ? (
+        <LoadErrorNotice className="mt-4" message="Status sumber data gagal dimuat." />
+      ) : null}
 
       <div className="mt-4 grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2">
         {statuses.map((item) => {
@@ -77,7 +84,7 @@ export default function DataSourceStatusCards({
                     {isTerkini ? (
                       <>
                         <CheckCircleIcon className="size-3" />
-                        Terkini
+                        Aktif
                       </>
                     ) : (
                       <>
@@ -116,10 +123,18 @@ export default function DataSourceStatusCards({
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <dt className="text-gray-500 dark:text-gray-400">
-                      Terakhir Impor
+                      Upaya impor terakhir
                     </dt>
                     <dd className="text-end font-medium text-gray-800 tabular-nums dark:text-gray-200">
                       {item.lastImportAt}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-gray-500 dark:text-gray-400">
+                      Baris Valid
+                    </dt>
+                    <dd className="text-end font-medium text-gray-800 tabular-nums dark:text-gray-200">
+                      {item.recordCount.toLocaleString("id-ID")}
                     </dd>
                   </div>
                 </dl>

@@ -38,7 +38,7 @@ export default function SpatialLegend({
       aria-label="Legenda Tingkat Partisipasi 5-Kelas"
       className="flex flex-col gap-2 rounded-2xl border border-gray-200/80 bg-white/95 p-3.5 shadow-lg backdrop-blur-md sm:p-4 dark:border-gray-800/80 dark:bg-gray-900/95"
     >
-      <div className="flex items-center justify-between border-b border-gray-100 pb-2 dark:border-gray-800">
+      <div className="flex items-center justify-between gap-2 border-b border-gray-100 pb-2 dark:border-gray-800">
         <span className="text-xs font-bold text-gray-800 uppercase tracking-wider dark:text-gray-200">
           Legenda Partisipasi
         </span>
@@ -63,10 +63,10 @@ export default function SpatialLegend({
               type="button"
               onClick={() => onToggleClass(entry.classNum)}
               className={cn(
-                "group flex items-center justify-between gap-2.5 rounded-lg px-2 py-1 text-start transition-all",
+                "group flex min-h-10 items-center justify-between gap-2.5 rounded-lg px-2 py-1 text-start transition-all",
                 isActive
                   ? "bg-gray-50 text-gray-900 hover:bg-gray-100/80 dark:bg-gray-800/50 dark:text-white dark:hover:bg-gray-800"
-                  : "text-gray-400 opacity-50 hover:opacity-75 dark:text-gray-500",
+                  : "text-gray-500 line-through hover:underline dark:text-gray-400",
               )}
               aria-pressed={isActive}
             >

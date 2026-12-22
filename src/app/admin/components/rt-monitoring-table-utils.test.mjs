@@ -1,6 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compareRows, getRowSearchText } from "./rt-monitoring-table-utils.ts";
+import { registerHooks } from "node:module";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const srcRoot = path.resolve(import.meta.dirname, "../../..");
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith("@/")) {
+      return nextResolve(pathToFileURL(path.join(srcRoot, `${specifier.slice(2)}.ts`)).href, context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+const { compareRows, getRowSearchText } = await import("./rt-monitoring-table-utils.ts");
 
 const row = (overrides) => ({
   id: "x",
@@ -25,7 +38,7 @@ const row = (overrides) => ({
 
 test("getRowSearchText mencakup semua kolom dalam format tampilan", () => {
   const text = getRowSearchText(row({}));
-  for (const q of ["rw 01", "rt 01", "120", "1.500", "85.5%", "2.020", "ditandai", "selisih"]) {
+  for (const q of ["rw 01", "rt 01", "120", "1.500", "85,5%", "2.020", "belum lengkap", "selisih"]) {
     assert.ok(text.includes(q), `harus memuat "${q}"`);
   }
 });

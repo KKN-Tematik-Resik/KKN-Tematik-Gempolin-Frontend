@@ -1,5 +1,6 @@
 "use client";
 
+import { PaginationControls } from "@/components/ui/pagination";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -9,13 +10,21 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ChevronDownIcon, ChevronRightIcon } from "@/icons";
-import type { DemografiRwData, ObjekType } from "@/types/demografi";
+import type {
+  AktivitasType,
+  DemografiMetrics,
+  DemografiRwData,
+  ObjekType,
+} from "@/types/demografi";
 import {
   aggregateDemografiMetrics,
-  calculateParticipationRate,
+  calculateMetricsRate,
   formatNumber,
+  formatPercentage,
 } from "@/utils";
 import React, { useMemo, useState } from "react";
+
+const PAGE_SIZE = 10;
 
 export interface DemografiHierarchyTableProps {
   dataRw: DemografiRwData[];
@@ -46,6 +55,10 @@ const OBJEK_HEADER_LABELS: Record<
     unit: "Jiwa",
   },
 };
+
+// Pembilang indikator yang tidak tersedia tidak ditampilkan sebagai angka (BR-07).
+const formatCount = (m: DemografiMetrics, activity: AktivitasType) =>
+  m[`${activity}Available`] === false ? "—" : formatNumber(m[activity]);
 
 export default function DemografiHierarchyTable({
   dataRw,
@@ -81,20 +94,33 @@ export default function DemografiHierarchyTable({
     });
   };
 
+  const [requestedPage, setPage] = useState(1);
+  const totalPages = Math.ceil(filteredDataRw.length / PAGE_SIZE);
+  const page = Math.min(requestedPage, Math.max(1, totalPages));
+  const start = (page - 1) * PAGE_SIZE;
+  const end = Math.min(start + PAGE_SIZE, filteredDataRw.length);
+  const visibleRws = filteredDataRw.slice(start, end);
+
+  const allExpanded = filteredDataRw.length > 0 &&
+    filteredDataRw.every((rw) => expandedRws.has(rw.kodeRw));
+
   const toggleExpandAll = () => {
-    if (expandedRws.size === filteredDataRw.length) {
-      setExpandedRws(new Set());
-    } else {
-      setExpandedRws(new Set(filteredDataRw.map((rw) => rw.kodeRw)));
-    }
+    setExpandedRws((previous) => {
+      const next = new Set(previous);
+      for (const rw of filteredDataRw) {
+        if (allExpanded) next.delete(rw.kodeRw);
+        else next.add(rw.kodeRw);
+      }
+      return next;
+    });
   };
 
   // Kalkulasi total agregat kelurahan (sum pembilang / sum penyebut)
   const kelurahanAggregate = useMemo(() => {
     const allMetrics = filteredDataRw.map((rw) => rw[activeObjek]);
     const summary = aggregateDemografiMetrics(allMetrics);
-    const rateMemilah = calculateParticipationRate(summary.memilah, summary.terdata);
-    const rateMengolah = calculateParticipationRate(summary.mengolah, summary.terdata);
+    const rateMemilah = calculateMetricsRate(summary, "memilah");
+    const rateMengolah = calculateMetricsRate(summary, "mengolah");
 
     return {
       metrics: summary,
@@ -105,8 +131,6 @@ export default function DemografiHierarchyTable({
   }, [filteredDataRw, activeObjek]);
 
   const headerConfig = OBJEK_HEADER_LABELS[activeObjek];
-  const allExpanded =
-    filteredDataRw.length > 0 && expandedRws.size === filteredDataRw.length;
 
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
@@ -124,7 +148,7 @@ export default function DemografiHierarchyTable({
         <button
           type="button"
           onClick={toggleExpandAll}
-          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
+          className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
         >
           {allExpanded ? "Tutup Semua RT" : "Buka Semua RT"}
         </button>
@@ -175,27 +199,25 @@ export default function DemografiHierarchyTable({
           </TableHeader>
 
           <TableBody className="divide-y divide-gray-100 dark:divide-gray-800/60">
-            {filteredDataRw.map((rw) => {
+            {visibleRws.map((rw) => {
               const isExpanded = expandedRws.has(rw.kodeRw);
               const rwMetrics = rw[activeObjek];
-              const rwRateMemilah = calculateParticipationRate(
-                rwMetrics.memilah,
-                rwMetrics.terdata,
-              );
-              const rwRateMengolah = calculateParticipationRate(
-                rwMetrics.mengolah,
-                rwMetrics.terdata,
-              );
+              const rwRateMemilah = calculateMetricsRate(rwMetrics, "memilah");
+              const rwRateMengolah = calculateMetricsRate(rwMetrics, "mengolah");
 
               return (
                 <React.Fragment key={rw.id}>
                   {/* Baris Tingkat RW (Agregat) */}
                   <TableRow
-                    onClick={() => toggleExpand(rw.kodeRw)}
-                    className="cursor-pointer bg-gray-50/40 font-semibold transition-colors hover:bg-gray-100/70 dark:bg-gray-800/30 dark:hover:bg-gray-800/60"
+                    className="bg-gray-50/40 font-semibold transition-colors hover:bg-gray-100/70 dark:bg-gray-800/30 dark:hover:bg-gray-800/60"
                   >
                     <TableCell className="py-3.5 ps-5 pe-4 sm:ps-6">
-                      <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() => toggleExpand(rw.kodeRw)}
+                        className="flex min-h-10 items-center gap-2 rounded-lg text-start tabular-nums focus-visible:outline-2 focus-visible:outline-brand-700 dark:focus-visible:outline-brand-400"
+                      >
                         <span className="flex size-5 items-center justify-center rounded text-gray-500 dark:text-gray-400">
                           {isExpanded ? (
                             <ChevronDownIcon className="size-4" />
@@ -209,21 +231,21 @@ export default function DemografiHierarchyTable({
                         <span className="ms-1 rounded-full bg-gray-200/80 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
                           {rw.daftarRt.length} RT
                         </span>
-                      </div>
+                      </button>
                     </TableCell>
                     <TableCell className="px-4 py-3.5 text-end font-semibold text-gray-900 tabular-nums dark:text-white">
                       {formatNumber(rwMetrics.terdata)}
                     </TableCell>
                     <TableCell className="px-4 py-3.5 text-end font-semibold text-gray-900 tabular-nums dark:text-white">
-                      {formatNumber(rwMetrics.memilah)}
+                      {formatCount(rwMetrics, "memilah")}
                     </TableCell>
                     <TableCell className="px-4 py-3.5 text-end font-semibold text-gray-900 tabular-nums dark:text-white">
-                      {formatNumber(rwMetrics.mengolah)}
+                      {formatCount(rwMetrics, "mengolah")}
                     </TableCell>
                     <TableCell className="px-4 py-3.5 text-end font-semibold tabular-nums">
                       {rwRateMemilah !== null ? (
-                        <span className="text-brand-600 dark:text-brand-400">
-                          {rwRateMemilah.toFixed(1)}%
+                        <span className="text-brand-700 dark:text-brand-400">
+                          {formatPercentage(rwRateMemilah)}
                         </span>
                       ) : (
                         <Badge color="gray" variant="light">
@@ -233,8 +255,8 @@ export default function DemografiHierarchyTable({
                     </TableCell>
                     <TableCell className="py-3.5 ps-4 pe-5 text-end font-semibold tabular-nums sm:pe-6">
                       {rwRateMengolah !== null ? (
-                        <span className="text-brand-600 dark:text-brand-400">
-                          {rwRateMengolah.toFixed(1)}%
+                        <span className="text-brand-700 dark:text-brand-400">
+                          {formatPercentage(rwRateMengolah)}
                         </span>
                       ) : (
                         <Badge color="gray" variant="light">
@@ -248,14 +270,8 @@ export default function DemografiHierarchyTable({
                   {isExpanded
                     ? rw.daftarRt.map((rt) => {
                         const rtMetrics = rt[activeObjek];
-                        const rtRateMemilah = calculateParticipationRate(
-                          rtMetrics.memilah,
-                          rtMetrics.terdata,
-                        );
-                        const rtRateMengolah = calculateParticipationRate(
-                          rtMetrics.mengolah,
-                          rtMetrics.terdata,
-                        );
+                        const rtRateMemilah = calculateMetricsRate(rtMetrics, "memilah");
+                        const rtRateMengolah = calculateMetricsRate(rtMetrics, "mengolah");
 
                         return (
                           <TableRow
@@ -276,15 +292,15 @@ export default function DemografiHierarchyTable({
                               {formatNumber(rtMetrics.terdata)}
                             </TableCell>
                             <TableCell className="px-4 py-2.5 text-end text-xs text-gray-600 tabular-nums dark:text-gray-400">
-                              {formatNumber(rtMetrics.memilah)}
+                              {formatCount(rtMetrics, "memilah")}
                             </TableCell>
                             <TableCell className="px-4 py-2.5 text-end text-xs text-gray-600 tabular-nums dark:text-gray-400">
-                              {formatNumber(rtMetrics.mengolah)}
+                              {formatCount(rtMetrics, "mengolah")}
                             </TableCell>
                             <TableCell className="px-4 py-2.5 text-end text-xs tabular-nums">
                               {rtRateMemilah !== null ? (
                                 <span className="font-medium text-gray-900 dark:text-white">
-                                  {rtRateMemilah.toFixed(1)}%
+                                  {formatPercentage(rtRateMemilah)}
                                 </span>
                               ) : (
                                 <Badge color="gray" variant="light" size="sm">
@@ -295,7 +311,7 @@ export default function DemografiHierarchyTable({
                             <TableCell className="py-2.5 ps-4 pe-5 text-end text-xs tabular-nums sm:pe-6">
                               {rtRateMengolah !== null ? (
                                 <span className="font-medium text-gray-900 dark:text-white">
-                                  {rtRateMengolah.toFixed(1)}%
+                                  {formatPercentage(rtRateMengolah)}
                                 </span>
                               ) : (
                                 <Badge color="gray" variant="light" size="sm">
@@ -314,26 +330,27 @@ export default function DemografiHierarchyTable({
             {/* Baris Total Ringkasan Kelurahan */}
             <TableRow className="border-t-2 border-gray-200 bg-gray-100/70 font-bold dark:border-gray-700 dark:bg-gray-800/80">
               <TableCell className="py-4 ps-5 pe-4 text-gray-900 sm:ps-6 dark:text-white">
-                <span>Total Agregat Kelurahan Gempolsari</span>
+                <span>
+                  Total Agregat{" "}
+                  {selectedRwFilter && selectedRwFilter !== "all"
+                    ? (filteredDataRw[0]?.namaRw ?? "RW Terpilih")
+                    : "Kelurahan Gempolsari"}
+                </span>
               </TableCell>
               <TableCell className="px-4 py-4 text-end text-gray-900 tabular-nums dark:text-white">
                 {formatNumber(kelurahanAggregate.metrics.terdata)}
               </TableCell>
               <TableCell className="px-4 py-4 text-end text-gray-900 tabular-nums dark:text-white">
-                {formatNumber(kelurahanAggregate.metrics.memilah)}
+                {formatCount(kelurahanAggregate.metrics, "memilah")}
               </TableCell>
               <TableCell className="px-4 py-4 text-end text-gray-900 tabular-nums dark:text-white">
-                {formatNumber(kelurahanAggregate.metrics.mengolah)}
+                {formatCount(kelurahanAggregate.metrics, "mengolah")}
               </TableCell>
-              <TableCell className="px-4 py-4 text-end text-brand-600 tabular-nums dark:text-brand-400">
-                {kelurahanAggregate.rateMemilah !== null
-                  ? `${kelurahanAggregate.rateMemilah.toFixed(1)}%`
-                  : "Data tidak tersedia"}
+              <TableCell className="px-4 py-4 text-end text-brand-700 tabular-nums dark:text-brand-400">
+                {formatPercentage(kelurahanAggregate.rateMemilah)}
               </TableCell>
-              <TableCell className="py-4 ps-4 pe-5 text-end text-brand-600 tabular-nums sm:pe-6 dark:text-brand-400">
-                {kelurahanAggregate.rateMengolah !== null
-                  ? `${kelurahanAggregate.rateMengolah.toFixed(1)}%`
-                  : "Data tidak tersedia"}
+              <TableCell className="py-4 ps-4 pe-5 text-end text-brand-700 tabular-nums sm:pe-6 dark:text-brand-400">
+                {formatPercentage(kelurahanAggregate.rateMengolah)}
               </TableCell>
             </TableRow>
           </TableBody>
@@ -341,10 +358,11 @@ export default function DemografiHierarchyTable({
       </div>
 
       {/* Footer Ringkasan Data */}
-      <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800 dark:text-gray-400">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-5 py-3 text-xs text-gray-500 sm:px-6 dark:border-gray-800 dark:text-gray-400">
         <span className="tabular-nums">
-          Menampilkan {filteredDataRw.length} RW ({kelurahanAggregate.totalRt} RT terdaftar)
+          Menampilkan {end ? `${start + 1}–${end}` : "0"} dari {filteredDataRw.length} RW ({kelurahanAggregate.totalRt} RT terdaftar)
         </span>
+        <PaginationControls page={page} total={totalPages} onPageChange={setPage} />
       </div>
     </div>
   );

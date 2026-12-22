@@ -1,37 +1,76 @@
 "use client";
 
+import ItenasResikBadge from "@/components/common/itenas-resik-badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
+import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useRouter } from "@/i18n/navigation";
-import { EyeCloseIcon, EyeIcon, TrashBinIcon } from "@/icons";
-import { useRef, useState } from "react";
+import { AlertIcon, EyeCloseIcon, EyeIcon } from "@/icons";
+import { loginSchema, type LoginFormData } from "@/lib/auth/schemas";
+import { zodResolver } from "@hookform/resolvers/zod";
+import Image from "next/image";
+import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import { login } from "./actions";
 
-export default function LoginForm() {
-  const router = useRouter();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+interface LoginFormProps {
+  expired: boolean;
+}
+
+export default function LoginForm({ expired }: LoginFormProps) {
   const [showPassword, setShowPassword] = useState(false);
-  const passwordInputRef = useRef<HTMLInputElement>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const {
+    register,
+    handleSubmit,
+    setFocus,
+    resetField,
+    formState: { errors },
+  } = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { username: "", password: "" },
+  });
 
   const handleUsernameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      passwordInputRef.current?.focus();
+      setFocus("password");
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    router.push("/admin");
+  const onSubmit = (values: LoginFormData) => {
+    setFormError(null);
+    startTransition(async () => {
+      // Sukses → server me-redirect; yang kembali ke sini hanya kegagalan.
+      const result = await login(values);
+      setFormError(result.message);
+      resetField("password");
+    });
   };
 
   return (
     <div className="w-full rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-lg sm:p-8 dark:border-gray-800 dark:bg-gray-900">
       <div className="text-center">
-        <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-950/80 dark:text-brand-400">
-          <TrashBinIcon className="size-6" />
+        <div className="relative mx-auto mb-4 h-9 w-28">
+          <Image
+            src="/images/logo/itenas-resik-light.png"
+            alt="Logo Itenas Resik"
+            width={224}
+            height={78}
+            className="h-9 w-28 object-contain dark:hidden"
+            loading="eager"
+          />
+          <Image
+            src="/images/logo/itenas-resik-dark.png"
+            alt="Logo Itenas Resik"
+            width={224}
+            height={78}
+            className="hidden h-9 w-28 object-contain dark:block"
+            loading="eager"
+          />
         </div>
         <h1 className="text-title-sm font-bold text-gray-900 dark:text-white sm:text-title-md">
           Login Petugas
@@ -41,39 +80,55 @@ export default function LoginForm() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4 sm:space-y-5">
+      {expired && !formError ? (
+        <Alert variant="warning" className="mt-6">
+          <AlertIcon />
+          <AlertDescription>Sesi Anda telah berakhir. Silakan masuk kembali.</AlertDescription>
+        </Alert>
+      ) : null}
+
+      {formError ? (
+        <Alert variant="destructive" role="alert" className="mt-6">
+          <AlertIcon />
+          <AlertDescription>{formError}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        className="mt-6 space-y-4 sm:space-y-5"
+      >
         <Field>
           <Label htmlFor="username">Username</Label>
           <Input
             id="username"
-            name="username"
             type="text"
             autoComplete="username"
             placeholder="Masukkan Username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            aria-invalid={errors.username ? "true" : undefined}
             onKeyDown={handleUsernameKeyDown}
+            {...register("username")}
           />
+          <FieldError errors={[errors.username]} />
         </Field>
 
         <Field>
           <Label htmlFor="password">Kata Sandi</Label>
           <div className="relative">
             <Input
-              ref={passwordInputRef}
               id="password"
-              name="password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Masukkan kata sandi"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={errors.password ? "true" : undefined}
               className="pe-11"
+              {...register("password")}
             />
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute inset-y-0 end-0 flex items-center pe-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+              className="absolute inset-y-0 end-0 flex min-h-10 w-11 items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
               aria-label={
                 showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
               }
@@ -85,12 +140,17 @@ export default function LoginForm() {
               )}
             </button>
           </div>
+          <FieldError errors={[errors.password]} />
         </Field>
 
-        <Button type="submit" className="w-full" size="lg">
-          Masuk
+        <Button type="submit" className="w-full" size="lg" disabled={isPending}>
+          {isPending ? "Memproses…" : "Masuk"}
         </Button>
       </form>
+
+      <div className="mt-6 flex justify-center border-t border-gray-100 pt-5 dark:border-gray-800">
+        <ItenasResikBadge />
+      </div>
     </div>
   );
 }

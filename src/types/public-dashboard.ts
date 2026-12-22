@@ -1,7 +1,7 @@
 // TypeScript Strict Types untuk P-01: Dashboard Publik (FS-01 V3)
 // Mematuhi Zero any policy dan aturan privasi warga BR-01
 
-export type PeriodGranularity = "harian" | "mingguan" | "bulanan" | "kustom";
+export type PeriodGranularity = "semua" | "harian" | "mingguan" | "bulanan" | "kustom";
 export type ObjectFilterType = "rumah" | "kk" | "warga";
 export type ActivityFilterType = "memilah" | "mengolah";
 
@@ -20,7 +20,6 @@ export interface PublicFilterState {
 
 export interface ProcessingMethodMetric {
   method: string;
-  weightKg: number;
   requestCount: number;
 }
 
@@ -96,6 +95,7 @@ export interface RtWasteBreakdownItem {
   rw: string;
   rt: string;
   verifiedKg: number;
+  processedKg: number;
   requestCount: number;
 }
 
@@ -103,14 +103,16 @@ export interface PublicTrendPoint {
   key: string;
   label: string;
   verifiedKg: number;
+  processedKg: number;
   requestCount: number;
   processedRequests: number;
 }
 
 export interface PublicDashboardOptions {
-  availableDates: string[];
-  availableWeeks: { key: string; label: string }[];
-  availableMonths: { key: string; label: string }[];
+  latestDate: string; // YYYY-MM-DD tanggal data Gempolin terakhir
+  availableMonths: { key: string; label: string }[]; // terbaru dulu
+  availableWeeks: { key: string; label: string }[]; // minggu ISO, terbaru dulu
+
   availableRws: string[];
   rtsByRw: Record<string, string[]>;
 }
@@ -136,6 +138,7 @@ export interface PublicDashboardViewModel {
     processedRequests: number | null;
     organikKg: number | null;
     nonOrganikKg: number | null;
+    processingMethodAvailable: boolean;
     metodeBreakdown: ProcessingMethodMetric[];
     rtBreakdown: RtWasteBreakdownItem[];
     trendPoints: PublicTrendPoint[];

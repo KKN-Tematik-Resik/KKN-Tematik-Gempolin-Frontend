@@ -26,17 +26,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  clampAuditPage,
-  filterAuditLogs,
-} from "@/data/mock/sinkronisasi-data";
+import { importStatusLabel, isPublishedStatus } from "@/lib/import/schemas";
+import { clampAuditPage, filterAuditLogs } from "@/lib/sinkronisasi-service";
 import {
   CheckCircleIcon,
   DocIcon,
   FilterIcon,
   OctagonAlertIcon,
 } from "@/icons";
-import type { AuditStatusType, SyncAuditLogItem } from "@/types/sinkronisasi";
+import type { SyncAuditLogItem } from "@/types/sinkronisasi";
 import { formatNumber } from "@/utils";
 import { useMemo, useState } from "react";
 
@@ -45,7 +43,7 @@ export interface SyncAuditTableProps {
   sourceNames: string[];
 }
 
-type StatusFilterValue = "semua" | AuditStatusType;
+type StatusFilterValue = string;
 type PageToken = number | "ellipsis-start" | "ellipsis-end";
 
 const PAGE_SIZE = 10;
@@ -53,8 +51,8 @@ const PAGE_SIZE = 10;
 const STATUS_FILTER_OPTIONS: Array<{ value: StatusFilterValue; label: string }> =
   [
     { value: "semua", label: "Semua Status" },
-    { value: "sukses", label: "Sukses" },
-    { value: "rollback", label: "Rollback" },
+    { value: "published", label: importStatusLabel("published") },
+    { value: "rejected", label: importStatusLabel("rejected") },
   ];
 
 function getVisiblePageTokens(
@@ -154,11 +152,11 @@ export default function SyncAuditTable({
     <Card className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs lg:p-6 dark:border-gray-800 dark:bg-white/3">
       <div className="flex flex-col gap-1 border-b border-gray-100 pb-4 dark:border-gray-800">
         <h3 className="text-base font-semibold text-gray-800 sm:text-lg dark:text-white/90">
-          Riwayat Pembaruan &amp; Audit Log Transaksi
+          Percobaan Terakhir per Sumber
         </h3>
         <p className="text-xs text-gray-500 sm:text-sm dark:text-gray-400">
-          Catatan riil setiap aktivitas impor berkas. Seluruh transaksi bersifat
-          atomik dengan rollback penuh apabila ditemukan kesalahan.
+          Percobaan impor terakhir per sumber, termasuk yang gagal. Riwayat
+          lengkap setiap impor belum dikirim oleh sumber data.
         </p>
       </div>
 
@@ -231,7 +229,7 @@ export default function SyncAuditTable({
                 isHeader
                 className="whitespace-nowrap py-3.5 ps-4 pe-4 text-start"
               >
-                Waktu Impor (WIB)
+                Upaya Impor (WIB)
               </TableCell>
               <TableCell
                 isHeader
@@ -294,10 +292,10 @@ export default function SyncAuditTable({
                       <DocIcon className="mt-0.5 size-4 shrink-0 text-gray-400 dark:text-gray-500" />
                       <div>
                         <span className="block font-mono text-xs font-medium text-gray-800 dark:text-white/90">
-                          {log.namaBerkas}
+                          {log.namaBerkas ?? "—"}
                         </span>
                         <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
-                          {log.catatan}
+                          {log.catatan || "-"}
                         </span>
                       </div>
                     </div>
@@ -334,15 +332,19 @@ export default function SyncAuditTable({
 
                   {/* Status Transaksi */}
                   <TableCell className="whitespace-nowrap py-4 ps-4 pe-4 text-end">
-                    {log.status === "sukses" ? (
+                    {isPublishedStatus(log.status) ? (
                       <Badge variant="light" color="success" size="sm">
                         <CheckCircleIcon className="size-3" />
-                        <span>Sukses</span>
+                        <span>{importStatusLabel(log.status)}</span>
+                      </Badge>
+                    ) : log.status === "staged" || log.status === "duplicate" ? (
+                      <Badge variant="light" color="warning" size="sm">
+                        <span>{importStatusLabel(log.status)}</span>
                       </Badge>
                     ) : (
                       <Badge variant="light" color="error" size="sm">
                         <OctagonAlertIcon className="size-3" />
-                        <span>Rollback</span>
+                        <span>{importStatusLabel(log.status)}</span>
                       </Badge>
                     )}
                   </TableCell>

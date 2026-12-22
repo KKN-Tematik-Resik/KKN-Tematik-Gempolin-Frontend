@@ -3,17 +3,17 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckCircleIcon, UploadIcon } from "@/icons";
+import type { DatasetType } from "@/lib/import/schemas";
 import type { SourceStatusItem } from "@/types/sinkronisasi";
-import ImportDialog, { type ImportPreviewData } from "./import-dialog";
+import ImportDialog from "./import-dialog";
 
 export interface ImportActionBarProps {
   title: string;
   defaultSubtitle: string;
   buttonLabel: string;
   successEntityLabel: string;
-  rowUnit: string;
   source: SourceStatusItem;
-  preview: ImportPreviewData;
+  datasetType: DatasetType;
 }
 
 export default function ImportActionBar({
@@ -21,9 +21,8 @@ export default function ImportActionBar({
   defaultSubtitle,
   buttonLabel,
   successEntityLabel,
-  rowUnit,
   source,
-  preview,
+  datasetType,
 }: ImportActionBarProps) {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [lastImportInfo, setLastImportInfo] = useState<{
@@ -36,6 +35,7 @@ export default function ImportActionBar({
     const timeStr = `${now.toLocaleTimeString("id-ID", {
       hour: "2-digit",
       minute: "2-digit",
+      timeZone: "Asia/Jakarta", // label "WIB" harus memakai WIB, bukan zona perangkat (BR-04)
     })} WIB`;
     setLastImportInfo({ fileName, timestamp: timeStr });
   };
@@ -73,8 +73,7 @@ export default function ImportActionBar({
           <div className="flex items-center gap-2.5">
             <CheckCircleIcon className="size-4.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span>
-              {successEntityLabel} ({preview.totalRows} {rowUnit}) berhasil
-              dimutakhirkan dari berkas{" "}
+              {successEntityLabel} berhasil dimutakhirkan dari berkas{" "}
               <strong>{lastImportInfo.fileName}</strong> pada{" "}
               {lastImportInfo.timestamp}.
             </span>
@@ -93,7 +92,7 @@ export default function ImportActionBar({
         isOpen={isImportOpen}
         onOpenChange={setIsImportOpen}
         source={source}
-        preview={preview}
+        datasetType={datasetType}
         onSuccess={handleImportSuccess}
       />
     </>

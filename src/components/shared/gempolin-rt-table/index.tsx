@@ -1,5 +1,6 @@
 "use client";
 
+import { PaginationControls } from "@/components/ui/pagination";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -16,12 +17,19 @@ import {
 } from "@/components/ui/tooltip";
 import { ChevronDownIcon, ChevronRightIcon, InfoCircleIcon } from "@/icons";
 import type { GempolinRtSummary } from "@/types/gempolin";
-import { formatNumber, formatWeightKg } from "@/utils";
+import { cn, formatNumber, formatWeightKg } from "@/utils";
 import React, { useMemo, useState } from "react";
+
+const PAGE_SIZE = 10;
 
 export interface GempolinRtTableProps {
   data: GempolinRtSummary[];
+  publicView?: boolean;
 }
+
+// Jumlah komposisi: null bila salah satu RT belum punya data dari sumber.
+const sumKg = (a: number | null, b: number | null) => (a === null || b === null ? null : a + b);
+const kgOrDash = (v: number | null) => (v === null ? "—" : formatWeightKg(v));
 
 interface GempolinRwGroup {
   rwId: string;
@@ -29,9 +37,9 @@ interface GempolinRwGroup {
   totalRequest: number;
   totalTerolah: number;
   totalVerifikasi: number;
-  organikKg: number;
-  anorganikKg: number;
-  residuKg: number;
+  organikKg: number | null;
+  anorganikKg: number | null;
+  residuKg: number | null;
   daftarRt: GempolinRtSummary[];
 }
 
@@ -51,7 +59,7 @@ function getSelisihBadgeClass(selisih: number, isTotal = false): string {
     : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400";
 }
 
-export default function GempolinRtTable({ data }: GempolinRtTableProps) {
+export default function GempolinRtTable({ data, publicView = false }: GempolinRtTableProps) {
   const groupedByRw = useMemo<GempolinRwGroup[]>(() => {
     const map = new Map<string, GempolinRwGroup>();
     for (const row of data) {
@@ -60,9 +68,9 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
         group.totalRequest += row.totalRequest;
         group.totalTerolah += row.totalTerolah;
         group.totalVerifikasi += row.totalVerifikasi;
-        group.organikKg += row.organikKg;
-        group.anorganikKg += row.anorganikKg;
-        group.residuKg += row.residuKg;
+        group.organikKg = sumKg(group.organikKg, row.organikKg);
+        group.anorganikKg = sumKg(group.anorganikKg, row.anorganikKg);
+        group.residuKg = sumKg(group.residuKg, row.residuKg);
         group.daftarRt.push(row);
       } else {
         map.set(row.rwId, {
@@ -99,13 +107,25 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
     });
   };
 
-  const allExpanded =
-    groupedByRw.length > 0 && expandedRws.size === groupedByRw.length;
+  const [requestedPage, setPage] = useState(1);
+  const totalPages = Math.ceil(groupedByRw.length / PAGE_SIZE);
+  const page = Math.min(requestedPage, Math.max(1, totalPages));
+  const start = (page - 1) * PAGE_SIZE;
+  const end = Math.min(start + PAGE_SIZE, groupedByRw.length);
+  const visibleRws = publicView ? groupedByRw : groupedByRw.slice(start, end);
+
+  const allExpanded = groupedByRw.length > 0 &&
+    groupedByRw.every((rw) => expandedRws.has(rw.rwId));
 
   const toggleExpandAll = () => {
-    setExpandedRws(
-      allExpanded ? new Set() : new Set(groupedByRw.map((rw) => rw.rwId)),
-    );
+    setExpandedRws((previous) => {
+      const next = new Set(previous);
+      for (const rw of groupedByRw) {
+        if (allExpanded) next.delete(rw.rwId);
+        else next.add(rw.rwId);
+      }
+      return next;
+    });
   };
 
   // Hitung agregasi total tingkat kelurahan
@@ -115,37 +135,41 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
         totalRequest: acc.totalRequest + curr.totalRequest,
         totalTerolah: acc.totalTerolah + curr.totalTerolah,
         totalVerifikasi: acc.totalVerifikasi + curr.totalVerifikasi,
-        organikKg: acc.organikKg + curr.organikKg,
-        anorganikKg: acc.anorganikKg + curr.anorganikKg,
-        residuKg: acc.residuKg + curr.residuKg,
+        organikKg: sumKg(acc.organikKg, curr.organikKg),
+        anorganikKg: sumKg(acc.anorganikKg, curr.anorganikKg),
+        residuKg: sumKg(acc.residuKg, curr.residuKg),
       }),
       {
         totalRequest: 0,
         totalTerolah: 0,
         totalVerifikasi: 0,
-        organikKg: 0,
-        anorganikKg: 0,
-        residuKg: 0,
+        organikKg: 0 as number | null,
+        anorganikKg: 0 as number | null,
+        residuKg: 0 as number | null,
       },
     );
   }, [data]);
 
   const totalSelisih = totals.totalVerifikasi - totals.totalTerolah;
 
+  if (data.length === 0) return <Badge color="gray" size="sm">Data tidak tersedia</Badge>;
+
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-        <span className="tabular-nums">
-          Cakupan: {groupedByRw.length} RW · {data.length} RT terdata
-        </span>
-        <button
-          type="button"
-          onClick={toggleExpandAll}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
-        >
-          {allExpanded ? "Tutup Semua RT" : "Buka Semua RT"}
-        </button>
-      </div>
+      {!publicView ? (
+        <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+          <span className="tabular-nums">
+            Cakupan: {groupedByRw.length} RW · {data.length} RT terdata
+          </span>
+          <button
+            type="button"
+            onClick={toggleExpandAll}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
+          >
+            {allExpanded ? "Tutup Semua RT" : "Buka Semua RT"}
+          </button>
+        </div>
+      ) : null}
 
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
         <div className="max-w-full overflow-x-auto">
@@ -162,26 +186,30 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
                   isHeader
                   className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
                 >
-                  Total Request
+                  {publicView ? "Total Permintaan" : "Total Request"}
                 </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                >
-                  Organik
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                >
-                  Anorganik
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                >
-                  Residu
-                </TableCell>
+                {!publicView ? (
+                  <>
+                    <TableCell
+                      isHeader
+                      className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                    >
+                      Organik
+                    </TableCell>
+                    <TableCell
+                      isHeader
+                      className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                    >
+                      Anorganik
+                    </TableCell>
+                    <TableCell
+                      isHeader
+                      className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                    >
+                      Residu
+                    </TableCell>
+                  </>
+                ) : null}
                 <TableCell
                   isHeader
                   className="px-4 py-3 text-end text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400"
@@ -223,87 +251,102 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
             </TableHeader>
 
             <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {groupedByRw.map((rw) => {
+              {visibleRws.map((rw) => {
                 const isExpanded = expandedRws.has(rw.rwId);
                 const rwSelisih = rw.totalVerifikasi - rw.totalTerolah;
 
                 return (
                   <React.Fragment key={rw.rwId}>
                     {/* Baris Induk RW */}
-                    <TableRow
-                      onClick={() => toggleRw(rw.rwId)}
-                      className="cursor-pointer bg-gray-50/50 transition-colors hover:bg-gray-100/70 dark:bg-white/[0.02] dark:hover:bg-white/[0.04]"
-                    >
-                      <TableCell className="py-3.5 ps-5 pe-4 text-start text-sm font-semibold text-gray-900 sm:ps-6 dark:text-white">
-                        <div className="flex items-center gap-2">
-                          <span className="text-gray-400 dark:text-gray-500">
-                            {isExpanded ? (
-                              <ChevronDownIcon className="size-4" />
-                            ) : (
-                              <ChevronRightIcon className="size-4" />
-                            )}
+                    {!publicView ? (
+                      <TableRow
+                        className="bg-gray-50/50 transition-colors hover:bg-gray-100/70 dark:bg-white/[0.02] dark:hover:bg-white/[0.04]"
+                      >
+                        <TableCell className="py-3.5 ps-5 pe-4 text-start text-sm font-semibold text-gray-900 sm:ps-6 dark:text-white">
+                          <button
+                            type="button"
+                            aria-expanded={isExpanded}
+                            onClick={() => toggleRw(rw.rwId)}
+                            className="flex min-h-10 items-center gap-2 rounded-lg text-start tabular-nums focus-visible:outline-2 focus-visible:outline-brand-700 dark:focus-visible:outline-brand-400"
+                          >
+                            <span className="text-gray-400 dark:text-gray-500">
+                              {isExpanded ? (
+                                <ChevronDownIcon className="size-4" />
+                              ) : (
+                                <ChevronRightIcon className="size-4" />
+                              )}
+                            </span>
+                            <span>{rw.rwNama}</span>
+                            <span className="text-xs font-normal text-gray-400 tabular-nums dark:text-gray-500">
+                              ({rw.daftarRt.length} RT)
+                            </span>
+                          </button>
+                        </TableCell>
+                        <TableCell className="px-4 py-3.5 text-end text-sm font-semibold text-gray-800 tabular-nums dark:text-gray-200">
+                          {formatNumber(rw.totalRequest)}
+                        </TableCell>
+                        <TableCell className="px-4 py-3.5 text-end text-sm font-medium text-brand-700 tabular-nums dark:text-brand-400">
+                          {kgOrDash(rw.organikKg)}
+                        </TableCell>
+                        <TableCell className="px-4 py-3.5 text-end text-sm font-medium text-blue-600 tabular-nums dark:text-blue-400">
+                          {kgOrDash(rw.anorganikKg)}
+                        </TableCell>
+                        <TableCell className="px-4 py-3.5 text-end text-sm font-medium text-amber-600 tabular-nums dark:text-amber-400">
+                          {kgOrDash(rw.residuKg)}
+                        </TableCell>
+                        <TableCell className="px-4 py-3.5 text-end text-sm font-semibold text-gray-900 tabular-nums dark:text-white">
+                          {formatWeightKg(rw.totalTerolah)}
+                        </TableCell>
+                        <TableCell className="px-4 py-3.5 text-end text-sm font-semibold text-gray-800 tabular-nums dark:text-gray-200">
+                          {formatWeightKg(rw.totalVerifikasi)}
+                        </TableCell>
+                        <TableCell className="py-3.5 ps-4 pe-5 text-end text-sm font-semibold tabular-nums sm:pe-6">
+                          <span
+                            className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${getSelisihBadgeClass(rwSelisih)}`}
+                          >
+                            {rwSelisih > 0 ? `+${formatNumber(rwSelisih)}` : formatNumber(rwSelisih)} kg
                           </span>
-                          <span>{rw.rwNama}</span>
-                          <span className="text-xs font-normal text-gray-400 tabular-nums dark:text-gray-500">
-                            ({rw.daftarRt.length} RT)
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-end text-sm font-semibold text-gray-800 tabular-nums dark:text-gray-200">
-                        {formatNumber(rw.totalRequest)}
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-end text-sm font-medium text-brand-700 tabular-nums dark:text-brand-400">
-                        {formatWeightKg(rw.organikKg)}
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-end text-sm font-medium text-blue-600 tabular-nums dark:text-blue-400">
-                        {formatWeightKg(rw.anorganikKg)}
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-end text-sm font-medium text-amber-600 tabular-nums dark:text-amber-400">
-                        {formatWeightKg(rw.residuKg)}
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-end text-sm font-semibold text-gray-900 tabular-nums dark:text-white">
-                        {formatWeightKg(rw.totalTerolah)}
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-end text-sm font-semibold text-gray-800 tabular-nums dark:text-gray-200">
-                        {formatWeightKg(rw.totalVerifikasi)}
-                      </TableCell>
-                      <TableCell className="py-3.5 ps-4 pe-5 text-end text-sm font-semibold tabular-nums sm:pe-6">
-                        <span
-                          className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${getSelisihBadgeClass(rwSelisih)}`}
-                        >
-                          {rwSelisih > 0 ? `+${rwSelisih}` : `${rwSelisih}`} kg
-                        </span>
-                      </TableCell>
-                    </TableRow>
+                        </TableCell>
+                      </TableRow>
+                    ) : null}
 
                     {/* Baris Anak RT */}
-                    {isExpanded
+                    {publicView || isExpanded
                       ? rw.daftarRt.map((row) => {
-                          const selisih =
-                            row.totalVerifikasi - row.totalTerolah;
-                          const hasData = row.totalTerolah > 0;
+                          const hasData = row.totalTerolah != null;
+                          const selisih = hasData && row.totalVerifikasi != null
+                            ? row.totalVerifikasi - row.totalTerolah
+                            : null;
 
                           return (
                             <TableRow
                               key={row.rtId}
                               className="transition-colors hover:bg-gray-50/60 dark:hover:bg-white/[0.02]"
                             >
-                              <TableCell className="py-3 ps-11 pe-4 text-start text-sm font-medium text-gray-700 sm:ps-12 dark:text-gray-300">
+                              <TableCell className={cn(
+                                "py-3 pe-4 text-start text-sm font-medium text-gray-700 tabular-nums dark:text-gray-300",
+                                publicView ? "ps-5 whitespace-nowrap sm:ps-6" : "ps-11 sm:ps-12",
+                              )}>
+                                {publicView ? row.rwNama + " / " : null}
                                 {row.rtNama}
                               </TableCell>
                               <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
                                 {formatNumber(row.totalRequest)}
                               </TableCell>
-                              <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
-                                {formatWeightKg(row.organikKg)}
-                              </TableCell>
-                              <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
-                                {formatWeightKg(row.anorganikKg)}
-                              </TableCell>
-                              <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
-                                {formatWeightKg(row.residuKg)}
-                              </TableCell>
-                              <TableCell className="px-4 py-3 text-end text-sm font-medium text-gray-900 tabular-nums dark:text-white">
+                              {!publicView ? (
+                                <>
+                                  <TableCell className="px-4 py-3 text-end text-sm whitespace-nowrap text-gray-700 tabular-nums dark:text-gray-300">
+                                    {kgOrDash(row.organikKg)}
+                                  </TableCell>
+                                  <TableCell className="px-4 py-3 text-end text-sm whitespace-nowrap text-gray-700 tabular-nums dark:text-gray-300">
+                                    {kgOrDash(row.anorganikKg)}
+                                  </TableCell>
+                                  <TableCell className="px-4 py-3 text-end text-sm whitespace-nowrap text-gray-700 tabular-nums dark:text-gray-300">
+                                    {kgOrDash(row.residuKg)}
+                                  </TableCell>
+                                </>
+                              ) : null}
+                              <TableCell className="px-4 py-3 text-end text-sm font-medium whitespace-nowrap text-gray-900 tabular-nums dark:text-white">
                                 {hasData ? (
                                   formatWeightKg(row.totalTerolah)
                                 ) : (
@@ -312,16 +355,18 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
                                   </Badge>
                                 )}
                               </TableCell>
-                              <TableCell className="px-4 py-3 text-end text-sm text-gray-700 tabular-nums dark:text-gray-300">
+                              <TableCell className="px-4 py-3 text-end text-sm whitespace-nowrap text-gray-700 tabular-nums dark:text-gray-300">
                                 {formatWeightKg(row.totalVerifikasi)}
                               </TableCell>
-                              <TableCell className="py-3 ps-4 pe-5 text-end text-sm font-medium tabular-nums sm:pe-6">
-                                <span
-                                  className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${getSelisihBadgeClass(selisih)}`}
-                                >
-                                  {selisih > 0 ? `+${selisih}` : `${selisih}`}{" "}
-                                  kg
-                                </span>
+                              <TableCell className="py-3 ps-4 pe-5 text-end text-sm font-medium whitespace-nowrap tabular-nums sm:pe-6">
+                                {selisih === null ? formatWeightKg(null) : (
+                                  <span className={cn(
+                                    "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums",
+                                    getSelisihBadgeClass(selisih),
+                                  )}>
+                                    {selisih > 0 ? "+" : null}{formatWeightKg(selisih)}
+                                  </span>
+                                )}
                               </TableCell>
                             </TableRow>
                           );
@@ -332,46 +377,54 @@ export default function GempolinRtTable({ data }: GempolinRtTableProps) {
               })}
 
               {/* Baris Total / Agregasi Kelurahan */}
-              <TableRow className="border-t-2 border-gray-200 bg-gray-50/80 font-semibold dark:border-gray-700 dark:bg-white/[0.04]">
-                <TableCell className="py-3.5 ps-5 pe-4 text-start text-sm font-bold text-gray-900 sm:ps-6 dark:text-white">
-                  <div className="flex items-center gap-2">
-                    <span>Total Kelurahan</span>
-                    <Badge color="primary" size="sm" variant="light">
-                      Agregat
-                    </Badge>
-                  </div>
-                </TableCell>
-                <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-gray-900 tabular-nums dark:text-white">
-                  {formatNumber(totals.totalRequest)}
-                </TableCell>
-                <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-brand-700 tabular-nums dark:text-brand-400">
-                  {formatWeightKg(totals.organikKg)}
-                </TableCell>
-                <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-blue-600 tabular-nums dark:text-blue-400">
-                  {formatWeightKg(totals.anorganikKg)}
-                </TableCell>
-                <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-amber-600 tabular-nums dark:text-amber-400">
-                  {formatWeightKg(totals.residuKg)}
-                </TableCell>
-                <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-brand-700 tabular-nums dark:text-brand-400">
-                  {formatWeightKg(totals.totalTerolah)}
-                </TableCell>
-                <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-gray-900 tabular-nums dark:text-white">
-                  {formatWeightKg(totals.totalVerifikasi)}
-                </TableCell>
-                <TableCell className="py-3.5 ps-4 pe-5 text-end text-sm font-bold tabular-nums sm:pe-6">
-                  <span
-                    className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${getSelisihBadgeClass(totalSelisih, true)}`}
-                  >
-                    {totalSelisih > 0 ? `+${totalSelisih}` : `${totalSelisih}`}{" "}
-                    kg
-                  </span>
-                </TableCell>
-              </TableRow>
+              {!publicView ? (
+                <TableRow className="border-t-2 border-gray-200 bg-gray-50/80 font-semibold dark:border-gray-700 dark:bg-white/[0.04]">
+                  <TableCell className="py-3.5 ps-5 pe-4 text-start text-sm font-bold text-gray-900 sm:ps-6 dark:text-white">
+                    <div className="flex items-center gap-2">
+                      <span>Total Kelurahan</span>
+                      <Badge color="primary" size="sm" variant="light">
+                        Agregat
+                      </Badge>
+                    </div>
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-gray-900 tabular-nums dark:text-white">
+                    {formatNumber(totals.totalRequest)}
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-brand-700 tabular-nums dark:text-brand-400">
+                    {kgOrDash(totals.organikKg)}
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-blue-600 tabular-nums dark:text-blue-400">
+                    {kgOrDash(totals.anorganikKg)}
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-amber-600 tabular-nums dark:text-amber-400">
+                    {kgOrDash(totals.residuKg)}
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-brand-700 tabular-nums dark:text-brand-400">
+                    {formatWeightKg(totals.totalTerolah)}
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5 text-end text-sm font-bold text-gray-900 tabular-nums dark:text-white">
+                    {formatWeightKg(totals.totalVerifikasi)}
+                  </TableCell>
+                  <TableCell className="py-3.5 ps-4 pe-5 text-end text-sm font-bold tabular-nums sm:pe-6">
+                    <span
+                      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${getSelisihBadgeClass(totalSelisih, true)}`}
+                    >
+                      {totalSelisih > 0 ? `+${formatNumber(totalSelisih)}` : formatNumber(totalSelisih)}{" "}
+                      kg
+                    </span>
+                  </TableCell>
+                </TableRow>
+              ) : null}
             </TableBody>
           </Table>
         </div>
       </div>
+      {!publicView ? (
+        <footer className="flex flex-wrap items-center justify-between gap-3 text-xs text-gray-500 tabular-nums dark:text-gray-400">
+          <span>Menampilkan {start + 1}–{end} dari {groupedByRw.length} RW</span>
+          <PaginationControls page={page} total={totalPages} onPageChange={setPage} />
+        </footer>
+      ) : null}
     </div>
   );
 }

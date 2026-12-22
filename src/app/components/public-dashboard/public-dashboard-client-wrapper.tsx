@@ -1,46 +1,61 @@
 "use client";
 
+import GempolinMonthlyTable from "@/components/shared/gempolin-monthly-table";
+import GempolinRtTable from "@/components/shared/gempolin-rt-table";
+import { useDashboardFilters } from "@/hooks/use-dashboard-filters";
 import { AlertIcon } from "@/icons";
-import {
-  DEFAULT_PUBLIC_FILTER,
-  queryPublicDashboardData,
-} from "@/lib/public-dashboard-service";
+import { toFilterQuery } from "@/lib/filters/public-filter";
+import { getPublicTableRows } from "@/lib/public-dashboard-service";
 import type {
   PublicDashboardOptions,
   PublicDashboardViewModel,
   PublicFilterState,
 } from "@/types/public-dashboard";
-import { useMemo, useState } from "react";
+import { cn } from "@/utils";
 import GempolinSummarySection from "./gempolin-summary-section";
 import ParticipationSection from "./participation-section";
 import ProcessingMethodChart from "./processing-method-chart";
 import PublicFilterPanel from "./public-filter-panel";
+import PublicTable from "./public-table";
 import RtWasteBarChart from "./rt-waste-bar-chart";
 import WasteCompositionDonutChart from "./waste-composition-donut-chart";
 
+const FILTER_KEYS = ["mode", "tanggal", "minggu", "periode", "dari", "sampai", "rw", "rt", "objek", "aktivitas"];
+
 interface PublicDashboardClientWrapperProps {
-  initialViewModel: PublicDashboardViewModel;
+  filter: PublicFilterState;
+  trendStart?: string | null;
+  trendEnd?: string | null;
+  viewModel: PublicDashboardViewModel;
   options: PublicDashboardOptions;
 }
 
 export default function PublicDashboardClientWrapper({
-  initialViewModel,
+  filter,
+  trendStart,
+  trendEnd,
+  viewModel,
   options,
 }: PublicDashboardClientWrapperProps) {
-  const [filter, setFilter] = useState<PublicFilterState>(DEFAULT_PUBLIC_FILTER);
+  const { setFilters, isPending } = useDashboardFilters();
+  const { perRt, monthly } = getPublicTableRows(viewModel.gempolin, filter);
+  const tableKey = `${viewModel.scopeLabel}-${viewModel.periodLabel}`;
 
-  const viewModel = useMemo(() => {
-    if (filter === DEFAULT_PUBLIC_FILTER) {
-      return initialViewModel;
-    }
-    return queryPublicDashboardData(filter);
-  }, [filter, initialViewModel]);
+  // Filter hidup di URL: server merender ulang dengan data baru, UI lama tetap tampil selama transisi.
+  const handleChangeFilter = (next: PublicFilterState) => {
+    const q = toFilterQuery(next);
+    setFilters(Object.fromEntries(FILTER_KEYS.map((k) => [k, q[k] ?? null])));
+  };
 
   return (
-    <div className="space-y-6">
+    <div
+      aria-busy={isPending}
+      className={cn("space-y-6", isPending && "opacity-60 transition-opacity")}
+    >
       <PublicFilterPanel
         filter={filter}
-        onChangeFilter={setFilter}
+        periodLabel={viewModel.periodLabel}
+        onChangeFilter={handleChangeFilter}
         options={options}
         freshnessMeta={{
           demografi: viewModel.demografi.meta,
@@ -48,7 +63,7 @@ export default function PublicDashboardClientWrapper({
         }}
       />
 
-      {!viewModel.hasAnyData && (
+      {!viewModel.hasAnyData ? (
         <div
           role="status"
           className="flex items-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-sm font-medium text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
@@ -56,7 +71,7 @@ export default function PublicDashboardClientWrapper({
           <AlertIcon className="size-4 shrink-0" />
           <span>Data tidak tersedia untuk filter yang dipilih.</span>
         </div>
-      )}
+      ) : null}
 
       {/* Baris 1 Data: Partisipasi Warga */}
       <ParticipationSection
@@ -75,6 +90,8 @@ export default function PublicDashboardClientWrapper({
         totalRequests={viewModel.gempolin.totalRequests}
         verifiedWeightKg={viewModel.gempolin.verifiedWeightKg}
         processedRequests={viewModel.gempolin.processedRequests}
+        trendStart={trendStart}
+        trendEnd={trendEnd}
         trendPoints={viewModel.gempolin.trendPoints}
       />
 
@@ -86,7 +103,7 @@ export default function PublicDashboardClientWrapper({
           nonOrganikKg={viewModel.gempolin.nonOrganikKg}
         />
         <ProcessingMethodChart
-          available={viewModel.gempolin.available}
+          available={viewModel.gempolin.available && viewModel.gempolin.processingMethodAvailable}
           methods={viewModel.gempolin.metodeBreakdown}
         />
       </div>
@@ -94,8 +111,36 @@ export default function PublicDashboardClientWrapper({
       {/* Baris 4 Data: Total Sampah per RT (FR-05) */}
       <RtWasteBarChart
         available={viewModel.gempolin.available}
-        rtItems={viewModel.gempolin.rtBreakdown}
+        activeRt={filter.rt === "all" ? undefined : `RT ${filter.rt}`}
+        rtItems={filter.rw === "all" ? viewModel.gempolin.rtBreakdown :
+          viewModel.gempolin.rtBreakdown.filter((item) => item.rw === `RW ${filter.rw}`)}
       />
+
+      <PublicTable
+        key={`rt-${tableKey}`}
+        id="rekap-rt"
+        title="Rekap Gempolin per RT"
+        caption={`${viewModel.scopeLabel} · ${viewModel.periodLabel}`}
+        entity="RT"
+        rows={perRt}
+      >
+        {(rows) => <GempolinRtTable data={rows} publicView />}
+      </PublicTable>
+      <PublicTable
+        key={`monthly-${tableKey}`}
+        title="Rekap Bulanan Gempolin"
+        caption={`${viewModel.scopeLabel} · Berdasarkan tanggal diolah (WIB)`}
+        entity="bulan"
+        rows={monthly}
+      >
+        {(rows) => (
+          <GempolinMonthlyTable
+            data={rows}
+            publicView
+            activePeriode={filter.periodMode === "bulanan" ? filter.selectedMonth : undefined}
+          />
+        )}
+      </PublicTable>
     </div>
   );
 }

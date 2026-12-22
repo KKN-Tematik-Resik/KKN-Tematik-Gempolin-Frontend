@@ -1,193 +1,113 @@
-import { mockArticlesData } from "@/data/mock/articles-data";
+// Pemetaan murni modul Artikel: DTO API → tipe UI, dan isian form → multipart. Aman diimpor dari klien.
 import type {
-  ArticleCategory,
+  AdminArticleDto,
+  ArticlePaginationDto,
+  ArticleSummaryDto,
+  PublicArticleDto,
+} from "@/lib/api/article-schemas";
+import type {
   ArticleFormValues,
+  ArticlePaginationMeta,
   ArticleRecord,
-  PublicArticleDetail,
+  ArticleSummaryMeta,
   PublicArticleSummary,
 } from "@/types/article";
+import { formatWibTimestamp } from "@/utils/formatters";
 
-function toPublicSummary(article: ArticleRecord): PublicArticleSummary {
+export function toPublicArticle(dto: PublicArticleDto): PublicArticleSummary {
   return {
-    id: article.id,
-    slug: article.slug,
-    title: article.title,
-    excerpt: article.excerpt,
-    coverImage: article.coverImage,
-    category: article.category,
-    location: article.location,
-    publishedAtWib: article.publishedAtWib,
+    id: dto.id,
+    slug: dto.slug,
+    title: dto.title,
+    subtitle: dto.subtitle,
+    excerpt: dto.excerpt,
+    category: dto.category,
+    location: dto.location,
+    authorName: dto.author_name,
+    coverImageUrl: dto.cover_image_url || null,
+    galleryImages: dto.gallery_images,
+    publishedAt: dto.published_at,
+    publishedAtWib: formatWibTimestamp(dto.published_at),
   };
 }
 
-function toPublicDetail(article: ArticleRecord): PublicArticleDetail {
+export function toAdminArticle(dto: AdminArticleDto): ArticleRecord {
   return {
-    ...toPublicSummary(article),
-    content: article.content,
-    galleryImages: article.galleryImages ?? [],
+    ...toPublicArticle(dto),
+    status: dto.status,
+    clicksCount: dto.clicks_count,
+    sharesCount: dto.shares_count,
+    createdAt: dto.created_at,
+    updatedAt: dto.updated_at,
   };
 }
 
-function slugifyTitle(title: string): string {
-  const base = title
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
-  return base || "aktivitas";
+/** API menyimpan isi sebagai satu string; UI menampilkannya per paragraf. */
+export function splitParagraphs(content: string): string[] {
+  return content
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
 }
 
-function buildUniqueSlug(title: string): string {
-  const base = slugifyTitle(title);
-  const existing = new Set(mockArticlesData.map((item) => item.slug));
-  if (!existing.has(base)) return base;
+export function toPaginationMeta(dto: ArticlePaginationDto): ArticlePaginationMeta {
+  return {
+    currentPage: dto.current_page,
+    lastPage: dto.last_page,
+    perPage: dto.per_page,
+    total: dto.total,
+    from: dto.from,
+    to: dto.to,
+  };
+}
 
-  let suffix = 2;
-  while (existing.has(`${base}-${suffix}`)) {
-    suffix += 1;
+export function toSummaryMeta(dto: ArticleSummaryDto): ArticleSummaryMeta {
+  return {
+    totalArticles: dto.total_articles,
+    totalClicks: dto.total_clicks,
+    totalPublished: dto.total_published,
+    totalDraft: dto.total_draft,
+    totalShares: dto.total_shares,
+  };
+}
+
+type RequestFields = Record<string, string | File | File[] | undefined>;
+
+/** Objek permintaan (kunci API) → FormData; `undefined` tidak dikirim. */
+export function toRequestFormData(request: RequestFields): FormData {
+  const body = new FormData();
+  for (const [key, value] of Object.entries(request)) {
+    // Laravel membaca array multipart dari kurung siku.
+    if (Array.isArray(value)) value.forEach((file) => body.append(`${key}[]`, file));
+    else if (value !== undefined) body.set(key, value);
   }
-  return `${base}-${suffix}`;
+  return body;
 }
 
-function formatCurrentWibLabel(): string {
-  const now = new Date();
-  const datePart = new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Jakarta",
-  }).format(now);
-  const timePart = new Intl.DateTimeFormat("id-ID", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: "Asia/Jakarta",
-  }).format(now);
-  return `${datePart}, ${timePart} WIB`;
-}
-
-// Daftar aktivitas publik (FS-10: hanya status terbit & tanpa clickCount)
-export function getPublishedPublicArticles(): PublicArticleSummary[] {
-  return mockArticlesData
-    .filter((item) => item.status === "published")
-    .map(toPublicSummary);
-}
-
-// Detail aktivitas publik (UC-27 Alternatif: null jika dihapus/tidak ditemukan)
-export function getPublishedPublicArticleBySlug(
-  slug: string,
-): PublicArticleDetail | null {
-  const found = mockArticlesData.find(
-    (item) => item.slug === slug && item.status === "published",
-  );
-  return found ? toPublicDetail(found) : null;
-}
-
-export function getPublicArticleCategories(): ArticleCategory[] {
-  const categories = new Set<ArticleCategory>();
-  for (const item of mockArticlesData) {
-    if (item.status === "published") {
-      categories.add(item.category);
-    }
-  }
-  return Array.from(categories);
-}
-
-// Hitung klik tanpa mengidentifikasi pengunjung (BR-14) dan hanya untuk konten aktif (UC-27)
-export function recordAnonymousArticleClick(slug: string): {
-  recorded: boolean;
-} {
-  const target = mockArticlesData.find(
-    (item) => item.slug === slug && item.status === "published",
-  );
-  if (!target) {
-    return { recorded: false };
-  }
-  target.clickCount += 1;
-  return { recorded: true };
-}
-
-// Hitung jumlah dibagikan tanpa mengidentifikasi pengunjung (BR-14) saat aksi bagikan di publik (UC-28)
-export function recordAnonymousArticleShare(slug: string): {
-  recorded: boolean;
-} {
-  const target = mockArticlesData.find(
-    (item) => item.slug === slug && item.status === "published",
-  );
-  if (!target) {
-    return { recorded: false };
-  }
-  target.shareCount += 1;
-  return { recorded: true };
-}
-
-// --- Layanan Internal Admin Kelurahan (FS-10: UC-23 s.d. UC-26) ---
-
-export function getAdminArticles(): ArticleRecord[] {
-  return mockArticlesData
-    .filter((item) => item.status === "published")
-    .map((item) => ({
-      ...item,
-      content: [...item.content],
-      galleryImages: [...(item.galleryImages ?? [])],
-    }));
-}
-
-export function createAdminArticle(values: ArticleFormValues): ArticleRecord {
-  const created: ArticleRecord = {
-    id: `art-${Date.now().toString(36)}`,
-    slug: buildUniqueSlug(values.title),
-    title: values.title.trim(),
-    subtitle: values.subtitle.trim(),
-    excerpt: values.excerpt.trim(),
-    content: values.content.filter((p) => p.trim().length > 0),
-    coverImage: values.coverImage.trim(),
-    galleryImages: values.galleryImages.filter((img) => img.trim().length > 0),
+/** Isian form (camelCase) → FormData sesuai StoreArticleRequest / UpdateArticleRequest. */
+export function buildArticleFormData(values: ArticleFormValues): FormData {
+  return toRequestFormData({
+    title: values.title,
+    subtitle: values.subtitle,
+    excerpt: values.excerpt,
     category: values.category,
-    location: values.location.trim(),
-    publishedAtWib: formatCurrentWibLabel(),
-    status: "published",
-    clickCount: 0,
-    shareCount: 0,
-  };
-  mockArticlesData.unshift(created);
-  return created;
+    location: values.location,
+    author_name: values.authorName,
+    content: values.content,
+    status: values.status,
+    published_at: values.publishedAt,
+    cover_image: values.coverImage,
+    gallery_images: values.galleryImages,
+  });
 }
 
-export function updateAdminArticle(
-  id: string,
-  values: ArticleFormValues,
-): ArticleRecord | null {
-  const target = mockArticlesData.find(
-    (item) => item.id === id && item.status === "published",
-  );
-  if (!target) return null;
-
-  target.title = values.title.trim();
-  target.subtitle = values.subtitle.trim();
-  target.excerpt = values.excerpt.trim();
-  target.content = values.content.filter((p) => p.trim().length > 0);
-  target.coverImage = values.coverImage.trim();
-  target.galleryImages = values.galleryImages.filter(
-    (img) => img.trim().length > 0,
-  );
-  target.category = values.category;
-  target.location = values.location.trim();
-
-  return {
-    ...target,
-    content: [...target.content],
-    galleryImages: [...(target.galleryImages ?? [])],
-  };
-}
-
-export function deleteAdminArticle(id: string): boolean {
-  const target = mockArticlesData.find(
-    (item) => item.id === id && item.status === "published",
-  );
-  if (!target) return false;
-  target.status = "deleted";
-  return true;
+/** Kebalikan toRequestFormData: bentuk objek untuk divalidasi skema permintaan di Server Action. */
+export function readArticleFormData(form: FormData): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of form) {
+    if (key !== "gallery_images[]") out[key] = value;
+  }
+  const gallery = form.getAll("gallery_images[]");
+  if (gallery.length > 0) out.gallery_images = gallery;
+  return out;
 }

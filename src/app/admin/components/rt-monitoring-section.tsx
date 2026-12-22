@@ -37,16 +37,20 @@ import {
   RegenerateIcon,
   SearchIcon,
 } from "@/icons";
-import type { RtMonitoringRow } from "@/types/admin-dashboard";
+import type { AdminDashboardFailures, RtMonitoringRow } from "@/types/admin-dashboard";
+import { formatPercentage } from "@/utils/calculations";
+import { formatPeriodeLabel } from "@/utils/formatters";
 import {
   compareRows,
   getRowSearchText,
   type SortKey,
   type SortState,
 } from "./rt-monitoring-table-utils";
+import LoadErrorNotice from "./load-error-notice";
 
 interface RtMonitoringSectionProps {
   initialData: RtMonitoringRow[];
+  failed: Pick<AdminDashboardFailures, "demography" | "gempolin">;
 }
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
@@ -80,6 +84,7 @@ function getPageNumbers(
 
 export default function RtMonitoringSection({
   initialData,
+  failed,
 }: RtMonitoringSectionProps) {
   const [selectedPeriode, setSelectedPeriode] = useState<string>("all");
   const [selectedRw, setSelectedRw] = useState<string>("all");
@@ -94,6 +99,12 @@ export default function RtMonitoringSection({
     wilayah: string;
     text: string;
   } | null>(null);
+
+  // Snapshot demografi tidak berperiode → hanya "Semua Periode" bila tak ada periode di data.
+  const periodeOptions = useMemo(
+    () => Array.from(new Set(initialData.map((d) => d.periode).filter(Boolean))).sort().reverse(),
+    [initialData],
+  );
 
   const rwOptions = useMemo(() => {
     return Array.from(new Set(initialData.map((d) => d.rw))).sort((a, b) =>
@@ -128,14 +139,12 @@ export default function RtMonitoringSection({
 
       if (
         selectedSource === "gempolin" &&
-        (row.gempolinRequests === null || row.gempolinRequests === 0)
+        row.gempolinRequests === null &&
+        row.gempolinProcessedKg === null
       ) {
         return false;
       }
-      if (
-        selectedSource === "demografi" &&
-        (row.totalRumah === null || row.totalRumah === 0)
-      ) {
+      if (selectedSource === "demografi" && row.totalRumah === null) {
         return false;
       }
 
@@ -218,7 +227,7 @@ export default function RtMonitoringSection({
         return (
           <Badge variant="light" color="warning" size="sm">
             <AlertIcon className="size-3" />
-            Ditandai
+            Belum Lengkap
           </Badge>
         );
       case "kosong":
@@ -236,6 +245,18 @@ export default function RtMonitoringSection({
   const endItem = Math.min(activePage * itemsPerPage, sortedData.length);
   const pageNumbers = getPageNumbers(activePage, totalPages);
 
+  // Tanpa demografi, baris RT hanya berisi Gempolin dan akan terbaca "Kosong": tampilkan galat saja.
+  if (failed.demography) {
+    return (
+      <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+        <h2 className="border-b border-gray-100 pb-4 text-base font-semibold text-gray-900 dark:border-gray-800 dark:text-white">
+          Pemantauan Data Wilayah (RW & RT)
+        </h2>
+        <LoadErrorNotice message="Data demografi per RT gagal dimuat. Status kualitas dan partisipasi RT belum dapat ditampilkan." />
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-white/[0.03]">
       {/* Header Tabel */}
@@ -249,12 +270,20 @@ export default function RtMonitoringSection({
         </p>
       </div>
 
+      {failed.gempolin ? (
+        <LoadErrorNotice message="Data Gempolin per RT gagal dimuat; kolom Gempolin belum dapat ditampilkan." />
+      ) : null}
+
       {/* Filter Bar 2 Baris Rapi: Pencarian + Reset, lalu 5 Dimensi Filter Sejajar */}
       <div className="space-y-3 rounded-xl border border-gray-100 bg-gray-50/70 p-4 dark:border-gray-800/80 dark:bg-white/[0.02]">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <div className="relative flex-1">
+            <label htmlFor="rt-monitoring-search" className="sr-only">
+              Cari data wilayah RW/RT
+            </label>
             <input
-              type="text"
+              id="rt-monitoring-search"
+              type="search"
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -297,8 +326,11 @@ export default function RtMonitoringSection({
               className="w-full rounded-lg border border-gray-300 bg-white py-2 ps-3 pe-9 text-xs text-gray-800 transition outline-none hover:border-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             >
               <option value="all">Semua Periode</option>
-              <option value="2026-11">November 2026</option>
-              <option value="2026-10">Oktober 2026</option>
+              {periodeOptions.map((p) => (
+                <option key={p} value={p}>
+                  {formatPeriodeLabel(p)}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -389,8 +421,8 @@ export default function RtMonitoringSection({
             >
               <option value="all">Semua Status</option>
               <option value="lengkap">Lengkap (Valid)</option>
-              <option value="ditandai">Ditandai (Anomali)</option>
-              <option value="kosong">Kosong (Belum Ada Data)</option>
+              <option value="ditandai">Belum Lengkap (Data RT tidak lengkap)</option>
+              <option value="kosong">Kosong (Belum Ada Data Demografi)</option>
             </select>
           </div>
         </div>
@@ -469,21 +501,29 @@ export default function RtMonitoringSection({
                     </TableCell>
 
                     <TableCell className="px-3 py-3 text-end text-gray-700 tabular-nums dark:text-gray-300">
-                      {row.totalRumah !== null && row.totalRumah > 0
-                        ? row.totalRumah.toLocaleString("id-ID")
-                        : "—"}
+                      {row.totalRumah !== null ? (
+                        row.totalRumah.toLocaleString("id-ID")
+                      ) : (
+                        <Badge variant="light" color="gray" size="sm">
+                          Data tidak tersedia
+                        </Badge>
+                      )}
                     </TableCell>
 
                     <TableCell className="px-3 py-3 text-end text-gray-700 tabular-nums dark:text-gray-300">
-                      {row.totalKk !== null && row.totalKk > 0
-                        ? row.totalKk.toLocaleString("id-ID")
-                        : "—"}
+                      {row.totalKk !== null ? (
+                        row.totalKk.toLocaleString("id-ID")
+                      ) : (
+                        <Badge variant="light" color="gray" size="sm">
+                          Data tidak tersedia
+                        </Badge>
+                      )}
                     </TableCell>
 
                     <TableCell className="px-3 py-3 text-end">
                       {row.partisipasiMemilahPct !== null ? (
-                        <span className="font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-                          {row.partisipasiMemilahPct.toFixed(1)}%
+                        <span className="font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                          {formatPercentage(row.partisipasiMemilahPct)}
                         </span>
                       ) : (
                         <Badge variant="light" color="gray" size="sm">
@@ -494,8 +534,8 @@ export default function RtMonitoringSection({
 
                     <TableCell className="px-3 py-3 text-end">
                       {row.partisipasiMengolahPct !== null ? (
-                        <span className="font-semibold text-brand-600 tabular-nums dark:text-brand-400">
-                          {row.partisipasiMengolahPct.toFixed(1)}%
+                        <span className="font-semibold text-brand-700 tabular-nums dark:text-brand-400">
+                          {formatPercentage(row.partisipasiMengolahPct)}
                         </span>
                       ) : (
                         <Badge variant="light" color="gray" size="sm">
@@ -505,17 +545,18 @@ export default function RtMonitoringSection({
                     </TableCell>
 
                     <TableCell className="px-3 py-3 text-end whitespace-nowrap text-gray-700 tabular-nums dark:text-gray-300">
-                      {row.gempolinProcessedKg !== null &&
-                      row.gempolinProcessedKg > 0 ? (
+                      {row.gempolinProcessedKg !== null ? (
                         <span>
                           {row.gempolinProcessedKg.toLocaleString("id-ID")}{" "}
-                          <span className="text-[11px] text-gray-500">kg</span>
-                          <span className="ms-1 text-[11px] text-gray-400">
-                            ({row.gempolinRequests} req)
+                          <span className="text-xs text-gray-500 dark:text-gray-400">kg</span>
+                          <span className="ms-1 text-xs text-gray-500 dark:text-gray-400">
+                            ({row.gempolinRequests ?? 0} req)
                           </span>
                         </span>
                       ) : (
-                        "—"
+                        <Badge variant="light" color="gray" size="sm">
+                          Data tidak tersedia
+                        </Badge>
                       )}
                     </TableCell>
 
@@ -534,7 +575,7 @@ export default function RtMonitoringSection({
                             })
                           }
                           title={row.catatanAnomali}
-                          className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 transition hover:bg-amber-100 hover:text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
+                          className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 transition hover:bg-amber-100 hover:text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
                         >
                           Lihat Catatan
                         </button>

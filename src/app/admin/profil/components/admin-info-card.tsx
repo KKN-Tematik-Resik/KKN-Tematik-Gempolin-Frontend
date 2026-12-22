@@ -32,7 +32,7 @@ export default function AdminInfoCard({ initialData }: AdminInfoCardProps) {
       {/* Profile Avatar & Basic Meta */}
       <div className="mt-4 flex items-center gap-4 sm:gap-6">
         <Avatar className="size-16 shrink-0 rounded-2xl ring-2 ring-brand-500/20 sm:size-20">
-          <AvatarFallback className="rounded-2xl bg-brand-600 text-xl font-bold text-white sm:text-2xl dark:bg-brand-500">
+          <AvatarFallback className="rounded-2xl bg-brand-700 text-xl font-bold text-white sm:text-2xl dark:bg-brand-700 dark:text-white">
             {initials}
           </AvatarFallback>
         </Avatar>
@@ -69,7 +69,7 @@ export default function AdminInfoCard({ initialData }: AdminInfoCardProps) {
             Deskripsi Tugas
           </p>
           <p className="text-sm font-medium text-gray-800 sm:text-base dark:text-white/90">
-            {initialData.bio}
+            {initialData.bio || "-"}
           </p>
         </div>
 
@@ -78,7 +78,7 @@ export default function AdminInfoCard({ initialData }: AdminInfoCardProps) {
             Alamat Email Dinas
           </p>
           <p className="text-sm font-medium text-gray-800 sm:text-base dark:text-white/90">
-            {initialData.email}
+            {initialData.email || "-"}
           </p>
         </div>
 
@@ -87,7 +87,7 @@ export default function AdminInfoCard({ initialData }: AdminInfoCardProps) {
             Nomor Telepon Kantor
           </p>
           <p className="text-sm font-medium tabular-nums text-gray-800 sm:text-base dark:text-white/90">
-            {initialData.phone}
+            {initialData.phone || "-"}
           </p>
         </div>
       </div>

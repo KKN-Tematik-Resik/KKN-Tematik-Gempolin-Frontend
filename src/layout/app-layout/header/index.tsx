@@ -6,12 +6,12 @@ import { Link } from "@/i18n/navigation";
 import { HorizontalDotsIcon, MenuTwoIcon, TrashBinIcon, XIcon } from "@/icons";
 import NotificationDropdown from "@/layout/header/notification-dropdown";
 import ThemeToggleButton from "@/layout/header/theme-toggler";
-import UserDropdown from "@/layout/header/user-dropdown";
+import UserDropdown, { type ShellUser } from "@/layout/header/user-dropdown";
 import { cn } from "@/utils";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-export default function AppHeader() {
+export default function AppHeader({ user }: { user: ShellUser }) {
   const t = useTranslations("header");
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
   const { openMobile, toggleSidebar } = useSidebar();
@@ -57,7 +57,9 @@ export default function AppHeader() {
             variant="ghost"
             size="icon"
             onClick={toggleApplicationMenu}
-            aria-label="Toggle application menu"
+            aria-label={isApplicationMenuOpen ? "Tutup menu aplikasi" : "Buka menu aplikasi"}
+            aria-expanded={isApplicationMenuOpen}
+            aria-controls="app-header-menu"
             className="text-gray-700 xl:hidden dark:text-gray-400"
           >
             <HorizontalDotsIcon />
@@ -66,6 +68,7 @@ export default function AppHeader() {
 
         {/* Right side content */}
         <div
+          id="app-header-menu"
           className={cn(
             "flex w-full items-center justify-between gap-4 px-5 py-4 shadow-theme-md xl:flex xl:justify-end xl:px-0 xl:shadow-none",
             isApplicationMenuOpen ? "flex" : "hidden",
@@ -76,7 +79,7 @@ export default function AppHeader() {
 
             <NotificationDropdown />
           </div>
-          <UserDropdown />
+          <UserDropdown user={user} />
         </div>
       </div>
     </header>

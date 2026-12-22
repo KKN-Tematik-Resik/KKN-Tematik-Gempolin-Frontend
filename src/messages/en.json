@@ -139,7 +139,8 @@
     },
     "widget": {
       "title": "Kelurahan Gempolsari",
-      "description": "Waste Management Information System v1.0"
+      "description": "Waste Management Information System v1.0",
+      "credit": "Itenas Information Systems · KKN Itenas Resik"
     }
   },
   "header": {
@@ -147,11 +148,8 @@
     "toggleSidebar": "Toggle Sidebar",
     "notifications": {
       "title": "Notification",
-      "requestsPermission": "requests permission to change",
-      "project": "Project",
-      "minAgo": "{count} min ago",
-      "hrAgo": "{count} hr ago",
-      "viewAll": "View All Notifications"
+      "close": "Close notifications",
+      "empty": "No notifications yet."
     }
   },
   "userDropdown": {
@@ -878,12 +876,50 @@
       }
     }
   },
+  "adminArticles": {
+    "total": "Total Activities",
+    "breakdown": "{published, number} published · {draft, number} drafts",
+    "list": "Activities",
+    "search": "Search activity titles",
+    "category": "Category",
+    "location": "Location",
+    "allCategories": "All Categories",
+    "allLocations": "All Locations",
+    "status": "Status",
+    "allStatuses": "All Statuses",
+    "draft": "Draft",
+    "published": "Published",
+    "sort": "Sort activities",
+    "latest": "Latest",
+    "mostClicked": "Most clicks",
+    "reset": "Reset Filters",
+    "missingPage": "This page is unavailable.",
+    "emptySearch": "No activities match your search.",
+    "empty": "No activities yet.",
+    "filterHint": "Try changing your search or filters.",
+    "addHint": "Select Add Activity to create an activity.",
+    "author": "Author",
+    "editHint": "Update activity content and publication status.",
+    "createHint": "Save as a draft or publish on the public portal.",
+    "saving": "Saving…",
+    "save": "Save Changes",
+    "saveDraft": "Save Draft",
+    "publish": "Save & Publish"
+  },
   "public": {
     "brandSubtitle": "Gempolsari Sub-district",
     "nav": {
+      "label": "Main navigation",
+      "home": "Gempolin home",
+      "skipToContent": "Skip to main content",
       "dashboard": "Dashboard",
       "participationMap": "Participation Map",
       "activities": "Activities"
+    },
+    "controls": {
+      "language": "Choose language",
+      "lightTheme": "Switch to light theme",
+      "darkTheme": "Switch to dark theme"
     },
     "help": {
       "button": "Help & Formulas",
@@ -900,6 +936,14 @@
         "gempolinDesc": "Presents waste processing recaps via Gempolin facilities based on processing date (WIB)."
       }
     },
+    "about": {
+      "button": "About",
+      "title": "About the App & Developers",
+      "description": "Information about the Gempolsari Sub-district waste management system and its development team.",
+      "teamTitle": "Development Team",
+      "teamDesc": "Developed by <strong>KKN Tematik Itenas Resik Team</strong> — <strong>Information Systems Study Program, Institut Teknologi Nasional (Itenas) Bandung</strong>, in collaboration with the Gempolsari Sub-district Government."
+    },
+    "supportedBy": "Supported by",
     "footer": "© {year} Gempolsari Sub-district. Gempolin — Waste Management Information System.",
     "articles": {
       "title": "Public Activities",
@@ -908,6 +952,12 @@
       "searchAria": "Search activities",
       "reset": "Reset",
       "allCategories": "All",
+      "location": "Location",
+      "allLocations": "All Locations",
+      "noCover": "No cover available",
+      "range": "Showing {from}–{to} of {total} activities",
+      "missingPage": "This page is unavailable.",
+      "lastPage": "Go to last page",
       "emptyPublished": "No activities have been published yet.",
       "emptySearch": "No activities match your search.",
       "showAll": "Show all activities",

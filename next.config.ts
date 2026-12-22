@@ -5,6 +5,12 @@ const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
   /* config options here */
+  experimental: {
+    // Artikel: 1 sampul + 10 galeri @ 2 MB + overhead multipart (impor Excel maks 10 MB)
+    serverActions: { bodySizeLimit: "24mb" },
+    // /admin melewati proxy.ts, yang memotong body di 10 MB secara bawaan
+    proxyClientMaxBodySize: "24mb",
+  },
   webpack(config) {
     config.module.rules.push({
       test: /\.svg$/,

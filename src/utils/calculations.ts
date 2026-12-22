@@ -115,41 +115,59 @@ export function getParticipationColor(
 }
 
 /**
- * Format persentase untuk tampilan UI (menambahkan class tabular-nums)
+ * Format persentase satu desimal sesuai locale ("85,4%" untuk id-ID). Sisi publik meneruskan
+ * locale aktif (FS-10); antarmuka internal memakai bawaan id-ID.
  */
-export function formatPercentage(percentage: number | null): string {
+export function formatPercentage(percentage: number | null, locale = "id-ID"): string {
   if (percentage === null) {
     return "Data tidak tersedia";
   }
-  return `${percentage.toFixed(1)}%`;
+  return new Intl.NumberFormat(locale, {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(percentage / 100);
 }
 
 /**
  * BR-06: Agregasi Hierarki Demografi (RW / Kelurahan)
  * Menjumlahkan pembilang dan penyebut seluruh entitas di bawahnya.
  * DILARANG merata-ratakan persentase!
+ * Indikator agregat hanya tersedia bila tersedia di setiap entitas berpenghuni; cakupan
+ * parsial → tidak tersedia (BR-07), karena penyebut bersama tidak bisa dipangkas per indikator.
  */
 export function aggregateDemografiMetrics(
   items: DemografiMetrics[],
 ): DemografiMetrics {
+  const covered = (key: "memilahAvailable" | "mengolahAvailable") =>
+    items.every((m) => m[key] !== false || m.terdata === 0);
   return items.reduce<DemografiMetrics>(
     (acc, curr) => ({
+      ...acc,
       terdata: acc.terdata + curr.terdata,
-      memilah: acc.memilah + curr.memilah,
-      mengolah: acc.mengolah + curr.mengolah,
+      memilah: acc.memilah + (curr.memilahAvailable === false ? 0 : curr.memilah),
+      mengolah: acc.mengolah + (curr.mengolahAvailable === false ? 0 : curr.mengolah),
     }),
-    { terdata: 0, memilah: 0, mengolah: 0 },
+    {
+      terdata: 0,
+      memilah: 0,
+      mengolah: 0,
+      memilahAvailable: covered("memilahAvailable"),
+      mengolahAvailable: covered("mengolahAvailable"),
+    },
   );
 }
 
 /**
  * Menghitung persentase aktivitas (memilah / mengolah) dari sebuah metrik demografi.
- * Mengembalikan null jika terdata <= 0 (BR-07).
+ * Mengembalikan null jika terdata <= 0 atau indikator tidak tersedia (BR-07).
  */
 export function calculateMetricsRate(
   metrics: DemografiMetrics,
   activity: AktivitasType,
 ): number | null {
+  const available = activity === "memilah" ? metrics.memilahAvailable : metrics.mengolahAvailable;
+  if (available === false) return null;
   const numerator = activity === "memilah" ? metrics.memilah : metrics.mengolah;
   return calculateParticipationRate(numerator, metrics.terdata);
 }

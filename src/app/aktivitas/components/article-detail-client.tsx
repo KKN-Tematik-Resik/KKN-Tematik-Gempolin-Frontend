@@ -1,5 +1,6 @@
 "use client";
 
+import ArticleCoverPlaceholder from "@/components/shared/article-cover-placeholder";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "@/i18n/navigation";
 import {
@@ -12,15 +13,12 @@ import {
   MapIcon,
   ShareIcon,
 } from "@/icons";
-import {
-  recordAnonymousArticleClick,
-  recordAnonymousArticleShare,
-} from "@/lib/article-service";
 import { useDynamicTranslations } from "@/lib/dynamic-translate";
 import type { PublicArticleDetail } from "@/types/article";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { recordArticleShare } from "../actions";
 
 interface ArticleDetailClientProps {
   article: PublicArticleDetail;
@@ -31,7 +29,6 @@ export default function ArticleDetailClient({
 }: ArticleDetailClientProps) {
   const locale = useLocale();
   const t = useTranslations("public.articles");
-  const hasRecordedRef = useRef<string | null>(null);
   const [showCopyFallback, setShowCopyFallback] = useState(false);
   const [copied, setCopied] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -56,20 +53,18 @@ export default function ArticleDetailClient({
   const translatedTitle = tr(article.title);
 
   const images = useMemo(() => {
-    const merged = [article.coverImage, ...article.galleryImages];
-    return Array.from(new Set(merged.filter(Boolean)));
-  }, [article.coverImage, article.galleryImages]);
+    const merged = [article.coverImageUrl, ...article.galleryImages];
+    return Array.from(new Set(merged));
+  }, [article.coverImageUrl, article.galleryImages]);
 
   const safeIndex = activeIndex < images.length ? activeIndex : 0;
-  const activeImage = images[safeIndex] ?? article.coverImage;
+  const activeImage = images[safeIndex];
   const hasMultipleImages = images.length > 1;
 
-  // UC-27 & BR-14: Catat 1 klik anonim saat halaman detail artikel aktif dibuka
-  useEffect(() => {
-    if (hasRecordedRef.current === article.slug) return;
-    hasRecordedRef.current = article.slug;
-    recordAnonymousArticleClick(article.slug);
-  }, [article.slug]);
+  // Pencatatan anonim (BR-14); kegagalannya tidak boleh mengganggu pembaca.
+  const recordShare = () => {
+    recordArticleShare(article.slug).catch(() => {});
+  };
 
   const getShareUrl = () => {
     if (typeof window !== "undefined") {
@@ -86,10 +81,10 @@ export default function ArticleDetailClient({
       try {
         await navigator.share({
           title: article.title,
-          text: article.excerpt,
+          text: article.excerpt ?? undefined,
           url,
         });
-        recordAnonymousArticleShare(article.slug);
+        recordShare();
         return;
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") {
@@ -116,7 +111,7 @@ export default function ArticleDetailClient({
         document.body.removeChild(tempInput);
       }
       setCopied(true);
-      recordAnonymousArticleShare(article.slug);
+      recordShare();
     } catch {
       setCopied(false);
     }
@@ -189,14 +184,17 @@ export default function ArticleDetailClient({
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
         {/* Hero Gambar + Carousel */}
         <div className="relative aspect-video w-full bg-gray-100 dark:bg-gray-800">
-          <Image
-            src={activeImage}
-            alt={`${translatedTitle} (${safeIndex + 1} / ${images.length})`}
-            fill
-            priority
-            sizes="(max-width: 768px) 100vw, 768px"
-            className="object-cover"
-          />
+          {activeImage ? (
+            <Image
+              src={activeImage}
+              alt={`${translatedTitle} (${safeIndex + 1} / ${images.length})`}
+              fill
+              priority
+              sizes="(max-width: 768px) 100vw, 768px"
+              unoptimized
+              className="object-cover"
+            />
+          ) : <ArticleCoverPlaceholder />}
 
           {hasMultipleImages && (
             <>
@@ -244,13 +242,16 @@ export default function ArticleDetailClient({
                       : "opacity-65 hover:opacity-100"
                   }`}
                 >
-                  <Image
-                    src={imgSrc}
-                    alt={`${translatedTitle} - Thumbnail ${idx + 1}`}
-                    fill
-                    sizes="96px"
-                    className="object-cover"
-                  />
+                  {imgSrc ? (
+                    <Image
+                      src={imgSrc}
+                      alt={`${translatedTitle} - Thumbnail ${idx + 1}`}
+                      fill
+                      sizes="96px"
+                      unoptimized
+                      className="object-cover"
+                    />
+                  ) : <ArticleCoverPlaceholder compact />}
                 </button>
               );
             })}

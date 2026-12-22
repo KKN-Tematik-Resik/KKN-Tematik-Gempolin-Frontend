@@ -117,11 +117,12 @@ const EXACT_PHRASES: Record<string, string> = {
   "Total sampah masuk tercatat 0 kg pada filter ini.":
     "Total incoming waste is recorded as 0 kg for this filter.",
   "Pengolahan per Metode": "Processing by Method",
-  "Distribusi agregat volume pengolahan sampah berdasarkan metode pengolahan pada wilayah dan periode terpilih.":
-    "Aggregate waste processing volume distribution by processing method for the selected area and period.",
+  "Distribusi agregat jumlah request pengolahan sampah berdasarkan metode pengolahan pada wilayah dan periode terpilih.":
+    "Aggregate waste processing request distribution by processing method for the selected area and period.",
+  "Filter periode hanya berlaku pada data Gempolin; data demografi dan partisipasi bersifat snapshot tetap.":
+    "Period filter applies only to Gempolin data; demography and participation data are fixed snapshots.",
   "Memuat grafik pengolahan per metode...":
     "Loading processing method chart...",
-  "Volume Pengolahan": "Processing Volume",
   "Data belum tersedia untuk rincian metode pengolahan.":
     "Processing method breakdown is not yet available.",
   "Pengomposan": "Composting",

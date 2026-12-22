@@ -22,7 +22,7 @@ export default function AdminWelcomeHeader({
           </h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
             <span className="inline-flex items-center gap-1 tabular-nums">
-              Pembaruan terakhir: {lastImportDate}
+              Upaya impor terakhir: {lastImportDate}
             </span>
           </div>
         </div>
