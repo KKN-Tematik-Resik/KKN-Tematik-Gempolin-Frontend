@@ -7,7 +7,7 @@ import { useState, type ReactNode } from "react";
 interface Props<T> {
   id?: string;
   title: string;
-  caption: string;
+  caption: ReactNode;
   entity: string;
   rows: T[];
   children: (pageRows: T[]) => ReactNode;

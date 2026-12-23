@@ -120,7 +120,11 @@ export default function PublicDashboardClientWrapper({
         key={`rt-${tableKey}`}
         id="rekap-rt"
         title="Rekap Gempolin per RT"
-        caption={`${viewModel.scopeLabel} · ${viewModel.periodLabel}`}
+        caption={
+          <>
+            <span>{viewModel.scopeLabel}</span> · <span>{viewModel.periodLabel}</span>
+          </>
+        }
         entity="RT"
         rows={perRt}
       >
@@ -129,7 +133,11 @@ export default function PublicDashboardClientWrapper({
       <PublicTable
         key={`monthly-${tableKey}`}
         title="Rekap Bulanan Gempolin"
-        caption={`${viewModel.scopeLabel} · Berdasarkan tanggal diolah (WIB)`}
+        caption={
+          <>
+            <span>{viewModel.scopeLabel}</span> · <span>Berdasarkan tanggal diolah (WIB)</span>
+          </>
+        }
         entity="bulan"
         rows={monthly}
       >

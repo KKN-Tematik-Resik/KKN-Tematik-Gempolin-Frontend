@@ -29,6 +29,10 @@ const EXACT_PHRASES: Record<string, string> = {
 
   // Dashboard Publik
   "Dashboard Publik": "Public Dashboard",
+  "Seluruh Periode": "All Periods",
+  "Seluruh periode": "All periods",
+  "Semua data tersedia": "All available data",
+  "Snapshot terbaru": "Latest snapshot",
   "Periode": "Period",
   "Wilayah": "Area",
   "Fokus Partisipasi": "Participation Focus",
@@ -123,8 +127,31 @@ const EXACT_PHRASES: Record<string, string> = {
     "Period filter applies only to Gempolin data; demography and participation data are fixed snapshots.",
   "Memuat grafik pengolahan per metode...":
     "Loading processing method chart...",
+  "Data metode pengolahan belum tersedia dari sumber":
+    "Processing method data is not yet available from source",
   "Data belum tersedia untuk rincian metode pengolahan.":
     "Processing method breakdown is not yet available.",
+  "Rekap Gempolin per RT": "Gempolin Recap per RT",
+  "Wilayah (RW / RT)": "Area (RW / RT)",
+  "Total Terolah": "Total Processed",
+  "Berat Verifikasi": "Verified Weight",
+  "Berat setelah verifikasi lapangan. Berbeda dengan Berat Terolah yang mencerminkan hasil olah aktual (BR-03).":
+    "Weight after field verification. Differs from Processed Weight which reflects actual processed output (BR-03).",
+  "Rekap Bulanan Gempolin": "Gempolin Monthly Recap",
+  "Kelurahan Gempolsari · Berdasarkan tanggal diolah (WIB)":
+    "Gempolsari Sub-district · Based on processing date (WIB)",
+  "Berdasarkan tanggal diolah (WIB)": "Based on processing date (WIB)",
+  "Periode / Bulan": "Period / Month",
+  "Total Permintaan": "Total Requests",
+  "Berat Terolah": "Processed Weight",
+  "Selisih": "Difference",
+  "Selisih (Residu)": "Difference (Residue)",
+  "Aktif": "Active",
+  "bulan": "months",
+  "Detail Harian": "Daily Details",
+  "Sebelumnya": "Previous",
+  "Berikutnya": "Next",
+  "Halaman lainnya": "More pages",
   "Pengomposan": "Composting",
   "Budidaya Maggot (BSF)": "Maggot Cultivation (BSF)",
   "Daur Ulang Terpilah": "Sorted Recycling",
@@ -149,9 +176,17 @@ const EXACT_PHRASES: Record<string, string> = {
   "Cari RT": "Search RT",
   "Contoh: RT 003": "Example: RT 003",
   "Cari RT / RW": "Search RT / RW",
+  "Cari RT atau RW": "Search RT or RW",
   "Cari RT atau RW...": "Search RT or RW...",
   "Peta": "Map",
   "Tabel": "Table",
+  "Tutup": "Close",
+  "Standar": "Standard",
+  "Jalan": "Street",
+  "Satelit": "Satellite",
+  "Lihat di peta": "View on map",
+  "Peta wilayah belum tersedia. Data ditampilkan dalam bentuk tabel.":
+    "Area map is not yet available. Data is shown in table format.",
   "Reset": "Reset",
   "Tampilan Peta": "Map View",
   "Tampilan Tabel": "Table View",
@@ -248,7 +283,10 @@ const ACTIVITY_LOWER_MAP: Record<string, string> = {
 
 export const PUBLIC_PATTERN_REPLACEMENTS: Array<[RegExp, string]> = [
   [/^Semua \((\d+)\)$/, "All ($1)"],
+  [/^Seluruh periode \((.+)\)$/, "All periods ($1)"],
   [/^Minggu (\d+)/, "Week $1"],
+  [/^Kelas (.+)$/, "Class $1"],
+  [/^Partisipasi pemilahan dan pengolahan sampah di Kelurahan Gempolsari\.\s*(\d+) dari (\d+) RT ditampilkan\.$/, "Waste sorting and processing participation in Gempolsari Sub-district. Showing $1 of $2 RTs."],
   [/^Hal\. (\d+) dari (\d+)$/, "Page $1 of $2"],
   [/^Lihat detail (.+)$/, "View details for $1"],
   [/^Penjelasan (.+)$/, "Explanation of $1"],
@@ -258,6 +296,11 @@ export const PUBLIC_PATTERN_REPLACEMENTS: Array<[RegExp, string]> = [
   [/^Kepala Keluarga Memilah$/, "Households Sorting"],
   [/^Kepala Keluarga Mengolah$/, "Households Processing"],
   [/^([\d.,]+) kg \(([\d.,]+) request\)$/, "$1 kg ($2 requests)"],
+  [
+    /^([\d.,]+) permintaan tercatat menurut metode$/,
+    "$1 requests recorded by method",
+  ],
+  [/^(.+) · Berdasarkan tanggal diolah \(WIB\)$/, "$1 · Based on processing date (WIB)"],
   [
     /^([\d.,]+) kg terverifikasi · ([\d.,]+) request terolah$/,
     "$1 kg verified · $2 processed requests",
@@ -333,7 +376,7 @@ export function translateWithRules(
   }
 
   // Hanya terjemahkan nama bulan pada label tanggal/periode singkat agar kalimat artikel utuh tetap dikirim ke /api/translate
-  if (normalized.split(/\s+/).length <= 6) {
+  if (normalized.split(/\s+/).length <= 8 || updated !== normalized) {
     for (const [pattern, replacement] of DATE_MONTH_PATTERNS) {
       updated = updated.replace(pattern, replacement);
     }
