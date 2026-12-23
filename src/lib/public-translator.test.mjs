@@ -46,6 +46,35 @@ test("translatePublicText translates exact public phrases cleanly", () => {
 
 test("translatePublicText handles multiline text, dynamic patterns, and units", () => {
   assert.equal(translatePublicText("Semua (66)"), "All (66)");
+  assert.equal(
+    translatePublicText("0 permintaan tercatat menurut metode"),
+    "0 requests recorded by method",
+  );
+  assert.equal(
+    translatePublicText("Rekap Bulanan Gempolin"),
+    "Gempolin Monthly Recap",
+  );
+  assert.equal(
+    translatePublicText("Kelurahan Gempolsari · Berdasarkan tanggal diolah (WIB)"),
+    "Gempolsari Sub-district · Based on processing date (WIB)",
+  );
+  assert.equal(translatePublicText("Total Permintaan"), "Total Requests");
+  assert.equal(translatePublicText("Berat Terolah"), "Processed Weight");
+  assert.equal(translatePublicText("Berat Verifikasi"), "Verified Weight");
+  assert.equal(translatePublicText("Rekap Gempolin per RT"), "Gempolin Recap per RT");
+  assert.equal(translatePublicText("Wilayah (RW / RT)"), "Area (RW / RT)");
+  assert.equal(translatePublicText("Total Terolah"), "Total Processed");
+  assert.equal(translatePublicText("Selisih"), "Difference");
+  assert.equal(translatePublicText("bulan"), "months");
+  assert.equal(
+    translatePublicText("Seluruh periode (20 Mei 2026 – 9 Nov 2026)"),
+    "All periods (20 May 2026 – 9 Nov 2026)",
+  );
+  assert.equal(
+    translatePublicText("Partisipasi pemilahan dan pengolahan sampah di Kelurahan Gempolsari. 67 dari 67 RT ditampilkan."),
+    "Waste sorting and processing participation in Gempolsari Sub-district. Showing 67 of 67 RTs.",
+  );
+  assert.equal(translatePublicText("Lihat di peta"), "View on map");
   assert.equal(translatePublicText("Oktober 2026"), "October 2026");
   assert.equal(translatePublicText("1.240 dari 2.000"), "1.240 of 2.000");
   assert.equal(translatePublicText("15.340"), "15.340");

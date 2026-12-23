@@ -150,7 +150,8 @@ export default function PublicFilterPanel({
                 <strong className="font-semibold text-gray-700 dark:text-gray-300">
                   {item.key}:
                 </strong>{" "}
-                {item.meta.periodLabel} ({item.meta.lastUpdatedWib})
+                <span>{item.meta.periodLabel}</span>{" "}
+                <span>({item.meta.lastUpdatedWib})</span>
               </span>
               {item.meta.isStale && (
                 <Badge variant="light" color="warning" size="sm">

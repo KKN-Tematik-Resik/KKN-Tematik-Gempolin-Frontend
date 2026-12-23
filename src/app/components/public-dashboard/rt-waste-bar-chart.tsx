@@ -227,7 +227,7 @@ export default function RtWasteBarChart({
                     : "text-gray-600 dark:text-gray-400"
                 }`}
               >
-                Semua ({fullFilteredList.length})
+                {`Semua (${fullFilteredList.length})`}
               </button>
             </div>
           )}
